@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>המשחק שלי - עולם פתוח</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
     <div id="touch-camera-zone"></div>
@@ -98,7 +100,7 @@
         </div>
     </div>
 
-    <!-- ממשק שליטה למסך מגע: ג'ויסטיק + עצור + עין בפינה הימנית | F + למעלה/למטה בפינה השמאלית -->
+    <!-- ממשק שליטה למסך מגע -->
     <div id="mobile-controls" dir="ltr">
         <div id="right-mobile-group">
             <div id="right-top-buttons">

@@ -438,6 +438,8 @@ canvas {
 }
 
 </style>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
     <div id="touch-camera-zone"></div>
@@ -531,7 +533,7 @@ canvas {
         </div>
     </div>
 
-    <!-- ממשק שליטה למסך מגע: ג'ויסטיק + עצור + עין בפינה הימנית | F + למעלה/למטה בפינה השמאלית -->
+    <!-- ממשק שליטה למסך מגע -->
     <div id="mobile-controls" dir="ltr">
         <div id="right-mobile-group">
             <div id="right-top-buttons">
@@ -701,6 +703,38 @@ var TextureGenerator = class TextureGenerator {
 
 // --- mapData.js ---
 {
+// אתחול Firebase מול הפרויקט שלך (my-app-builder-live)
+if (typeof window !== 'undefined' && window.firebase) {
+    if (!window.firebase.apps.length) {
+        window.firebase.initializeApp({
+            apiKey: "AIzaSyCN96PV4WQAF8H4ZydI31wMZtZEN-Uy_h0",
+            authDomain: "my-app-builder-live.firebaseapp.com",
+            projectId: "my-app-builder-live",
+            storageBucket: "my-app-builder-live.firebasestorage.app",
+            messagingSenderId: "1023473237710",
+            appId: "1:1023473237710:web:3e682bb80c2c81f8a05a9f"
+        });
+    }
+    window.db = window.firebase.firestore();
+    window.CloudDB = {
+        async setDoc(col, docId, data) {
+            try {
+                await window.db.collection(col).doc(String(docId)).set({
+                    ...data,
+                    updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                return { success: true };
+            } catch (e) { return { success: false, error: e.message }; }
+        },
+        async getDoc(col, docId) {
+            try {
+                const d = await window.db.collection(col).doc(String(docId)).get();
+                return d.exists ? { success: true, data: { id: d.id, ...d.data() } } : { success: false, error: "Not found" };
+            } catch (e) { return { success: false, error: e.message }; }
+        }
+    };
+}
+
 var REGION_TYPES = [
     { id: 'city', name: 'עיר מרכזית', color: '#475569' },
     { id: 'shopping', name: 'מתחם קניות', color: '#6366f1' },
@@ -786,123 +820,6 @@ const PERMANENT_MAP_OVERRIDES = {
     "-6,-8": "sea", "-6,-6": "sea", "-6,3": "sea",
     "-5,-5": "beach", "-5,-6": "beach", "-5,1": "beach"
 };
-const DEFAULT_CUSTOM_SUBGRID = {};
-
-var MapData = class MapData {
-    static customGrid = MapData.loadFromStorage();
-    static _cachedLabels = null;
-
-    static loadFromStorage() {
-        try {
-            const saved = localStorage.getItem('my_custom_world_grid_v3');
-            return saved ? { ...DEFAULT_CUSTOM_SUBGRID, ...JSON.parse(saved) } : { ...DEFAULT_CUSTOM_SUBGRID };
-        } catch (e) {
-            return { ...DEFAULT_CUSTOM_SUBGRID };
-        }
-    }
-
-    static saveToStorage() {
-        try {
-            localStorage.setItem('my_custom_world_grid_v3', JSON.stringify(this.customGrid));
-        } catch (e) {}
-    }
-
-    static setCell(gx, gz, regionId) {
-        this.customGrid[`${gx},${gz}`] = regionId;
-        this._cachedLabels = null;
-        this.saveToStorage();
-    }
-
-    static resetGrid() {
-        this.customGrid = { ...DEFAULT_CUSTOM_SUBGRID };
-        this._cachedLabels = null;
-        localStorage.removeItem('my_custom_world_grid_v3');
-    }
-
-    static getRegionAt(gx, gz) {
-        const subKey = `${gx},${gz}`;
-        if (this.customGrid[subKey]) return this.customGrid[subKey];
-
-        const cx = Math.floor((gx + 0.5) / 2);
-        const cz = Math.floor((gz + 0.5) / 2);
-        const key = `${cx},${cz}`;
-        if (PERMANENT_MAP_OVERRIDES[key]) return PERMANENT_MAP_OVERRIDES[key];
-
-        if (cx <= -6) return 'sea';
-        if (cx === -5) return (cz >= -2 && cz <= 1) ? 'amusement' : 'beach';
-        if (cx >= -2 && cx <= 2 && cz >= -2 && cz <= 2) return 'city';
-        if (cx >= -4 && cx <= -1 && cz >= 4 && cz <= 6) return 'villas';
-        if (cx >= 3 && cx <= 5 && cz >= -2 && cz <= 2) return 'hitech';
-        if (cx >= 4 && cx <= 7 && cz >= -7 && cz <= -3) return 'industry';
-        if (cx >= 5 && cx <= 7 && cz >= 4 && cz <= 7) return 'military';
-        if (cx >= 3 && cz >= 8) return 'mountains';
-        if (cx >= 5) return 'desert';
-        return 'forest';
-    }
-
-    static getAutoLabels() {
-        if (this._cachedLabels) return this._cachedLabels;
-
-        const visited = new Set();
-        const labels = [];
-        const nameMap = Object.fromEntries(REGION_TYPES.map(r => [r.id, r.name]));
-
-        for (let gx = -23; gx <= 22; gx++) {
-            for (let gz = -23; gz <= 22; gz++) {
-                const key = `${gx},${gz}`;
-                if (visited.has(key)) continue;
-
-                const region = this.getRegionAt(gx, gz);
-                visited.add(key);
-                if (!region || region === 'sea' || region === 'forest') continue;
-
-                const cluster = [{ gx, gz }];
-                let head = 0;
-                while (head < cluster.length) {
-                    const cur = cluster[head++];
-                    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
-                        const nx = cur.gx + dx;
-                        const nz = cur.gz + dz;
-                        if (nx < -23 || nx > 22 || nz < -23 || nz > 22) return;
-                        const nKey = `${nx},${nz}`;
-                        if (!visited.has(nKey) && this.getRegionAt(nx, nz) === region) {
-                            visited.add(nKey);
-                            cluster.push({ gx: nx, gz: nz });
-                        }
-                    });
-                }
-
-                if (cluster.length < 2) continue;
-
-                const avgGx = cluster.reduce((s, c) => s + c.gx, 0) / cluster.length;
-                const avgGz = cluster.reduce((s, c) => s + c.gz, 0) / cluster.length;
-
-                let bestCell = cluster[0];
-                let bestDist = Infinity;
-                cluster.forEach(c => {
-                    const d = Math.hypot(c.gx - avgGx, c.gz - avgGz);
-                    if (d < bestDist) {
-                        bestDist = d;
-                        bestCell = c;
-                    }
-                });
-
-                labels.push({
-                    region,
-                    name: nameMap[region] || region,
-                    gx: bestCell.gx,
-                    gz: bestCell.gz,
-                    worldX: bestCell.gx * 75 + 37.5,
-                    worldZ: bestCell.gz * 75 + 37.5,
-                    size: cluster.length
-                });
-            }
-        }
-
-        this._cachedLabels = labels;
-        return labels;
-    }
-}
 
 }
 

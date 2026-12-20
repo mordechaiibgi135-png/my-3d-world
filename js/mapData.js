@@ -1,3 +1,35 @@
+// אתחול Firebase מול הפרויקט שלך (my-app-builder-live)
+if (typeof window !== 'undefined' && window.firebase) {
+    if (!window.firebase.apps.length) {
+        window.firebase.initializeApp({
+            apiKey: "AIzaSyCN96PV4WQAF8H4ZydI31wMZtZEN-Uy_h0",
+            authDomain: "my-app-builder-live.firebaseapp.com",
+            projectId: "my-app-builder-live",
+            storageBucket: "my-app-builder-live.firebasestorage.app",
+            messagingSenderId: "1023473237710",
+            appId: "1:1023473237710:web:3e682bb80c2c81f8a05a9f"
+        });
+    }
+    window.db = window.firebase.firestore();
+    window.CloudDB = {
+        async setDoc(col, docId, data) {
+            try {
+                await window.db.collection(col).doc(String(docId)).set({
+                    ...data,
+                    updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                return { success: true };
+            } catch (e) { return { success: false, error: e.message }; }
+        },
+        async getDoc(col, docId) {
+            try {
+                const d = await window.db.collection(col).doc(String(docId)).get();
+                return d.exists ? { success: true, data: { id: d.id, ...d.data() } } : { success: false, error: "Not found" };
+            } catch (e) { return { success: false, error: e.message }; }
+        }
+    };
+}
+
 export const REGION_TYPES = [
     { id: 'city', name: 'עיר מרכזית', color: '#475569' },
     { id: 'shopping', name: 'מתחם קניות', color: '#6366f1' },
@@ -84,10 +116,14 @@ const PERMANENT_MAP_OVERRIDES = {
     "-5,-5": "beach", "-5,-6": "beach", "-5,1": "beach"
 };
 const DEFAULT_CUSTOM_SUBGRID = {};
+const CLOUD_COLLECTION = 'open_world_maps';
+const CLOUD_DOC_ID = 'main_world_grid';
 
 export class MapData {
     static customGrid = MapData.loadFromStorage();
     static _cachedLabels = null;
+    static _saveTimer = null;
+    static _isApplyingRemote = false;
 
     static loadFromStorage() {
         try {
@@ -104,16 +140,56 @@ export class MapData {
         } catch (e) {}
     }
 
+    // מאזין בזמן אמת לענן של Firebase (Firestore) ומעדכן את כל המכשירים מיידית!
+    static syncWithCloud(onCloudUpdated = null) {
+        if (typeof window === 'undefined' || !window.db) return;
+
+        window.db.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).onSnapshot((doc) => {
+            if (doc.exists) {
+                const cloudGrid = doc.data()?.grid;
+                if (cloudGrid && typeof cloudGrid === 'object') {
+                    const currentStr = JSON.stringify(this.customGrid);
+                    const nextGrid = { ...DEFAULT_CUSTOM_SUBGRID, ...cloudGrid };
+                    if (currentStr !== JSON.stringify(nextGrid)) {
+                        this._isApplyingRemote = true;
+                        this.customGrid = nextGrid;
+                        this._cachedLabels = null;
+                        this.saveToStorage();
+                        this._isApplyingRemote = false;
+                        if (onCloudUpdated) onCloudUpdated();
+                    }
+                }
+            } else if (Object.keys(this.customGrid).length > 0) {
+                // העלאה ראשונית לענן אם עדיין אין מסמך בענן
+                this.pushToCloudNow();
+            }
+        }, (err) => {
+            console.warn('Firestore sync error:', err);
+        });
+    }
+
+    static pushToCloudNow() {
+        if (typeof window === 'undefined' || !window.CloudDB || this._isApplyingRemote) return;
+        window.CloudDB.setDoc(CLOUD_COLLECTION, CLOUD_DOC_ID, {
+            grid: this.customGrid
+        });
+    }
+
     static setCell(gx, gz, regionId) {
         this.customGrid[`${gx},${gz}`] = regionId;
         this._cachedLabels = null;
         this.saveToStorage();
+
+        // דחיפה לענן (עם איחוד צבעים רציפים תוך 350ms כדי לא להעמיס בכתיבות בזמן גרירת מכחול)
+        clearTimeout(this._saveTimer);
+        this._saveTimer = setTimeout(() => this.pushToCloudNow(), 350);
     }
 
     static resetGrid() {
         this.customGrid = { ...DEFAULT_CUSTOM_SUBGRID };
         this._cachedLabels = null;
         localStorage.removeItem('my_custom_world_grid_v3');
+        this.pushToCloudNow();
     }
 
     static getRegionAt(gx, gz) {
