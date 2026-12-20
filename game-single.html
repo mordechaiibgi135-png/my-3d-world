@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>המשחק שלי - עולם פתוח</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
     <style>
 :root {
     --font-main: 'Heebo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -275,18 +272,31 @@ canvas {
     border: none;
 }
 
-/* ג'ויסטיק וכפתורי שליטה */
+/* === פריסת כפתורי מובייל צמודים לפינות === */
 #mobile-controls {
     position: fixed;
-    bottom: 24px;
-    left: 20px;
-    right: 20px;
-    height: 120px;
+    inset: 0;
     pointer-events: none;
+    z-index: 35;
+    touch-action: none;
+}
+
+#right-mobile-group {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    z-index: 25;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+}
+
+#right-top-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
 }
 
 #joystick-zone {
@@ -299,6 +309,7 @@ canvas {
     border-radius: 50%;
     position: relative;
     pointer-events: auto;
+    touch-action: none;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
@@ -310,14 +321,25 @@ canvas {
     position: absolute;
     top: 33px;
     left: 33px;
+    pointer-events: none;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    transition: transform 0.05s ease-out;
 }
 
-#action-buttons {
+#left-mobile-group {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+}
+
+#left-vertical-buttons {
+    display: flex;
+    flex-direction: column;
     gap: 10px;
-    align-items: flex-end;
     pointer-events: auto;
 }
 
@@ -336,6 +358,8 @@ canvas {
     justify-content: center;
     align-items: center;
     cursor: pointer;
+    pointer-events: auto;
+    touch-action: none;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     transition: transform 0.1s ease, background 0.15s ease;
 }
@@ -412,7 +436,6 @@ canvas {
     cursor: pointer;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
 }
-
 
 </style>
 </head>
@@ -508,24 +531,31 @@ canvas {
         </div>
     </div>
 
-    <!-- ממשק שליטה למסך מגע -->
+    <!-- ממשק שליטה למסך מגע: ג'ויסטיק + עצור + עין בפינה הימנית | F + למעלה/למטה בפינה השמאלית -->
     <div id="mobile-controls" dir="ltr">
-        <div id="joystick-zone">
-            <div id="joystick-knob"></div>
+        <div id="right-mobile-group">
+            <div id="right-top-buttons">
+                <button id="btn-cam-view" class="glass-btn" title="זווית מצלמה">
+                    <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button id="btn-pause" class="glass-btn" title="תפריט">
+                    <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
+                </button>
+            </div>
+            <div id="joystick-zone">
+                <div id="joystick-knob"></div>
+            </div>
         </div>
-        <div id="action-buttons">
-            <button id="btn-cam-view" class="glass-btn" title="זווית מצלמה">
-                <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-            <button id="btn-pause" class="glass-btn" title="תפריט">
-                <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
-            </button>
-            <button id="btn-up" class="glass-btn" title="למעלה">
-                <svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
-            </button>
-            <button id="btn-down" class="glass-btn" title="למטה">
-                <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
+
+        <div id="left-mobile-group">
+            <div id="left-vertical-buttons">
+                <button id="btn-up" class="glass-btn" title="למעלה">
+                    <svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+                </button>
+                <button id="btn-down" class="glass-btn" title="למטה">
+                    <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+            </div>
             <button id="btn-interact" class="glass-btn action-f" title="פעולה (F)">F</button>
         </div>
     </div>
@@ -5671,7 +5701,7 @@ var Controls = class Controls {
         if (!zone || !knob) return;
 
         let activeTouchId = null;
-        const maxRadius = 35;
+        const maxRadius = 38;
 
         const resetJoystick = () => {
             activeTouchId = null;
@@ -5698,43 +5728,48 @@ var Controls = class Controls {
 
             knob.style.transform = `translate(${dx}px, ${dy}px)`;
 
-            // תרגום תנועת הג'ויסטיק לכיווני תנועה
-            this.keys.forward = dy < -10;
-            this.keys.backward = dy > 10;
-            this.keys.left = dx < -10;
-            this.keys.right = dx > 10;
+            this.keys.forward = dy < -8;
+            this.keys.backward = dy > 8;
+            this.keys.left = dx < -8;
+            this.keys.right = dx > 8;
         };
 
         zone.addEventListener('touchstart', (e) => {
             e.preventDefault();
+            e.stopPropagation();
             const touch = e.changedTouches[0];
             activeTouchId = touch.identifier;
             updateJoystick(touch.clientX, touch.clientY);
         }, { passive: false });
 
-        zone.addEventListener('touchmove', (e) => {
-            e.preventDefault();
+        window.addEventListener('touchmove', (e) => {
+            if (activeTouchId === null) return;
             for (const touch of e.changedTouches) {
                 if (touch.identifier === activeTouchId) {
+                    e.preventDefault();
                     updateJoystick(touch.clientX, touch.clientY);
                 }
             }
         }, { passive: false });
 
-        zone.addEventListener('touchend', (e) => {
+        const onTouchEndOrCancel = (e) => {
+            if (activeTouchId === null) return;
             for (const touch of e.changedTouches) {
                 if (touch.identifier === activeTouchId) {
                     resetJoystick();
                 }
             }
-        });
+        };
 
-        // כפתורי פעולה (למעלה, למטה, כניסה/יציאה F)
+        window.addEventListener('touchend', onTouchEndOrCancel);
+        window.addEventListener('touchcancel', onTouchEndOrCancel);
+
         const bindHoldButton = (id, keyName) => {
             const btn = document.getElementById(id);
             if (!btn) return;
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); this.keys[keyName] = true; });
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.keys[keyName] = true; }, { passive: false });
             btn.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[keyName] = false; });
+            btn.addEventListener('touchcancel', () => { this.keys[keyName] = false; });
             btn.addEventListener('mousedown', () => { this.keys[keyName] = true; });
             btn.addEventListener('mouseup', () => { this.keys[keyName] = false; });
         };
@@ -5746,8 +5781,9 @@ var Controls = class Controls {
         if (btnInteract) {
             btnInteract.addEventListener('touchstart', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 if (this.onInteractCallback) this.onInteractCallback();
-            });
+            }, { passive: false });
             btnInteract.addEventListener('click', () => {
                 if (this.onInteractCallback) this.onInteractCallback();
             });
@@ -5822,12 +5858,14 @@ var ThirdPersonCamera = class ThirdPersonCamera {
 
 class Game {
     constructor() {
+        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || ('ontouchstart' in window && window.innerWidth <= 900);
+
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1100);
+        this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, isMobile ? 650 : 1100);
         
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+        this.renderer.setPixelRatio(isMobile ? 0.85 : Math.min(window.devicePixelRatio, 1.25));
         this.renderer.shadowMap.enabled = false;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.05;
@@ -5920,7 +5958,7 @@ class Game {
             }
         });
     }
-        handleInteract() {
+    handleInteract() {
         const shopModal = document.getElementById('shop-modal');
         if (shopModal && !shopModal.classList.contains('hidden')) {
             this.isPaused = false;
@@ -5984,11 +6022,11 @@ class Game {
                 orchards: 'פרדסים',
                 hitech: 'מרכז ההייטק',
                 industry: 'אזור התעשייה',
-                amusement: 'עיר השעשועים',
+                amusement: 'חוף מוכרז',
                 military: 'הבסיס הצבאי',
                 airport: 'שדה התעופה',
                 ancient: 'העיר העתיקה',
-                dunes: 'דיונות',
+                dunes: 'עיר שעשועים',
                 seaport: 'הנמל הימי',
                 forest: 'יער',
                 desert: 'מדבר קניון',
@@ -6081,9 +6119,6 @@ class Game {
 }
 
 new Game();
-
-
-
 
 }
 </script>

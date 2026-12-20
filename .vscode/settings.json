@@ -4,7 +4,7 @@
             {
                 "match": "\\.(js|css|html)$",
                 "ignore": "game-single\\.html$",
-                "cmd": "node build.js"
+                "cmd": "node build.js && git add . && git commit -m \"Auto update\" && git push"
             }
         ]
     }

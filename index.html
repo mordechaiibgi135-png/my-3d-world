@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>המשחק שלי - עולם פתוח</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -101,24 +98,31 @@
         </div>
     </div>
 
-    <!-- ממשק שליטה למסך מגע -->
+    <!-- ממשק שליטה למסך מגע: ג'ויסטיק + עצור + עין בפינה הימנית | F + למעלה/למטה בפינה השמאלית -->
     <div id="mobile-controls" dir="ltr">
-        <div id="joystick-zone">
-            <div id="joystick-knob"></div>
+        <div id="right-mobile-group">
+            <div id="right-top-buttons">
+                <button id="btn-cam-view" class="glass-btn" title="זווית מצלמה">
+                    <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button id="btn-pause" class="glass-btn" title="תפריט">
+                    <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
+                </button>
+            </div>
+            <div id="joystick-zone">
+                <div id="joystick-knob"></div>
+            </div>
         </div>
-        <div id="action-buttons">
-            <button id="btn-cam-view" class="glass-btn" title="זווית מצלמה">
-                <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-            <button id="btn-pause" class="glass-btn" title="תפריט">
-                <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
-            </button>
-            <button id="btn-up" class="glass-btn" title="למעלה">
-                <svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
-            </button>
-            <button id="btn-down" class="glass-btn" title="למטה">
-                <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
+
+        <div id="left-mobile-group">
+            <div id="left-vertical-buttons">
+                <button id="btn-up" class="glass-btn" title="למעלה">
+                    <svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+                </button>
+                <button id="btn-down" class="glass-btn" title="למטה">
+                    <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+            </div>
             <button id="btn-interact" class="glass-btn action-f" title="פעולה (F)">F</button>
         </div>
     </div>

@@ -49,7 +49,7 @@ export class Controls {
         if (!zone || !knob) return;
 
         let activeTouchId = null;
-        const maxRadius = 35;
+        const maxRadius = 38;
 
         const resetJoystick = () => {
             activeTouchId = null;
@@ -76,43 +76,48 @@ export class Controls {
 
             knob.style.transform = `translate(${dx}px, ${dy}px)`;
 
-            // תרגום תנועת הג'ויסטיק לכיווני תנועה
-            this.keys.forward = dy < -10;
-            this.keys.backward = dy > 10;
-            this.keys.left = dx < -10;
-            this.keys.right = dx > 10;
+            this.keys.forward = dy < -8;
+            this.keys.backward = dy > 8;
+            this.keys.left = dx < -8;
+            this.keys.right = dx > 8;
         };
 
         zone.addEventListener('touchstart', (e) => {
             e.preventDefault();
+            e.stopPropagation();
             const touch = e.changedTouches[0];
             activeTouchId = touch.identifier;
             updateJoystick(touch.clientX, touch.clientY);
         }, { passive: false });
 
-        zone.addEventListener('touchmove', (e) => {
-            e.preventDefault();
+        window.addEventListener('touchmove', (e) => {
+            if (activeTouchId === null) return;
             for (const touch of e.changedTouches) {
                 if (touch.identifier === activeTouchId) {
+                    e.preventDefault();
                     updateJoystick(touch.clientX, touch.clientY);
                 }
             }
         }, { passive: false });
 
-        zone.addEventListener('touchend', (e) => {
+        const onTouchEndOrCancel = (e) => {
+            if (activeTouchId === null) return;
             for (const touch of e.changedTouches) {
                 if (touch.identifier === activeTouchId) {
                     resetJoystick();
                 }
             }
-        });
+        };
 
-        // כפתורי פעולה (למעלה, למטה, כניסה/יציאה F)
+        window.addEventListener('touchend', onTouchEndOrCancel);
+        window.addEventListener('touchcancel', onTouchEndOrCancel);
+
         const bindHoldButton = (id, keyName) => {
             const btn = document.getElementById(id);
             if (!btn) return;
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); this.keys[keyName] = true; });
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.keys[keyName] = true; }, { passive: false });
             btn.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[keyName] = false; });
+            btn.addEventListener('touchcancel', () => { this.keys[keyName] = false; });
             btn.addEventListener('mousedown', () => { this.keys[keyName] = true; });
             btn.addEventListener('mouseup', () => { this.keys[keyName] = false; });
         };
@@ -124,8 +129,9 @@ export class Controls {
         if (btnInteract) {
             btnInteract.addEventListener('touchstart', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 if (this.onInteractCallback) this.onInteractCallback();
-            });
+            }, { passive: false });
             btnInteract.addEventListener('click', () => {
                 if (this.onInteractCallback) this.onInteractCallback();
             });
