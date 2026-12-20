@@ -276,3 +276,4 @@ export class MapData {
         return labels;
     }
 }
+
