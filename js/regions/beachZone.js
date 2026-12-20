@@ -12,13 +12,11 @@ function createRichSandTextures() {
     b.width = size; b.height = size;
     const bCtx = b.getContext('2d');
 
-    // 1. בסיס חול זהוב-דבש חם
     ctx.fillStyle = '#e7c66b';
     ctx.fillRect(0, 0, size, size);
     bCtx.fillStyle = '#808080';
     bCtx.fillRect(0, 0, size, size);
 
-    // 2. כתמי חול רכים וטבעיים
     for (let i = 0; i < 16; i++) {
         const px = (i * 103) % size;
         const py = (i * 157) % size;
@@ -30,7 +28,6 @@ function createRichSandTextures() {
         ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 3. גלי חול עדינים וטבעיים (מרוככים בהרבה!)
     for (let y = 0; y < size; y += 28) {
         ctx.beginPath();
         bCtx.beginPath();
@@ -47,7 +44,6 @@ function createRichSandTextures() {
         bCtx.lineWidth = 3;
         bCtx.stroke();
 
-        // פס אור עדין על רכס גל החול
         ctx.beginPath();
         for (let x = 0; x <= size; x += 8) {
             const waveY = y - 2.0 + Math.sin((x / size) * Math.PI * 2 + y * 0.04) * 3.2;
@@ -59,7 +55,6 @@ function createRichSandTextures() {
         ctx.stroke();
     }
 
-    // 4. גרגירי החול המושלמים (4,200 גרגירים)
     for (let i = 0; i < 4200; i++) {
         const x = (i * 131 + Math.sin(i * 0.7) * 60 + size) % size;
         const y = (i * 257 + Math.cos(i * 1.1) * 60 + size) % size;
@@ -171,21 +166,23 @@ export function buildBeachSlot(group, colliders, bx, bz, gx, gz, idx) {
     const seed = gx * 41.7 + gz * 89.3 + idx * 17.1;
 
     const sand = new THREE.Mesh(a.unitPlane, a.sandMat);
-    sand.scale.set(75, 75, 1); sand.rotation.x = -Math.PI / 2; sand.position.set(bx, 0.04, bz);
+    sand.scale.set(75, 75, 1); sand.rotation.x = -Math.PI / 2; sand.position.set(bx, 0.06, bz);
     group.add(sand);
 
-    const targetPalms = 1 + Math.floor(beachHash(seed + 5.5) * 3);
+    // הגדלת כמות הדקלים בחוף הלא-מוכרז ל-4 עד 6 עצים למשבצת (ללא חפיפה ביניהם)
+    const targetPalms = 4 + Math.floor(beachHash(seed + 5.5) * 3);
     const palms = [];
-    for (let attempt = 0; attempt < 30 && palms.length < targetPalms; attempt++) {
-        const px = bx + (beachHash(seed + attempt * 23.1 + 3) - 0.5) * 46;
-        const pz = bz + (beachHash(seed + attempt * 37.9 + 7) - 0.5) * 46;
+    for (let attempt = 0; attempt < 55 && palms.length < targetPalms; attempt++) {
+        const px = bx + (beachHash(seed + attempt * 23.1 + 3) - 0.5) * 50;
+        const pz = bz + (beachHash(seed + attempt * 37.9 + 7) - 0.5) * 50;
         const scale = 0.48 + beachHash(seed + attempt * 11.3) * 0.24;
         const treeRadius = 4.6 * scale;
 
-        const touchesPalm = palms.some(pl => Math.hypot(px - pl.x, pz - pl.z) < (pl.r + treeRadius + 1.5));
+        const touchesPalm = palms.some(pl => Math.hypot(px - pl.x, pz - pl.z) < (pl.r + treeRadius + 1.4));
         if (!touchesPalm) {
             palms.push({ x: px, z: pz, r: treeRadius });
             addRealisticCoconutPalm(group, px, pz, scale, beachHash(seed + attempt * 2.1) * 6.28, a);
         }
     }
 }
+

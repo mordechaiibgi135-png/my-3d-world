@@ -7,7 +7,7 @@ export class MapRenderer {
         return map;
     })();
 
-    static drawWorld(ctx, width, height, panX, panZ, zoom, activeMesh, navTarget = null) {
+    static drawWorld(ctx, width, height, panX, panZ, zoom, activeMesh, navTarget = null, isEditMode = false) {
         const cellSize = 75;
         const cellPx = cellSize * zoom;
 
@@ -33,7 +33,7 @@ export class MapRenderer {
                 ctx.fillStyle = this.cellColors[reg] || '#2d5a3c';
                 ctx.fillRect(tl.x, tl.y, cellPx + 0.5, cellPx + 0.5);
 
-                if (reg !== 'sea' && reg !== 'mountains') {
+                if (reg !== 'sea' && reg !== 'mountains' && reg !== 'amusement') {
                     ctx.strokeStyle = '#1e2229';
                     ctx.lineWidth = Math.max(1, 8 * zoom);
                     ctx.strokeRect(tl.x, tl.y, cellPx, cellPx);
@@ -44,7 +44,12 @@ export class MapRenderer {
                 }
             }
         }
-                const pPos = toScreen(activeMesh.position.x, activeMesh.position.z);
+
+        if (width > 340 && !isEditMode) {
+            this.drawAutoLabels(ctx, width, height, toScreen, zoom);
+        }
+
+        const pPos = toScreen(activeMesh.position.x, activeMesh.position.z);
         if (navTarget) {
             const tPos = toScreen(navTarget.x, navTarget.z);
             ctx.beginPath();
@@ -66,6 +71,37 @@ export class MapRenderer {
         }
 
         this.drawPlayerArrow(ctx, pPos.x, pPos.y, activeMesh.rotation.y);
+    }
+
+    static drawAutoLabels(ctx, width, height, toScreen, zoom) {
+        if (zoom < 0.08) return;
+        const labels = MapData.getAutoLabels();
+        const fontSize = Math.max(10, Math.min(15, Math.round(11 + zoom * 8)));
+
+        ctx.save();
+        ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        labels.forEach(lbl => {
+            if (lbl.size < 3 && zoom < 0.22) return;
+            const pos = toScreen(lbl.worldX, lbl.worldZ);
+            if (pos.x < -80 || pos.x > width + 80 || pos.y < -40 || pos.y > height + 40) return;
+
+            const textW = ctx.measureText(lbl.name).width;
+            const padX = 7;
+            const boxH = fontSize + 6;
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(pos.x - textW / 2 - padX, pos.y - boxH / 2, textW + padX * 2, boxH, 5);
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(lbl.name, pos.x, pos.y + 0.5);
+        });
+
+        ctx.restore();
     }
 
     static drawCellDetails(ctx, reg, gx, gz, x, y, size) {
@@ -124,4 +160,3 @@ export class MapRenderer {
         ctx.restore();
     }
 }
-

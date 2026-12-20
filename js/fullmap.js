@@ -80,7 +80,6 @@ export class FullMap {
             }
         }
     }
-
     setupEvents() {
         document.getElementById('radar-wrapper')?.addEventListener('click', () => this.open());
         document.getElementById('btn-close-map')?.addEventListener('click', () => this.close());
@@ -96,7 +95,9 @@ export class FullMap {
             this.editBtn.innerText = this.isEditMode ? 'סיים עריכה' : 'ערוך מפה';
             this.editBtn.style.borderColor = this.isEditMode ? '#e2c07d' : 'rgba(255,255,255,0.28)';
             this.paletteEl?.classList.toggle('hidden', !this.isEditMode);
-        });        if (!this.canvas) return;
+        });
+
+        if (!this.canvas) return;
         let dragDist = 0;
         const startDrag = (x, y) => {
             this.isDragging = true; this.lastMouse = { x, y }; dragDist = 0;
@@ -141,51 +142,6 @@ export class FullMap {
     close() { this.isOpen = false; this.modal?.classList.add('hidden'); }
     resize() { if (this.canvas) { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; } }
 
-    drawRegionLabels() {
-        const labels = [
-            { text: 'העיר המרכזית', x: -75, z: -75 },
-            { text: 'מתחם קניות', x: 375, z: 300 },
-            { text: 'המרכז הציבורי', x: 0, z: -450 },
-            { text: 'שכונת הווילות', x: -337, z: 262 },
-            { text: 'הכפר החקלאי', x: -262, z: 750 },
-            { text: 'פרדסים', x: -487, z: 525 },
-            { text: 'שדה תעופה צפוני', x: 787, z: 1387 },
-            { text: 'שדה תעופה דרומי', x: 37, z: -1500 },
-            { text: 'נמל ימי', x: -1125, z: 1575 },
-            { text: 'דיונות', x: -825, z: -1650 },
-            { text: 'מרכז ההייטק', x: 525, z: -225 },
-            { text: 'העיר העתיקה', x: 1012, z: -1050 },
-            { text: 'מדבר הקניון', x: 600, z: -1575 },
-            { text: 'אזור התעשייה', x: 825, z: -600 },
-            { text: 'הבסיס הצבאי', x: 1162, z: 1087 },
-            { text: 'הרי השלג', x: 900, z: 1612 },
-            { text: 'עיר השעשועים', x: -1125, z: -225 },
-            { text: 'רצועת החוף', x: -1125, z: -825 }
-        ];
-
-        this.ctx.font = '600 12px Heebo, sans-serif';
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-
-        labels.forEach(lbl => {
-            const sx = this.canvas.width / 2 - (lbl.x - this.panX) * this.zoom;
-            const sy = this.canvas.height / 2 - (lbl.z - this.panZ) * this.zoom;
-            const textW = this.ctx.measureText(lbl.text).width;
-            const boxW = textW + 20, boxH = 22;
-
-            this.ctx.fillStyle = 'rgba(15, 19, 26, 0.78)';
-            this.ctx.beginPath();
-            this.ctx.roundRect(sx - boxW / 2, sy - boxH / 2, boxW, boxH, 7);
-            this.ctx.fill();
-            this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-            this.ctx.lineWidth = 1;
-            this.ctx.stroke();
-
-            this.ctx.fillStyle = '#f8fafc';
-            this.ctx.fillText(lbl.text, sx, sy + 0.5);
-        });
-    }
-
     update(activeMesh) {
         this.lastPlayerPos = activeMesh.position;
         if (this.navTarget && Math.hypot(activeMesh.position.x - this.navTarget.x, activeMesh.position.z - this.navTarget.z) < 22) {
@@ -196,9 +152,6 @@ export class FullMap {
         this.ctx.fillStyle = '#0d1117';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-        MapRenderer.drawWorld(this.ctx, this.canvas.width, this.canvas.height, this.panX, this.panZ, this.zoom, activeMesh, this.navTarget);
-        this.drawRegionLabels();
+        MapRenderer.drawWorld(this.ctx, this.canvas.width, this.canvas.height, this.panX, this.panZ, this.zoom, activeMesh, this.navTarget, this.isEditMode);
     }
 }
-
-

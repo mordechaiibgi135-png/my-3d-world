@@ -106,22 +106,24 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         const seed = Math.abs(Math.sin(bx * 12.9 + bz * 78.2));
         if (region === 'city') hasAnyCity = true;
 
-        const gMat = (region === 'sea' || region === 'seaport') ? waterMat : (groundMats[region] || groundMats.forest);
-        const ground = new THREE.Mesh(unitPlaneGeo, gMat);
-        ground.scale.set(qSize, qSize, 1);
-        ground.rotation.x = -Math.PI / 2;
-        ground.position.set(bx, 0.02, bz);
-        group.add(ground);
 
-        const hasRoads = !['sea', 'mountains', 'airport', 'seaport'].includes(region);
+        if (region !== 'beach' && region !== 'amusement') {
+            const gMat = (region === 'sea' || region === 'seaport') ? waterMat : (groundMats[region] || groundMats.forest);
+            const ground = new THREE.Mesh(unitPlaneGeo, gMat);
+            ground.scale.set(qSize, qSize, 1);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.set(bx, 0.02, bz);
+            group.add(ground);
+        }
+
+        const hasRoads = !['sea', 'mountains', 'airport', 'seaport', 'amusement'].includes(region);
         if (hasRoads) {
             const roadW = 10;
             const isSea = (r) => r === 'sea' || r === 'seaport';
-            const isBeachZone = (r) => r === 'beach' || r === 'amusement';
 
             [-37.5, 37.5].forEach(offset => {
                 const nZ = MapData.getRegionAt(gx, offset < 0 ? gz - 1 : gz + 1);
-                const skipEW = isBeachZone(region) && isSea(nZ);
+                const skipEW = region === 'beach' && isSea(nZ);
                 if (!skipEW) {
                     const rEW = new THREE.Mesh(unitPlaneGeo, roadMat);
                     rEW.scale.set(qSize + roadW, roadW, 1);
@@ -135,7 +137,7 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
                 }
 
                 const nX = MapData.getRegionAt(offset < 0 ? gx - 1 : gx + 1, gz);
-                const skipNS = isBeachZone(region) && isSea(nX);
+                const skipNS = region === 'beach' && isSea(nX);
                 if (!skipNS) {
                     const rNS = new THREE.Mesh(unitPlaneGeo, roadMat);
                     rNS.scale.set(roadW, qSize + roadW, 1);
@@ -149,6 +151,10 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
                 }
             });
         }
+
+
+
+
 
         if (region === 'orchards') {
             const coords = [];
