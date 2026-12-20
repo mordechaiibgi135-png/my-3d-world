@@ -5958,6 +5958,167 @@ class Game {
             }
         });
     }
+    handleInteract() {
+        const shopModal = document.getElementById('shop-modal');
+        if (shopModal && !shopModal.classList.contains('hidden')) {
+            this.isPaused = false;
+            shopModal.classList.add('hidden');
+            return;
+        }
+
+        if (this.controlMode === 'player') {
+            if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
+                this.isPaused = true;
+                shopModal?.classList.remove('hidden');
+                return;
+            }
+            const nearVeh = this.fleet.findNearest(this.player.mesh.position, 6.5);
+            if (nearVeh) {
+                this.activeVehicle = nearVeh;
+                this.controlMode = nearVeh.type === 'car' ? 'car' : 'plane';
+                this.player.mesh.visible = false;
+                this.thirdPersonCamera.setTarget(nearVeh.obj, this.controlMode);
+                return;
+            }
+            if (this.player.mesh.position.distanceTo(this.boat.mesh.position) < 6.5) {
+                this.controlMode = 'boat';
+                this.player.mesh.visible = false;
+                this.thirdPersonCamera.setTarget(this.boat, 'boat');
+                return;
+            }
+        } else if (this.controlMode === 'boat') {
+            this.exitVehicle();
+        } else if (this.activeVehicle) {
+            if (this.controlMode === 'plane' && this.activeVehicle.obj.mesh.position.y > 0.6) return;
+            this.exitVehicle();
+        }
+    }
+
+    exitVehicle() {
+        const vMesh = this.controlMode === 'boat' ? this.boat.mesh : this.activeVehicle.obj.mesh;
+        const exitOffset = new THREE.Vector3(-3.5, 0, 0).applyQuaternion(vMesh.quaternion);
+        this.player.mesh.position.copy(vMesh.position).add(exitOffset);
+        this.player.mesh.position.y = 0;
+        this.player.mesh.rotation.y = vMesh.rotation.y;
+        this.player.mesh.visible = true;
+
+        this.controlMode = 'player';
+        this.activeVehicle = null;
+        this.thirdPersonCamera.setTarget(this.player, 'player');
+    }
+
+    updatePrompts() {
+        const regionTextEl = document.getElementById('region-text');
+        if (regionTextEl) {
+            const gx = Math.floor(this.player.mesh.position.x / 75);
+            const gz = Math.floor(this.player.mesh.position.z / 75);
+            const reg = MapData.getRegionAt(gx, gz);
+            const names = {
+                city: 'העיר המרכזית',
+                shopping: 'מתחם הקניות',
+                civic: 'המרכז הציבורי',
+                villas: 'שכונת הווילות',
+                rural: 'הכפר החקלאי',
+                orchards: 'פרדסים',
+                hitech: 'מרכז ההייטק',
+                industry: 'אזור התעשייה',
+                amusement: 'חוף מוכרז',
+                military: 'הבסיס הצבאי',
+                airport: 'שדה התעופה',
+                ancient: 'העיר העתיקה',
+                dunes: 'עיר שעשועים',
+                seaport: 'הנמל הימי',
+                forest: 'יער',
+                desert: 'מדבר קניון',
+                mountains: 'הרי השלג',
+                beach: 'רצועת החוף',
+                sea: 'הים הפתוח'
+            };
+            regionTextEl.innerText = names[reg] || 'עולם פתוח';
+        }
+
+        const promptEl = document.getElementById('action-prompt');
+        if (!promptEl || this.isPaused) {
+            promptEl?.classList.add('hidden');
+            return;
+        }
+
+        if (this.controlMode === 'player') {
+            if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
+                promptEl.innerText = 'לחץ F כדי להיכנס לחנות';
+                promptEl.classList.remove('hidden');
+                return;
+            }
+            const nearVeh = this.fleet.findNearest(this.player.mesh.position, 6.5);
+            if (nearVeh) {
+                const label = nearVeh.type === 'car' ? 'לנהוג ברכב' : (nearVeh.type === 'heli' ? 'להטיס מסוק' : 'להטיס מטוס');
+                promptEl.innerText = `לחץ F כדי ${label}`;
+                promptEl.classList.remove('hidden');
+                return;
+            }
+            if (this.player.mesh.position.distanceTo(this.boat.mesh.position) < 6.5) {
+                promptEl.innerText = 'לחץ F כדי להשיט את הסירה';
+                promptEl.classList.remove('hidden');
+                return;
+            }
+            promptEl.classList.add('hidden');
+        } else {
+            promptEl.innerText = 'לחץ F כדי לצאת מכלי הרכב';
+            promptEl.classList.remove('hidden');
+        }
+    }
+
+    onWindowResize() {
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.fullMap.resize();
+    }
+
+    animate() {
+        requestAnimationFrame(() => this.animate());
+
+        const currentFocusPos = this.controlMode === 'boat' ? this.boat.mesh.position :
+                               (this.activeVehicle ? this.activeVehicle.obj.mesh.position : this.player.mesh.position);
+        this.dayNight.update(currentFocusPos);
+
+        const sunAngle = (this.dayNight.time - 0.25) * Math.PI * 2;
+        const sunHeight = Math.sin(sunAngle);
+        const isNight = sunHeight < 0.15;
+
+        this.world.update(this.player.mesh.position, isNight, this.controlMode);
+
+        if (!this.isPaused && !this.fullMap.isOpen) {
+            this.fleet.update(this.controls, this.world.colliders, this.world.ramps, this.activeVehicle);
+
+            if (this.controlMode === 'boat') {
+                this.boat.update(this.controls, true);
+                this.player.mesh.position.copy(this.boat.mesh.position);
+            } else if (this.activeVehicle) {
+                this.boat.update(this.controls, false);
+                this.player.mesh.position.copy(this.activeVehicle.obj.mesh.position);
+            } else {
+                this.player.update(this.controls, this.world.colliders);
+                this.boat.update(this.controls, false);
+            }
+            
+            const activeCarPos = (this.activeVehicle && this.activeVehicle.type === 'car') ? this.activeVehicle.obj.mesh.position : this.player.mesh.position;
+            this.traffic.update(this.world.colliders, this.player.mesh.position, activeCarPos, this.world.trafficPhase);
+        }
+
+        const activeMesh = this.controlMode === 'boat' ? this.boat.mesh :
+                          (this.activeVehicle ? this.activeVehicle.obj.mesh : this.player.mesh);
+
+        this.economy.update(this.player.mesh.position);
+        this.updatePrompts();
+        this.minimap.update(this.player, activeMesh, this.fleet.vehicles, this.boat, this.economy, this.controlMode, this.fullMap.navTarget);
+        this.fullMap.update(activeMesh);
+        this.thirdPersonCamera.update();
+        this.renderer.render(this.scene, this.camera);
+    }
+}
+
+new Game();
 
 }
 </script>
