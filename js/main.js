@@ -38,6 +38,8 @@ class Game {
         this.traffic = new TrafficSystem(this.scene);
         this.minimap = new Minimap();
         this.fullMap = new FullMap(this.scene, () => this.world.rebuildAllChunks());
+        MapData.syncWithCloud(() => this.world.rebuildAllChunks());
+
         this.dayNight = new DayNightCycle(this.scene);
 
         this.controlMode = 'player';
