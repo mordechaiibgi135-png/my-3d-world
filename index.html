@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>המשחק שלי - עולם פתוח</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="touch-camera-zone"></div>
+
+    <!-- תצוגת נתונים מינימליסטית (HUD) -->
+    <div id="hud">
+        <div class="hud-top-row">
+            <div class="hud-left-info">
+                <div id="money-display" class="glass-pill">
+                    <svg class="inline-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5a2.5 2.5 0 0 0 5 0"/></svg>
+                    <span id="money-amount">$100</span>
+                </div>
+                <div id="region-title" class="glass-pill subtle">
+                    <svg class="inline-icon" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>
+                    <span id="region-text">העיר המרכזית</span>
+                </div>
+            </div>
+            
+            <div id="minimap-container">
+                <div id="radar-wrapper" title="מפה מלאה">
+                    <canvas id="minimap-canvas" width="140" height="140"></canvas>
+                </div>
+                <div id="speed-display" class="glass-pill micro">0 קמ"ש · 0 מ'</div>
+            </div>
+        </div>
+        <div id="action-prompt" class="glass-pill prompt hidden">לחץ F לפעולה</div>
+    </div>
+
+    <!-- חלון חנות מינימליסטי -->
+    <div id="shop-modal" class="modal-overlay hidden">
+        <div class="glass-modal">
+            <div class="modal-header">
+                <h2>חנות שדרוגים</h2>
+                <span class="modal-sub">שפר את היכולות והציוד שלך</span>
+            </div>
+            <div class="shop-items">
+                <button class="shop-item-btn" id="buy-speed">
+                    <span>נעלי ספרינט</span>
+                    <strong>$100</strong>
+                </button>
+                <button class="shop-item-btn" id="buy-turbo">
+                    <span>מנוע טורבו לרכב</span>
+                    <strong>$150</strong>
+                </button>
+                <button class="shop-item-btn" id="buy-gold">
+                    <span>חליפת זהב יוקרתית</span>
+                    <strong>$200</strong>
+                </button>
+            </div>
+            <button id="close-shop-btn" class="ghost-btn">סגור</button>
+        </div>
+    </div>
+
+    <!-- חלון תפריט עצירה מינימליסטי -->
+    <div id="pause-menu-modal" class="modal-overlay hidden">
+        <div class="glass-modal">
+            <div class="modal-header">
+                <h2>תפריט</h2>
+                <span class="modal-sub">המשחק מושהה</span>
+            </div>
+            <div class="shop-items">
+                <button class="shop-item-btn" id="btn-reset-vehicles">
+                    <span>איפוס מיקום שחקן</span>
+                    <span class="tag">0, 75</span>
+                </button>
+            </div>
+            <button id="btn-resume-game" class="accent-btn">המשך משחק</button>
+        </div>
+    </div>
+
+    <!-- חלון מפה מלאה מקצועית -->
+    <div id="full-map-modal" class="hidden">
+        <canvas id="fullmap-canvas"></canvas>
+        <div class="map-top-bar">
+            <div class="map-toolbar">
+                <button id="btn-zoom-in" class="glass-btn" title="הגדל">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <button id="btn-zoom-out" class="glass-btn" title="הקטן">
+                    <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+                </button>
+                <button id="btn-map-recenter" class="glass-btn" title="מרכז עלי">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                </button>
+                <button id="btn-clear-nav" class="glass-btn" title="בטל ניווט">
+                    <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+                <button id="btn-close-map" class="glass-pill-btn">חזרה</button>
+            </div>
+            <div id="map-hint" class="glass-pill subtle">לחץ על משבצת לניווט · גרור להזזה</div>
+        </div>
+    </div>
+
+    <!-- ממשק שליטה למסך מגע -->
+    <div id="mobile-controls" dir="ltr">
+        <div id="joystick-zone">
+            <div id="joystick-knob"></div>
+        </div>
+        <div id="action-buttons">
+            <button id="btn-cam-view" class="glass-btn" title="זווית מצלמה">
+                <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button id="btn-pause" class="glass-btn" title="תפריט">
+                <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
+            </button>
+            <button id="btn-up" class="glass-btn" title="למעלה">
+                <svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+            </button>
+            <button id="btn-down" class="glass-btn" title="למטה">
+                <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button id="btn-interact" class="glass-btn action-f" title="פעולה (F)">F</button>
+        </div>
+    </div>
+
+    <script>
+        const cdnBase = "https://cdn." + "jsdelivr." + "net/npm/three@0.160.0/";
+        const importMap = { imports: { "three": cdnBase + "build/three.module.js", "three/addons/": cdnBase + "examples/jsm/" } };
+        const mapScript = document.createElement('script');
+        mapScript.type = 'importmap';
+        mapScript.textContent = JSON.stringify(importMap);
+        document.currentScript.after(mapScript);
+    </script>
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

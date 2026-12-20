@@ -1,0 +1,11 @@
+{
+    "emeraldwalk.runonsave": {
+        "commands": [
+            {
+                "match": "\\.(js|css|html)$",
+                "ignore": "game-single\\.html$",
+                "cmd": "node build.js"
+            }
+        ]
+    }
+}
