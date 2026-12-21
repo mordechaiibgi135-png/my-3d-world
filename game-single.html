@@ -2547,6 +2547,90 @@ function createTileRoofTex(baseHex, darkHex) {
     return tex;
 }
 
+function createPoolWaterTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect(0, 0, 128, 128);
+
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 18; i++) {
+        const cx = (i * 47) % 128;
+        const cy = (i * 73) % 128;
+        ctx.beginPath(); ctx.arc(cx, cy, 12 + (i % 4) * 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+function getVillaAssets() {
+    if (cachedVillaAssets) return cachedVillaAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 10));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 8, 8));
+    const pyramidRoofGeo = markShared(new THREE.ConeGeometry(0.76, 1, 4));
+
+    const lawnMat = markShared(new THREE.MeshLambertMaterial({ map: createLawnTex() }));
+    const poolMat = markShared(new THREE.MeshLambertMaterial({ map: createPoolWaterTex() }));
+
+    const wallMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaWallTex('#fdfbf7', '#d6c7b2') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaWallTex('#fef3c7', '#c7b299') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaWallTex('#f1f5f9', '#94a3b8') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaWallTex('#fce7f3', '#d6c7b2') }))
+    ];
+
+    const roofMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createTileRoofTex('#b91c1c', '#7f1d1d') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createTileRoofTex('#9a3412', '#5c1d09') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createTileRoofTex('#334155', '#1e293b') }))
+    ];
+
+    const stoneWallMat = markShared(new THREE.MeshLambertMaterial({ color: 0xe2d9c8 }));
+    const darkStoneMat = markShared(new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+    const woodDeckMat = markShared(new THREE.MeshLambertMaterial({ color: 0xa47148 }));
+    const darkWoodMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c3317 }));
+    const whiteTrimMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    const hedgeMat = markShared(new THREE.MeshLambertMaterial({ color: 0x15803d, flatShading: true }));
+    const foliageMat = markShared(new THREE.MeshLambertMaterial({ color: 0x22c55e, flatShading: true }));
+    const glassRailMat = markShared(new THREE.MeshLambertMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 }));
+
+    cachedVillaAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, pyramidRoofGeo,
+        lawnMat, poolMat, wallMats, roofMats,
+        stoneWallMat, darkStoneMat, woodDeckMat, darkWoodMat, whiteTrimMat, hedgeMat, foliageMat, glassRailMat
+    };
+    return cachedVillaAssets;
+}
+
+function addBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) {
+        colliders.push(new THREE.Box3(
+            new THREE.Vector3(x - w * 0.5, y - h * 0.5, z - d * 0.5),
+            new THREE.Vector3(x + w * 0.5, y + h * 0.5, z + d * 0.5)
+        ));
+    }
+}
+
+function addGardenTree(group, x, z, scale, a) {
+    const trunk = new THREE.Mesh(a.cylGeo, a.darkWoodMat);
+    trunk.scale.set(0.24 * scale, 2.4 * scale, 0.24 * scale);
+    trunk.position.set(x, 1.2 * scale, z);
+    const crown = new THREE.Mesh(a.sphereGeo, a.foliageMat);
+    crown.scale.set(1.85 * scale, 1.65 * scale, 1.85 * scale);
+    crown.position.set(x, 3.0 * scale, z);
+    group.add(trunk, crown);
+}
+
 
 }
 
