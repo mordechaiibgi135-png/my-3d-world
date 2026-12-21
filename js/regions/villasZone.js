@@ -48,8 +48,8 @@ function createMidVillaGrassTexture() {
     return mapTex;
 }
 
-// טקסטורת קיר חדשה: פאנלים אדריכליים אופקיים עדינים, פילסטרים אנכיים ופס בסיס בולט
-function createArchitecturalWallTex(baseHex, bandHex, trimHex, plinthHex) {
+// טקסטורת טיח מחוספס ולא מסודר בגווני לבן, בז' ושמנת בהירים
+function createRoughStuccoTex(baseHex, patchDarkHex, patchLightHex) {
     const size = 128;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
@@ -58,34 +58,34 @@ function createArchitecturalWallTex(baseHex, bandHex, trimHex, plinthHex) {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, size, size);
 
-    // פסי חיפוי אופקיים עדינים (Siding / פאנל טיח)
-    for (let y = 12; y < 102; y += 18) {
-        ctx.fillStyle = bandHex;
-        ctx.fillRect(0, y, size, 8);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
-        ctx.fillRect(0, y + 8, size, 1.5);
+    // כתמי גוון רכים ולא אחידים
+    for (let i = 0; i < 18; i++) {
+        const px = (i * 67 + 19) % size;
+        const py = (i * 113 + 29) % size;
+        const rad = 16 + (i % 5) * 8;
+        const grad = ctx.createRadialGradient(px, py, 2, px, py, rad);
+        grad.addColorStop(0, i % 2 === 0 ? patchDarkHex : patchLightHex);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
     }
 
-    // עמודי חלוקה/פינות עדינים בצידי הקיר
-    ctx.fillStyle = trimHex;
-    ctx.fillRect(0, 0, 8, 104);
-    ctx.fillRect(size - 8, 0, 8, 104);
-    ctx.fillRect(size * 0.5 - 3, 0, 6, 104);
-
-    // קרניז עליון מודגש
-    ctx.fillStyle = trimHex;
-    ctx.fillRect(0, 0, size, 9);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-    ctx.fillRect(0, 9, size, 2);
-
-    // פס בסיס כהה בתחתית המבנה
-    ctx.fillStyle = plinthHex;
-    ctx.fillRect(0, 104, size, 24);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.fillRect(0, 104, size, 2);
+    // חספוס גרגירי אקראי על כל הקיר
+    for (let i = 0; i < 1500; i++) {
+        const x = (i * 131 + Math.sin(i * 0.9) * 29 + size) % size;
+        const y = (i * 257 + Math.cos(i * 1.3) * 29 + size) % size;
+        const t = i % 3;
+        if (t === 0) ctx.fillStyle = 'rgba(120, 105, 85, 0.14)';
+        else if (t === 1) ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        else ctx.fillStyle = 'rgba(90, 80, 65, 0.09)';
+        ctx.fillRect(x, y, 2, 2);
+    }
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 1);
     return tex;
 }
 
@@ -116,258 +116,4 @@ function createDenseRoofTilesTex(baseHex, darkHex, highlightHex) {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(1.2, 1.2);
     return tex;
-}
-
-function createGableRoofGeo() {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.5, 0);
-    shape.lineTo(0.5, 0);
-    shape.lineTo(0, 1);
-    shape.closePath();
-
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
-    geo.translate(0, 0, -0.5);
-    return geo;
-}
-
-function getVillaAssets() {
-    if (cachedVillaAssets) return cachedVillaAssets;
-
-    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
-    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
-    const gableRoofGeo = markShared(createGableRoofGeo());
-
-    const trunkGeo = markShared(new THREE.CylinderGeometry(0.18, 0.3, 2.5, 5));
-    const pineTierGeo = markShared(new THREE.ConeGeometry(1.0, 1.0, 6));
-    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.7));
-    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.05, 5.2, 7));
-
-    const poleGeo = markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5));
-    const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
-
-    const grassMat = markShared(new THREE.MeshLambertMaterial({ map: createMidVillaGrassTexture() }));
-    const flatRoofMat = markShared(new THREE.MeshLambertMaterial({ color: 0x475569 }));
-    const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-    const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
-
-    const wallMats = [
-        markShared(new THREE.MeshLambertMaterial({ map: createArchitecturalWallTex('#f8fafc', '#e2e8f0', '#cbd5e1', '#64748b') })),
-        markShared(new THREE.MeshLambertMaterial({ map: createArchitecturalWallTex('#fef3c7', '#fde68a', '#f59e0b', '#92400e') })),
-        markShared(new THREE.MeshLambertMaterial({ map: createArchitecturalWallTex('#f1f5f9', '#dbeafe', '#94a3b8', '#475569') })),
-        markShared(new THREE.MeshLambertMaterial({ map: createArchitecturalWallTex('#fdf2f8', '#fce7f3', '#e879f9', '#701a75') }))
-    ];
-
-    const roofMats = [
-        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#b91c1c', '#6b0f0f', '#dc2626') })),
-        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#9a3412', '#4a1605', '#c2410c') })),
-        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#1e3a8a', '#0f1d4a', '#2563eb') })),
-        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#334155', '#141c26', '#475569') }))
-    ];
-
-    const trunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c4033 }));
-    const pineMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
-    const oakMat = markShared(new THREE.MeshLambertMaterial({ color: 0x3f8f47, flatShading: true }));
-    const cypressMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1b5e20, flatShading: true }));
-
-    cachedVillaAssets = {
-        unitBox, unitPlane, gableRoofGeo, trunkGeo, pineTierGeo, oakCrownGeo, cypressCrownGeo,
-        poleGeo, bulbGeo, grassMat, flatRoofMat, poleMat, sharedBulbMat,
-        wallMats, roofMats, trunkMat, pineMat, oakMat, cypressMat
-    };
-    return cachedVillaAssets;
-}
-
-function addBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
-    const m = new THREE.Mesh(unitBox, mat);
-    m.scale.set(w, h, d);
-    m.position.set(x, y, z);
-    group.add(m);
-    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
-}
-
-function addVariedTree(group, x, z, treeType, a) {
-    const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
-    trunk.position.set(x, 1.25, z);
-    group.add(trunk);
-
-    if (treeType === 0) {
-        const crown = new THREE.Mesh(a.oakCrownGeo, a.oakMat);
-        crown.position.set(x, 3.35, z);
-        group.add(crown);
-    } else if (treeType === 1) {
-        [
-            { y: 2.8, r: 1.8, h: 2.1 },
-            { y: 4.1, r: 1.35, h: 1.9 },
-            { y: 5.3, r: 0.9, h: 1.6 }
-        ].forEach(tier => {
-            const cone = new THREE.Mesh(a.pineTierGeo, a.pineMat);
-            cone.scale.set(tier.r, tier.h, tier.r);
-            cone.position.set(x, tier.y, z);
-            group.add(cone);
-        });
-    } else {
-        const cypress = new THREE.Mesh(a.cypressCrownGeo, a.cypressMat);
-        cypress.position.set(x, 3.9, z);
-        group.add(cypress);
-    }
-}
-
-// וילה קומפקטית — תומכת גם ב-1 קומה וגם ב-2 קומות מדורגות
-function addVillaHouse(group, colliders, x, z, w, h, d, wallMat, roofMat, isFlat, rotateRoof90, isTwoStory, a) {
-    addBox(group, colliders, a.unitBox, x, h * 0.5, z, w, h, d, wallMat, true);
-
-    let topY = h;
-    let topW = w;
-    let topD = d;
-
-    if (isTwoStory) {
-        const h2 = 2.6;
-        topW = w * 0.74;
-        topD = d * 0.76;
-        addBox(group, colliders, a.unitBox, x, h + h2 * 0.5, z, topW, h2, topD, wallMat, false);
-        topY = h + h2;
-    }
-
-    if (isFlat) {
-        addBox(group, colliders, a.unitBox, x, topY + 0.18, z, topW + 0.5, 0.36, topD + 0.5, a.flatRoofMat, false);
-    } else {
-        const roof = new THREE.Mesh(a.gableRoofGeo, roofMat);
-        const roofH = Math.min(topW, topD) * 0.34;
-        if (rotateRoof90) {
-            roof.scale.set(topD + 0.6, roofH, topW + 0.6);
-            roof.rotation.y = Math.PI / 2;
-        } else {
-            roof.scale.set(topW + 0.6, roofH, topD + 0.6);
-        }
-        roof.position.set(x, topY, z);
-        group.add(roof);
-    }
-}
-
-function addVillaStreetLamps(group, lamps, bx, bz, a) {
-    const lampDefs = [
-        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
-        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
-        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
-        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
-    ];
-
-    const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
-    const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
-    const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
-    const armLen = 1.6;
-
-    for (let i = 0; i < lampDefs.length; i++) {
-        const l = lampDefs[i];
-        _dummy.rotation.set(0, 0, 0);
-
-        _dummy.position.set(l.x, 3.18, l.z);
-        _dummy.scale.set(1, 1, 1);
-        _dummy.updateMatrix();
-        polesIM.setMatrixAt(i, _dummy.matrix);
-
-        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
-        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
-        _dummy.updateMatrix();
-        armsIM.setMatrixAt(i, _dummy.matrix);
-
-        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
-        _dummy.scale.set(1, 1, 1);
-        _dummy.updateMatrix();
-        bulbsIM.setMatrixAt(i, _dummy.matrix);
-    }
-    group.add(polesIM, armsIM, bulbsIM);
-    if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
-}
-
-export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
-    const a = getVillaAssets();
-    const slotType = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
-
-    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
-    grass.scale.set(75, 75, 1);
-    grass.rotation.x = -Math.PI / 2;
-    grass.position.set(bx, 0.04, bz);
-    group.add(grass);
-
-    addVillaStreetLamps(group, lamps, bx, bz, a);
-
-    if (slotType === 0) {
-        // 1. 8 וילות קומפקטיות מפוזרות (כולל 2 וילות דו-קומתיות)
-        [
-            [-20, -19, 8.2, 3.5, 6.8, false, false, false],
-            [-3,  -21, 8.6, 3.5, 7.0, false, true,  true],
-            [17,  -18, 8.0, 3.5, 6.8, true,  false, false],
-            [-19, -2,  8.4, 3.5, 7.0, false, true,  false],
-            [3,   -3,  8.8, 3.6, 7.2, false, false, false],
-            [20,   2,  8.0, 3.5, 6.8, false, true,  true],
-            [-16,  18, 8.4, 3.5, 6.8, true,  false, false],
-            [11,   19, 8.6, 3.5, 7.0, false, false, false]
-        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
-            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, rot90, is2S, a);
-        });
-        [[-10, -10], [10, -9], [-8, 9], [14, 10], [-24, 9]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
-
-    } else if (slotType === 1) {
-        // 2. 7 וילות בפיזור חופשי (כולל 2 דו-קומתיות)
-        [
-            [-18, -18, 8.8, 3.5, 7.2, false, false, true],
-            [6,   -19, 8.2, 3.5, 6.8, true,  false, false],
-            [21,  -6,  8.4, 3.5, 7.0, false, true,  false],
-            [-11, -3,  8.0, 3.5, 6.8, false, true,  false],
-            [-20,  15, 8.6, 3.5, 7.0, true,  false, false],
-            [-1,   17, 8.8, 3.6, 7.2, false, false, true],
-            [18,   16, 8.2, 3.5, 6.8, false, true,  false]
-        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
-            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 1) % 4], isFlat, rot90, is2S, a);
-        });
-        [[-5, -15], [7, 2], [-23, 3], [9, 10], [-10, 22]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
-
-    } else if (slotType === 2) {
-        // 3. 8 וילות מגוונות (גגות משולשים ושטוחים + דו-קומתית)
-        [
-            [-19, -17, 7.8, 3.5, 8.2, false, true,  false],
-            [-1,  -18, 8.4, 3.5, 6.8, true,  false, false],
-            [18,  -19, 8.0, 3.5, 7.2, false, false, true],
-            [-17,  1,  8.2, 3.5, 6.8, false, false, false],
-            [1,    0,  8.6, 3.5, 7.0, false, true,  false],
-            [19,   3,  7.8, 3.5, 8.0, true,  true,  false],
-            [-18,  19, 8.4, 3.5, 7.0, false, false, true],
-            [8,    18, 8.2, 3.5, 6.8, true,  false, false]
-        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
-            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx + 1) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, rot90, is2S, a);
-        });
-        [[-9, -9], [10, -8], [-8, 10], [12, 11], [-4, 23]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 1) % 3, a));
-
-    } else if (slotType === 3) {
-        // 4. 7 וילות סביב כיס ירוק פתוח
-        [
-            [-19, -18, 8.6, 3.5, 7.0, false, false, false],
-            [2,   -20, 8.2, 3.5, 6.8, false, true,  true],
-            [20,  -14, 8.4, 3.5, 7.0, true,  false, false],
-            [-21,  3,  8.0, 3.5, 6.8, false, true,  false],
-            [19,   7,  8.6, 3.5, 7.0, false, false, false],
-            [-15,  19, 8.8, 3.6, 7.2, true,  false, true],
-            [7,    20, 8.2, 3.5, 6.8, false, true,  false]
-        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
-            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 2) % 4], isFlat, rot90, is2S, a);
-        });
-        [[-4, -4], [6, -3], [-3, 7], [-9, -12], [11, -6]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
-
-    } else {
-        // 5. 8 וילות צפופות ומאוזנות (שילוב דו-קומתי וחד-קומתי)
-        [
-            [-17, -20, 8.4, 3.5, 6.8, false, false, true],
-            [5,   -18, 8.0, 3.5, 6.6, false, true,  false],
-            [21,  -15, 8.2, 3.5, 6.8, true,  false, false],
-            [-20, -3,  8.4, 3.5, 7.0, true,  false, false],
-            [-2,  -2,  8.6, 3.6, 7.0, false, false, false],
-            [18,   3,  8.0, 3.5, 6.8, false, true,  true],
-            [-16,  16, 8.4, 3.5, 6.8, false, true,  false],
-            [8,    18, 8.6, 3.5, 7.0, true,  false, false]
-        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
-            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, rot90, is2S, a);
-        });
-        [[-8, -11], [12, -8], [-11, 7], [6, 9], [22, 16]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 2) % 3, a));
-    }
 }
