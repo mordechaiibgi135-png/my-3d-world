@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { MapData } from './mapData.js';
 
+const _forwardDir = new THREE.Vector3();
+const _nextPos = new THREE.Vector3();
+
 export class Boat {
     constructor(scene, x, z) {
         this.scene = scene;
@@ -19,14 +22,13 @@ export class Boat {
     createBoatMesh() {
         const group = new THREE.Group();
 
-        const hullMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc0392b });
-        const deckMat = new THREE.MeshStandardMaterial({ color: 0x873600 });
-        const glassMat = new THREE.MeshStandardMaterial({ color: 0x2c3e50 });
+        const hullMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+        const stripeMat = new THREE.MeshLambertMaterial({ color: 0xc0392b });
+        const deckMat = new THREE.MeshLambertMaterial({ color: 0x873600 });
+        const glassMat = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
 
         const hull = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.3, 8.5), hullMat);
         hull.position.y = 0.55;
-        hull.castShadow = true;
         group.add(hull);
 
         const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.75, 0.35, 8.6), stripeMat);
@@ -48,14 +50,20 @@ export class Boat {
     update(controls, isDriven = false) {
         this.waveTime += 0.06;
         this.mesh.position.y = Math.sin(this.waveTime) * 0.12;
-        this.mesh.rotation.z = Math.cos(this.waveTime * 0.8) * 0.03;
+        let targetRoll = Math.cos(this.waveTime * 0.8) * 0.03;
 
         if (isDriven) {
-            if (controls.keys.forward) {
-                this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
-            }
-            if (controls.keys.backward) {
-                this.speed = Math.max(this.speed - this.acceleration, -this.maxSpeed * 0.4);
+            if (controls.analog && controls.analog.active) {
+                const ay = controls.analog.y;
+                if (ay < 0) this.speed = Math.min(this.speed + this.acceleration * (-ay), this.maxSpeed * (-ay));
+                else if (ay > 0) this.speed = Math.max(this.speed - this.acceleration * ay, -this.maxSpeed * 0.4 * ay);
+            } else {
+                if (controls.keys.forward) {
+                    this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
+                }
+                if (controls.keys.backward) {
+                    this.speed = Math.max(this.speed - this.acceleration, -this.maxSpeed * 0.4);
+                }
             }
         }
 
@@ -64,26 +72,36 @@ export class Boat {
 
         if (Math.abs(this.speed) > 0.01 && isDriven) {
             const reverseFactor = this.speed > 0 ? 1 : -1;
-            if (controls.keys.left) {
-                this.mesh.rotation.y += this.turnSpeed * reverseFactor;
-            }
-            if (controls.keys.right) {
-                this.mesh.rotation.y -= this.turnSpeed * reverseFactor;
+            if (controls.analog && controls.analog.active) {
+                const ax = controls.analog.x;
+                this.mesh.rotation.y -= ax * (this.turnSpeed * 0.75) * reverseFactor;
+                targetRoll += ax * 0.08 * reverseFactor;
+            } else {
+                if (controls.keys.left) {
+                    this.mesh.rotation.y += this.turnSpeed * reverseFactor;
+                    targetRoll -= 0.08 * reverseFactor;
+                }
+                if (controls.keys.right) {
+                    this.mesh.rotation.y -= this.turnSpeed * reverseFactor;
+                    targetRoll += 0.08 * reverseFactor;
+                }
             }
         }
 
-        if (this.speed !== 0) {
-            const direction = new THREE.Vector3(0, 0, 1).applyQuaternion(this.mesh.quaternion);
-            const nextPos = this.mesh.position.clone().addScaledVector(direction, this.speed);
+        this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, targetRoll, 0.1);
 
-            const gx = Math.floor(nextPos.x / 75);
-            const gz = Math.floor(nextPos.z / 75);
+        if (this.speed !== 0) {
+            _forwardDir.set(0, 0, 1).applyQuaternion(this.mesh.quaternion);
+            _nextPos.copy(this.mesh.position).addScaledVector(_forwardDir, this.speed);
+
+            const gx = Math.floor(_nextPos.x / 75);
+            const gz = Math.floor(_nextPos.z / 75);
             const inBounds = gx >= -23 && gx <= 22 && gz >= -23 && gz <= 22;
             const reg = inBounds ? MapData.getRegionAt(gx, gz) : null;
 
             if (inBounds && (reg === 'sea' || reg === 'seaport')) {
-                this.mesh.position.x = nextPos.x;
-                this.mesh.position.z = nextPos.z;
+                this.mesh.position.x = _nextPos.x;
+                this.mesh.position.z = _nextPos.z;
             } else {
                 this.speed = 0;
             }
