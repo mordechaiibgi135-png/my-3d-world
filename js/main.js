@@ -273,7 +273,7 @@ class Game {
         this.world.update(this.player.mesh.position, isNight, this.controlMode);
 
         if (!this.isPaused && !this.fullMap.isOpen) {
-this.fleet.update
+this.fleet.update(this.controls, this.world.colliders, this.world.ramps, this.activeVehicle, this.player.mesh.position);
             if (this.controlMode === 'boat') {
                 this.boat.update(this.controls, true);
                 this.player.mesh.position.copy(this.boat.mesh.position);
