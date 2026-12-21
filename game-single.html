@@ -2686,6 +2686,109 @@ function addRollerCoaster(group, colliders, animations, bx, bz, a) {
     const railGeo = new THREE.TubeGeometry(curve, 60, 0.45, 7, true);
     const rail = new THREE.Mesh(railGeo, a.redMat);
     group.add(rail);
+    for (let i = 0; i < 24; i += 2) {
+        const pt = trackPoints[i];
+        const pillar = new THREE.Mesh(a.cylGeo, a.steelMat);
+        pillar.scale.set(0.42, pt.y, 0.42); pillar.position.set(pt.x, pt.y * 0.5, pt.z);
+        const footing = new THREE.Mesh(a.unitBox, a.darkSteelMat);
+        footing.scale.set(1.3, 0.6, 1.3); footing.position.set(pt.x, 0.3, pt.z);
+        group.add(pillar, footing);
+    }
+
+    const train = [];
+    for (let idx = 0; idx < 4; idx++) {
+        const cartGroup = new THREE.Group();
+        const body = new THREE.Mesh(a.unitBox, a.cartMats[idx % 4]);
+        body.scale.set(2.2, 1.1, 2.8); body.position.y = 0.65;
+        const nose = new THREE.Mesh(a.unitBox, a.whiteMat);
+        nose.scale.set(2.0, 0.6, 0.7); nose.position.set(0, 0.55, 1.6);
+        const lapBar = new THREE.Mesh(a.unitBox, a.darkSteelMat);
+        lapBar.scale.set(2.1, 0.16, 0.16); lapBar.position.set(0, 1.25, 0.3);
+        cartGroup.add(body, nose, lapBar);
+        group.add(cartGroup);
+        train.push({ mesh: cartGroup, offset: idx * 0.032 });
+    }
+
+    animations.push({ type: 'coaster', curve, train, progress: 0.15 });
+}
+
+function addDropTower(group, colliders, animations, bx, bz, a) {
+    addParkBox(group, colliders, a.unitBox, bx, 0.9, bz, 16, 1.8, 16, a.purpleMat);
+    addParkBox(group, colliders, a.unitBox, bx, 19.5, bz, 3.4, 37, 3.4, a.steelMat);
+
+    [[-1.8, 0], [1.8, 0], [0, -1.8], [0, 1.8]].forEach(([ox, oz]) => {
+        addParkBox(group, colliders, a.unitBox, bx + ox, 19.5, bz + oz, 0.32, 35, 0.32, a.cyanMat, false);
+    });
+
+    const carriage = new THREE.Group();
+    carriage.position.set(bx, 6, bz);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.85, 7, 16), a.redMat);
+    ring.rotation.x = Math.PI / 2;
+    carriage.add(ring);
+
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const seat = new THREE.Mesh(a.unitBox, a.goldMat);
+        seat.scale.set(1.2, 1.4, 0.9);
+        seat.position.set(Math.cos(ang) * 4.5, 0.2, Math.sin(ang) * 4.5);
+        seat.rotation.y = -ang + Math.PI / 2;
+        carriage.add(seat);
+    }
+
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(5.2, 4.2, 8), a.goldMat);
+    crown.position.set(bx, 39.5, bz);
+    group.add(carriage, crown);
+
+    animations.push({ type: 'droptower', carriage, phase: (bx + bz) * 0.05 });
+}
+
+function addGrandCarousel(group, animations, bx, bz, a) {
+    const base = new THREE.Mesh(a.cylGeo, a.goldMat);
+    base.scale.set(12.5, 1.1, 12.5); base.position.set(bx, 0.55, bz);
+    const step = new THREE.Mesh(a.cylGeo, a.redMat);
+    step.scale.set(13.8, 0.45, 13.8); step.position.set(bx, 0.22, bz);
+    const centerCol = new THREE.Mesh(a.cylGeo, a.redMat);
+    centerCol.scale.set(2.6, 9.5, 2.6); centerCol.position.set(bx, 5.2, bz);
+    const topBulb = new THREE.Mesh(a.sphereGeo, a.cyanMat);
+    topBulb.scale.set(1.3, 1.3, 1.3); topBulb.position.set(bx, 16.4, bz);
+    group.add(step, base, centerCol, topBulb);
+
+    const spinner = new THREE.Group();
+    spinner.position.set(bx, 0, bz);
+
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(14.0, 6.2, 16), a.circusTentMat);
+    canopy.position.set(0, 12.8, 0);
+    spinner.add(canopy);
+
+    const horses = [];
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const px = Math.cos(ang) * 9.0;
+        const pz = Math.sin(ang) * 9.0;
+
+        const pole = new THREE.Mesh(a.cylGeo, a.goldMat);
+        pole.scale.set(0.18, 9.2, 0.18); pole.position.set(px, 5.2, pz);
+
+        const horseGroup = new THREE.Group();
+        horseGroup.position.set(px, 4.2, pz);
+        horseGroup.rotation.y = -ang;
+
+        const body = new THREE.Mesh(a.unitBox, a.cartMats[i % 4]);
+        body.scale.set(0.95, 1.1, 2.2);
+        const neck = new THREE.Mesh(a.unitBox, a.whiteMat);
+        neck.scale.set(0.55, 1.1, 0.65); neck.position.set(0, 0.85, 0.85); neck.rotation.x = -0.35;
+        const saddle = new THREE.Mesh(a.unitBox, a.goldMat);
+        saddle.scale.set(1.05, 0.25, 0.9); saddle.position.set(0, 0.6, -0.1);
+
+        horseGroup.add(body, neck, saddle);
+        spinner.add(pole, horseGroup);
+        horses.push({ mesh: horseGroup, offset: i * 0.8 });
+    }
+
+    group.add(spinner);
+    animations.push({ type: 'carousel', spinner, horses });
+}
 
 }
 
