@@ -99,3 +99,59 @@ export class Controls {
             this.keys.left = dx < -deadX;
             this.keys.right = dx > deadX;
         };
+        zone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const touch = e.changedTouches[0];
+            activeTouchId = touch.identifier;
+            updateJoystick(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (activeTouchId === null) return;
+            for (const touch of e.changedTouches) {
+                if (touch.identifier === activeTouchId) {
+                    e.preventDefault();
+                    updateJoystick(touch.clientX, touch.clientY);
+                }
+            }
+        }, { passive: false });
+
+        const onTouchEndOrCancel = (e) => {
+            if (activeTouchId === null) return;
+            for (const touch of e.changedTouches) {
+                if (touch.identifier === activeTouchId) {
+                    resetJoystick();
+                }
+            }
+        };
+
+        window.addEventListener('touchend', onTouchEndOrCancel);
+        window.addEventListener('touchcancel', onTouchEndOrCancel);
+
+        const bindHoldButton = (id, keyName) => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.keys[keyName] = true; }, { passive: false });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[keyName] = false; });
+            btn.addEventListener('touchcancel', () => { this.keys[keyName] = false; });
+            btn.addEventListener('mousedown', () => { this.keys[keyName] = true; });
+            btn.addEventListener('mouseup', () => { this.keys[keyName] = false; });
+        };
+
+        bindHoldButton('btn-up', 'up');
+        bindHoldButton('btn-down', 'down');
+
+        const btnInteract = document.getElementById('btn-interact');
+        if (btnInteract) {
+            btnInteract.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (this.onInteractCallback) this.onInteractCallback();
+            }, { passive: false });
+            btnInteract.addEventListener('click', () => {
+                if (this.onInteractCallback) this.onInteractCallback();
+            });
+        }
+    }
+}
