@@ -1251,6 +1251,117 @@ function getCityAssets() {
     };
     return cachedCityAssets;
 }
+function addCityBlock(group, colliders, unitBox, x, y, z, w, h, d, mat, addCollider = true) {
+    const mesh = new THREE.Mesh(unitBox, mat);
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    if (addCollider) {
+        const hw = w * 0.5;
+        const hh = h * 0.5;
+        const hd = d * 0.5;
+        colliders.push(new THREE.Box3(
+            new THREE.Vector3(x - hw, y - hh, z - hd),
+            new THREE.Vector3(x + hw, y + hh, z + hd)
+        ));
+    }
+}
+
+var buildCitySlot = function buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+    const assets = getCityAssets();
+    const {
+        wallMats, roofRimMat, stoneTrimMat, sidewalkMat, curbMat, poleMat, sharedBulbMat,
+        treeTrunkMat, treeCrownMat, unitBox, sidewalkGeo, curbGeo, poleGeo, bulbGeo, trunkGeo, crownGeo
+    } = assets;
+
+    // אבן שפה בהיקף המדרכה + ריצוף מדרכה עירוני מפורט
+    const curb = new THREE.Mesh(curbGeo, curbMat);
+    curb.rotation.x = -Math.PI / 2;
+    curb.position.set(bx, 0.075, bz);
+
+    const sidewalk = new THREE.Mesh(sidewalkGeo, sidewalkMat);
+    sidewalk.rotation.x = -Math.PI / 2;
+    sidewalk.position.set(bx, 0.085, bz);
+    group.add(curb, sidewalk);
+
+    const subOffsets = [[-16, -16], [16, -16], [-16, 16], [16, 16]];
+    for (let bIdx = 0; bIdx < subOffsets.length; bIdx++) {
+        const [ox, oz] = subOffsets[bIdx];
+        const tx = bx + ox;
+        const tz = bz + oz;
+        const seed = Math.abs(Math.sin(tx * 13.7 + tz * 29.3));
+        const style = (Math.abs(gx + gz) + idx + bIdx) % 3;
+        const wallMat = wallMats[(Math.abs(gx * 2 + gz) + bIdx) % wallMats.length];
+        const h = 12 + Math.floor(seed * 15);
+
+        if (style === 0) {
+            addCityBlock(group, colliders, unitBox, tx, h / 2, tz, 22, h, 16, wallMat);
+            addCityBlock(group, colliders, unitBox, tx, h + 0.25, tz, 22.3, 0.5, 16.3, stoneTrimMat, false);
+        } else if (style === 1) {
+            const h1 = Math.floor(h * 0.65);
+            const h2 = h - h1;
+            addCityBlock(group, colliders, unitBox, tx, h1 / 2, tz, 20, h1, 20, wallMat);
+            addCityBlock(group, colliders, unitBox, tx, h1 + h2 / 2, tz, 14, h2, 14, wallMat);
+            addCityBlock(group, colliders, unitBox, tx, h1 + h2 + 0.2, tz, 14.3, 0.4, 14.3, roofRimMat, false);
+        } else {
+            addCityBlock(group, colliders, unitBox, tx, h / 2, tz, 18, h, 20, wallMat);
+            addCityBlock(group, colliders, unitBox, tx, h + 0.25, tz, 18.3, 0.5, 20.3, roofRimMat, false);
+        }
+    }
+
+    const lampDefs = [
+        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
+        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
+        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
+        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
+    ];
+
+    const polesIM = new THREE.InstancedMesh(poleGeo, poleMat, lampDefs.length);
+    const armsIM = new THREE.InstancedMesh(unitBox, poleMat, lampDefs.length);
+    const bulbsIM = new THREE.InstancedMesh(bulbGeo, sharedBulbMat, lampDefs.length);
+    const armLen = 1.6;
+
+    for (let i = 0; i < lampDefs.length; i++) {
+        const l = lampDefs[i];
+        _dummy.rotation.set(0, 0, 0);
+
+        _dummy.position.set(l.x, 3.18, l.z);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        polesIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
+        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
+        _dummy.updateMatrix();
+        armsIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        bulbsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(polesIM, armsIM, bulbsIM);
+    if (!lamps.includes(sharedBulbMat)) lamps.push(sharedBulbMat);
+
+    const treeOffsets = [[-27, -27], [27, 27]];
+    const trunksIM = new THREE.InstancedMesh(trunkGeo, treeTrunkMat, treeOffsets.length);
+    const crownsIM = new THREE.InstancedMesh(crownGeo, treeCrownMat, treeOffsets.length);
+
+    for (let i = 0; i < treeOffsets.length; i++) {
+        const [lx, lz] = treeOffsets[i];
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.scale.set(1, 1, 1);
+
+        _dummy.position.set(bx + lx, 1.0, bz + lz);
+        _dummy.updateMatrix();
+        trunksIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(bx + lx, 2.8, bz + lz);
+        _dummy.updateMatrix();
+        crownsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(trunksIM, crownsIM);
+}
 
 }
 
