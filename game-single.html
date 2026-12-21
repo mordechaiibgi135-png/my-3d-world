@@ -2600,6 +2600,114 @@ function getAmuseAssets() {
     };
     return cachedAmuseAssets;
 }
+function addParkBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) {
+        colliders.push(new THREE.Box3(
+            new THREE.Vector3(x - w * 0.5, y - h * 0.5, z - d * 0.5),
+            new THREE.Vector3(x + w * 0.5, y + h * 0.5, z + d * 0.5)
+        ));
+    }
+}
+
+// גדר/חומת קרנבל אוטומטית בגבולות פארק השעשועים (עם פתח כניסה מרכזי ומקושט)
+function addParkBorderFence(group, colliders, x, z, isEW, hasGate, a) {
+    const sections = hasGate
+        ? [{ off: -18, len: 22 }, { off: 18, len: 22 }]
+        : [{ off: -15.5, len: 29 }, { off: 15.5, len: 29 }];
+
+    sections.forEach(sec => {
+        const sx = isEW ? x + sec.off : x;
+        const sz = isEW ? z : z + sec.off;
+        const w = isEW ? sec.len : 0.7;
+        const d = isEW ? 0.7 : sec.len;
+
+        // בסיס לבנים נמוך + סורג מתכת + קורת זהב עליונה
+        addParkBox(group, colliders, a.unitBox, sx, 0.45, sz, w, 0.9, d, a.redMat, true);
+        addParkBox(group, colliders, a.unitBox, sx, 1.45, sz, isEW ? sec.len : 0.18, 1.1, isEW ? 0.18 : sec.len, a.darkSteelMat, false);
+        addParkBox(group, colliders, a.unitBox, sx, 2.05, sz, isEW ? sec.len : 0.35, 0.2, isEW ? 0.35 : sec.len, a.goldMat, false);
+
+        // עמודי גבול עם כדורי זהב בראשם
+        const postOffsets = [-sec.len * 0.5, 0, sec.len * 0.5];
+        postOffsets.forEach(po => {
+            const px = isEW ? sx + po : sx;
+            const pz = isEW ? sz : sz + po;
+            addParkBox(group, colliders, a.unitBox, px, 1.25, pz, 1.1, 2.5, 1.1, a.whiteMat, false);
+            const finial = new THREE.Mesh(a.sphereGeo, a.goldMat);
+            finial.scale.set(0.45, 0.45, 0.45);
+            finial.position.set(px, 2.75, pz);
+            group.add(finial);
+        });
+    });
+
+    // קשת כניסה חגיגית אם יש שער
+    if (hasGate) {
+        [-6.5, 6.5].forEach(go => {
+            const gx = isEW ? x + go : x;
+            const gz = isEW ? z : z + go;
+            addParkBox(group, colliders, a.unitBox, gx, 2.6, gz, 1.4, 5.2, 1.4, a.redMat, true);
+            const cap = new THREE.Mesh(a.coneGeo, a.goldMat);
+            cap.scale.set(1.1, 1.4, 1.1);
+            cap.position.set(gx, 5.9, gz);
+            group.add(cap);
+        });
+        addParkBox(group, colliders, a.unitBox, x, 5.0, z, isEW ? 14.5 : 1.1, 0.9, isEW ? 1.1 : 14.5, a.circusTentMat, false);
+    }
+}
+
+// אלמנטים מפוזרים ברחבי הפארק: ספסלים, עמודי תאורת קרנבל, פחים ועצי נוי באדניות
+function addParkDecorations(group, bx, bz, seed, a) {
+    const corners = [
+        [-24, -24, 0],
+        [24, -24, Math.PI / 2],
+        [-24, 24, -Math.PI / 2],
+        [24, 24, Math.PI]
+    ];
+
+    corners.forEach(([ox, oz, rot], i) => {
+        const px = bx + ox;
+        const pz = bz + oz;
+
+        // עמוד תאורת יריד עם נורה זוהרת
+        const pole = new THREE.Mesh(a.cylGeo, a.darkSteelMat);
+        pole.scale.set(0.16, 4.4, 0.16);
+        pole.position.set(px, 2.2, pz);
+        const bulb = new THREE.Mesh(a.sphereGeo, a.warmBulbMat);
+        bulb.scale.set(0.42, 0.42, 0.42);
+        bulb.position.set(px, 4.6, pz);
+        group.add(pole, bulb);
+
+        // ספסל פארק צבעוני ליד העמוד
+        const benchG = new THREE.Group();
+        benchG.position.set(px + (ox > 0 ? -3.2 : 3.2), 0, pz);
+        benchG.rotation.y = rot;
+        const seat = new THREE.Mesh(a.unitBox, a.woodDeckMat);
+        seat.scale.set(2.8, 0.14, 0.9); seat.position.y = 0.55;
+        const back = new THREE.Mesh(a.unitBox, a.redMat);
+        back.scale.set(2.8, 0.6, 0.12); back.position.set(0, 0.9, -0.38);
+        const legL = new THREE.Mesh(a.unitBox, a.darkSteelMat);
+        legL.scale.set(0.18, 0.55, 0.85); legL.position.set(-1.1, 0.27, 0);
+        const legR = legL.clone(); legR.position.x = 1.1;
+        benchG.add(seat, back, legL, legR);
+        group.add(benchG);
+
+        // אדנית עץ עגולה עם עץ נוי ירוק (ב-2 פינות לסירוגין)
+        if ((i + Math.floor(seed * 10)) % 2 === 0) {
+            const tx = bx + (ox > 0 ? ox - 1.5 : ox + 1.5);
+            const tz = bz + (oz > 0 ? oz - 4.2 : oz + 4.2);
+            const planter = new THREE.Mesh(a.cylGeo, a.redMat);
+            planter.scale.set(1.2, 0.65, 1.2); planter.position.set(tx, 0.32, tz);
+            const trunk = new THREE.Mesh(a.cylGeo, a.darkWoodMat);
+            trunk.scale.set(0.22, 2.2, 0.22); trunk.position.set(tx, 1.5, tz);
+            const crown = new THREE.Mesh(a.sphereGeo, a.foliageMat);
+            crown.scale.set(1.6, 1.4, 1.6); crown.position.set(tx, 3.0, tz);
+            group.add(planter, trunk, crown);
+        }
+    });
+}
 
 }
 
