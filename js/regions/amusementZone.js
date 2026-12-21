@@ -306,3 +306,108 @@ function addRollerCoaster(group, colliders, animations, bx, bz, a) {
 
     animations.push({ type: 'coaster', curve, train, progress: 0.15 });
 }
+// 3. מגדל נפילה חופשית — תיקון הטבעת כך שתישאר גלויה ותנוע חלק למעלה ולמטה
+function addDropTower(group, colliders, animations, bx, bz, a) {
+    addParkBox(group, colliders, a.unitBox, bx, 0.9, bz, 16, 1.8, 16, a.purpleMat);
+    addParkBox(group, colliders, a.unitBox, bx, 19.5, bz, 3.4, 37, 3.4, a.steelMat);
+
+    [[-1.8, 0], [1.8, 0], [0, -1.8], [0, 1.8]].forEach(([ox, oz]) => {
+        addParkBox(group, colliders, a.unitBox, bx + ox, 19.5, bz + oz, 0.32, 35, 0.32, a.cyanMat, false);
+    });
+
+    const carriage = new THREE.Group();
+    carriage.position.set(bx, 18.0, bz);
+
+    // טבעת רחבה וברורה שמקיפה את העמוד (רדיוס 4.4, עובי 1.0)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.4, 1.0, 8, 18), a.redMat);
+    ring.rotation.x = Math.PI / 2;
+    carriage.add(ring);
+
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const seat = new THREE.Mesh(a.unitBox, a.goldMat);
+        seat.scale.set(1.3, 1.5, 1.0);
+        seat.position.set(Math.cos(ang) * 4.8, 0.2, Math.sin(ang) * 4.8);
+        seat.rotation.y = -ang + Math.PI / 2;
+        carriage.add(seat);
+    }
+
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(5.2, 4.2, 8), a.goldMat);
+    crown.position.set(bx, 39.5, bz);
+    group.add(carriage, crown);
+
+    animations.push({ type: 'droptower', carriage, phase: Math.abs(bx + bz) * 0.05 });
+}
+
+// 4. קרוסלת קרקס ענקית מסתובבת עם סוסים עולים ויורדים
+function addGrandCarousel(group, animations, bx, bz, a) {
+    const base = new THREE.Mesh(a.cylGeo, a.goldMat);
+    base.scale.set(12.5, 1.1, 12.5); base.position.set(bx, 0.55, bz);
+    const step = new THREE.Mesh(a.cylGeo, a.redMat);
+    step.scale.set(13.8, 0.45, 13.8); step.position.set(bx, 0.22, bz);
+    const centerCol = new THREE.Mesh(a.cylGeo, a.redMat);
+    centerCol.scale.set(2.6, 9.5, 2.6); centerCol.position.set(bx, 5.2, bz);
+    const topBulb = new THREE.Mesh(a.sphereGeo, a.cyanMat);
+    topBulb.scale.set(1.3, 1.3, 1.3); topBulb.position.set(bx, 16.4, bz);
+    group.add(step, base, centerCol, topBulb);
+
+    const spinner = new THREE.Group();
+    spinner.position.set(bx, 0, bz);
+
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(14.0, 6.2, 16), a.circusTentMat);
+    canopy.position.set(0, 12.8, 0);
+    spinner.add(canopy);
+
+    const horses = [];
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const px = Math.cos(ang) * 9.0;
+        const pz = Math.sin(ang) * 9.0;
+
+        const pole = new THREE.Mesh(a.cylGeo, a.goldMat);
+        pole.scale.set(0.18, 9.2, 0.18); pole.position.set(px, 5.2, pz);
+
+        const horseGroup = new THREE.Group();
+        horseGroup.position.set(px, 4.2, pz);
+        horseGroup.rotation.y = -ang;
+
+        const body = new THREE.Mesh(a.unitBox, a.cartMats[i % 4]);
+        body.scale.set(0.95, 1.1, 2.2);
+        const neck = new THREE.Mesh(a.unitBox, a.whiteMat);
+        neck.scale.set(0.55, 1.1, 0.65); neck.position.set(0, 0.85, 0.85); neck.rotation.x = -0.35;
+        const saddle = new THREE.Mesh(a.unitBox, a.goldMat);
+        saddle.scale.set(1.05, 0.25, 0.9); saddle.position.set(0, 0.6, -0.1);
+
+        horseGroup.add(body, neck, saddle);
+        spinner.add(pole, horseGroup);
+        horses.push({ mesh: horseGroup, offset: i * 0.8 });
+    }
+
+    group.add(spinner);
+    animations.push({ type: 'carousel', spinner, horses });
+}
+
+// 5. ספינת פיראטים ריאליסטית (גוף עץ מדורג, חרטום, ירכתיים, מעקות ותורן מחובר לסיפון) + דוכני יריד
+function addPirateShipAndBooths(group, colliders, animations, bx, bz, a) {
+    [-6.5, 6.5].forEach(oz => {
+        const legL = new THREE.Mesh(a.unitBox, a.steelMat);
+        legL.scale.set(0.85, 18.5, 0.85); legL.position.set(bx - 4.8, 9.0, bz - 6 + oz); legL.rotation.z = -0.25;
+        const legR = legL.clone(); legR.position.set(bx + 4.8, 9.0, bz - 6 + oz); legR.rotation.z = 0.25;
+        group.add(legL, legR);
+    });
+
+    const beam = new THREE.Mesh(a.cylGeo, a.goldMat);
+    beam.scale.set(0.75, 15, 0.75); beam.rotation.x = Math.PI / 2; beam.position.set(bx, 17.5, bz - 6);
+    group.add(beam);
+
+    const swingPivot = new THREE.Group();
+    swingPivot.position.set(bx, 17.5, bz - 6);
+
+    // 4 זרועות תלייה מפלדה שמתחברות ישירות לדפנות הספינה
+    [[-1.6, -2.1], [1.6, -2.1], [-1.6, 2.1], [1.6, 2.1]].forEach(([ax, az]) => {
+        const arm = new THREE.Mesh(a.unitBox, a.steelMat);
+        arm.scale.set(0.32, 12.2, 0.32);
+        arm.position.set(ax * 0.5, -5.8, az);
+        arm.rotation.z = ax > 0 ? 0.14 : -0.14;
+        swingPivot.add(arm);
+    });
