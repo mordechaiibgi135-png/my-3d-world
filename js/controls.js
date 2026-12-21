@@ -8,6 +8,11 @@ export class Controls {
             up: false,
             down: false
         };
+        this.analog = {
+            x: 0,
+            y: 0,
+            active: false
+        };
         this.onInteractCallback = null;
 
         this.setupKeyboard();
@@ -49,7 +54,7 @@ export class Controls {
         if (!zone || !knob) return;
 
         let activeTouchId = null;
-        const maxRadius = 38;
+        const maxRadius = 42;
 
         const resetJoystick = () => {
             activeTouchId = null;
@@ -58,6 +63,9 @@ export class Controls {
             this.keys.backward = false;
             this.keys.left = false;
             this.keys.right = false;
+            this.analog.x = 0;
+            this.analog.y = 0;
+            this.analog.active = false;
         };
 
         const updateJoystick = (clientX, clientY) => {
@@ -76,65 +84,18 @@ export class Controls {
 
             knob.style.transform = `translate(${dx}px, ${dy}px)`;
 
-            this.keys.forward = dy < -8;
-            this.keys.backward = dy > 8;
-            this.keys.left = dx < -8;
-            this.keys.right = dx > 8;
+            const deadX = 12;
+            const deadY = 10;
+
+            const normX = Math.abs(dx) > deadX ? (dx - Math.sign(dx) * deadX) / (maxRadius - deadX) : 0;
+            const normY = Math.abs(dy) > deadY ? (dy - Math.sign(dy) * deadY) / (maxRadius - deadY) : 0;
+
+            this.analog.x = Math.sign(normX) * (normX * normX * 0.75 + Math.abs(normX) * 0.25);
+            this.analog.y = Math.sign(normY) * (normY * normY * 0.65 + Math.abs(normY) * 0.35);
+            this.analog.active = true;
+
+            this.keys.forward = dy < -deadY;
+            this.keys.backward = dy > deadY;
+            this.keys.left = dx < -deadX;
+            this.keys.right = dx > deadX;
         };
-
-        zone.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const touch = e.changedTouches[0];
-            activeTouchId = touch.identifier;
-            updateJoystick(touch.clientX, touch.clientY);
-        }, { passive: false });
-
-        window.addEventListener('touchmove', (e) => {
-            if (activeTouchId === null) return;
-            for (const touch of e.changedTouches) {
-                if (touch.identifier === activeTouchId) {
-                    e.preventDefault();
-                    updateJoystick(touch.clientX, touch.clientY);
-                }
-            }
-        }, { passive: false });
-
-        const onTouchEndOrCancel = (e) => {
-            if (activeTouchId === null) return;
-            for (const touch of e.changedTouches) {
-                if (touch.identifier === activeTouchId) {
-                    resetJoystick();
-                }
-            }
-        };
-
-        window.addEventListener('touchend', onTouchEndOrCancel);
-        window.addEventListener('touchcancel', onTouchEndOrCancel);
-
-        const bindHoldButton = (id, keyName) => {
-            const btn = document.getElementById(id);
-            if (!btn) return;
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.keys[keyName] = true; }, { passive: false });
-            btn.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[keyName] = false; });
-            btn.addEventListener('touchcancel', () => { this.keys[keyName] = false; });
-            btn.addEventListener('mousedown', () => { this.keys[keyName] = true; });
-            btn.addEventListener('mouseup', () => { this.keys[keyName] = false; });
-        };
-
-        bindHoldButton('btn-up', 'up');
-        bindHoldButton('btn-down', 'down');
-
-        const btnInteract = document.getElementById('btn-interact');
-        if (btnInteract) {
-            btnInteract.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                if (this.onInteractCallback) this.onInteractCallback();
-            }, { passive: false });
-            btnInteract.addEventListener('click', () => {
-                if (this.onInteractCallback) this.onInteractCallback();
-            });
-        }
-    }
-}
