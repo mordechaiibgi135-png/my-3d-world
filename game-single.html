@@ -3811,6 +3811,135 @@ function addManagementAndPergolaSlot(group, colliders, bx, bz, rotY, a) {
     group.add(g);
     colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 2.2, bz - 14), new THREE.Vector3(18, 4.5, 8.5)));
 }
+function addSunSetsSlot(group, bx, bz, rotY, a) {
+    const g = new THREE.Group();
+    g.position.set(bx, 0, bz);
+    g.rotation.y = rotY;
+
+    const rows = [-14, 0, 14];
+    const cols = [-18, -6, 6, 18];
+    const total = rows.length * cols.length;
+
+    const polesIM = new THREE.InstancedMesh(a.poleGeo, a.woodLightMat, total);
+    const canopiesIM = new THREE.InstancedMesh(a.umbrellaGeo, a.doubleTintMat, total);
+    const woodBoxesIM = new THREE.InstancedMesh(a.unitBox, a.woodLightMat, total);
+    const whiteBedsIM = new THREE.InstancedMesh(a.unitBox, a.cabinWhiteMat, total * 4);
+    const towelsIM = new THREE.InstancedMesh(a.unitBox, a.whiteTintMat, total * 2);
+
+    const umbColors = [0x0284c7, 0xf59e0b, 0x0d9488];
+    const towelColors = [0x38bdf8, 0xfb7185, 0xfacc15];
+
+    let idx = 0, wbIdx = 0, twIdx = 0;
+    for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < cols.length; c++) {
+            const x = cols[c];
+            const z = rows[r];
+            const colorIdx = (r + c) % 3;
+
+            _dummy.rotation.set(0, 0, 0);
+            _dummy.scale.set(1, 1, 1);
+            _dummy.position.set(x, 1.6, z);
+            _dummy.updateMatrix();
+            polesIM.setMatrixAt(idx, _dummy.matrix);
+
+            _dummy.position.set(x, 3.1, z);
+            _dummy.updateMatrix();
+            canopiesIM.setMatrixAt(idx, _dummy.matrix);
+            _tempColor.setHex(umbColors[colorIdx]);
+            canopiesIM.setColorAt(idx, _tempColor);
+
+            _dummy.position.set(x, 0.26, z + 0.3);
+            _dummy.scale.set(0.75, 0.52, 0.75);
+            _dummy.updateMatrix();
+            woodBoxesIM.setMatrixAt(idx, _dummy.matrix);
+
+            [-1.55, 1.55].forEach((ox, i) => {
+                _dummy.rotation.set(0, 0, 0);
+                _dummy.position.set(x + ox, 0.22, z + 0.3);
+                _dummy.scale.set(1.06, 0.32, 2.55);
+                _dummy.updateMatrix();
+                whiteBedsIM.setMatrixAt(wbIdx++, _dummy.matrix);
+
+                _dummy.rotation.set(-0.45, 0, 0);
+                _dummy.position.set(x + ox, 0.56, z - 0.82);
+                _dummy.scale.set(1.06, 0.72, 0.15);
+                _dummy.updateMatrix();
+                whiteBedsIM.setMatrixAt(wbIdx++, _dummy.matrix);
+
+                _dummy.rotation.set(0, 0, 0);
+                _dummy.position.set(x + ox, 0.4, z + 0.36);
+                _dummy.scale.set(0.88, 0.05, 1.85);
+                _dummy.updateMatrix();
+                towelsIM.setMatrixAt(twIdx, _dummy.matrix);
+                _tempColor.setHex(towelColors[(colorIdx + i) % 3]);
+                towelsIM.setColorAt(twIdx++, _tempColor);
+            });
+            idx++;
+        }
+    }
+
+    g.add(polesIM, canopiesIM, woodBoxesIM, whiteBedsIM, towelsIM);
+    group.add(g);
+}
+
+function addTowerSquareFence(group, colliders, bx, bz, rotY, a) {
+    const fg = new THREE.Group();
+    fg.position.set(bx, 0, bz);
+    fg.rotation.y = rotY;
+    group.add(fg);
+
+    const r = 15.5;
+    const runs = [
+        [-r, r, r, r],
+        [-r, -r, -r, r],
+        [r, -r, r, r],
+        [-r, -r, -4.5, -r],
+        [4.5, -r, r, -r]
+    ];
+
+    const railTransforms = [];
+    const postTransforms = [];
+
+    runs.forEach(([x1, z1, x2, z2]) => {
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        const midX = (x1 + x2) * 0.5;
+        const midZ = (z1 + z2) * 0.5;
+        const isEW = Math.abs(x2 - x1) > Math.abs(z2 - z1);
+        const sx = isEW ? len : 0.14;
+        const sz = isEW ? 0.14 : len;
+        railTransforms.push({ x: midX, y: 0.95, z: midZ, sx, sz });
+        railTransforms.push({ x: midX, y: 0.48, z: midZ, sx, sz });
+
+        const steps = Math.max(2, Math.floor(len / 3.0));
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            postTransforms.push({ x: x1 + (x2 - x1) * t, y: 0.62, z: z1 + (z2 - z1) * t });
+        }
+    });
+
+    const railsIM = new THREE.InstancedMesh(a.unitBox, a.fenceWoodMat, railTransforms.length);
+    for (let i = 0; i < railTransforms.length; i++) {
+        const rt = railTransforms[i];
+        _dummy.position.set(rt.x, rt.y, rt.z);
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.scale.set(rt.sx, 0.14, rt.sz);
+        _dummy.updateMatrix();
+        railsIM.setMatrixAt(i, _dummy.matrix);
+    }
+
+    const postsIM = new THREE.InstancedMesh(a.unitBox, a.woodDarkMat, postTransforms.length);
+    for (let i = 0; i < postTransforms.length; i++) {
+        const pt = postTransforms[i];
+        _dummy.position.set(pt.x, pt.y, pt.z);
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.scale.set(0.22, 1.25, 0.22);
+        _dummy.updateMatrix();
+        postsIM.setMatrixAt(i, _dummy.matrix);
+    }
+
+    fg.add(railsIM, postsIM);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 0.6, bz + r), new THREE.Vector3(r * 2, 1.2, 0.5)));
+}
 
 }
 
