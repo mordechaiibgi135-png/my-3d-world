@@ -267,3 +267,85 @@ function addLuxuryPoolEstate(group, colliders, bx, bz, wallIdx, roofIdx, a) {
     addGardenTree(group, bx - 18, bz + 12, 1.1, a);
     addGardenTree(group, bx + 18, bz + 12, 1.0, a);
 }
+// וילה מודרנית עם גג שטוח ומרפסות זכוכית
+function addModernVillaPlot(group, colliders, cx, cz, rotY, wallIdx, a) {
+    const mg = new THREE.Group();
+    mg.position.set(cx, 0, cz);
+    mg.rotation.y = rotY;
+
+    addBox(mg, [], a.unitBox, 0, 0.1, 8.0, 3.0, 0.08, 9.0, a.darkStoneMat, false);
+    addBox(mg, [], a.unitBox, 0, 2.2, -1.5, 12.5, 4.4, 9.5, a.wallMats[wallIdx], false);
+    addBox(mg, [], a.unitBox, -1.5, 5.8, -2.5, 9.0, 3.0, 7.0, a.whiteTrimMat, false);
+
+    // קרניז גג מודרני בולט
+    addBox(mg, [], a.unitBox, -1.5, 7.45, -2.5, 10.2, 0.32, 8.2, a.darkStoneMat, false);
+
+    // מרפסת קומה שנייה עם מעקה זכוכית
+    addBox(mg, [], a.unitBox, 0, 4.5, 1.8, 12.8, 0.24, 3.4, a.woodDeckMat, false);
+    addBox(mg, [], a.unitBox, 0, 5.1, 3.4, 12.6, 0.95, 0.12, a.glassRailMat, false);
+
+    addGardenTree(mg, 8.5, 6.5, 0.95, a);
+    addGardenTree(mg, -8.5, -6.5, 0.85, a);
+
+    group.add(mg);
+    colliders.push(new THREE.Box3(
+        new THREE.Vector3(cx - 6.5, 0, cz - 6.5),
+        new THREE.Vector3(cx + 6.5, 7.4, cz + 6.5)
+    ));
+}
+
+// כיכר קהילתית ירוקה עם מזרקה מרכזית וספסלים + 2 וילות
+function addCommunityPlazaSlot(group, colliders, bx, bz, idx, a) {
+    // רחבת אבן מרכזית + מזרקה עגולה
+    addBox(group, [], a.unitBox, bx, 0.08, bz + 10, 24, 0.1, 20, a.darkStoneMat, false);
+
+    const rim = new THREE.Mesh(a.cylGeo, a.whiteTrimMat);
+    rim.scale.set(4.5, 0.75, 4.5); rim.position.set(bx, 0.38, bz + 10);
+    const water = new THREE.Mesh(a.cylGeo, a.poolMat);
+    water.scale.set(4.0, 0.78, 4.0); water.position.set(bx, 0.4, bz + 10);
+    const spout = new THREE.Mesh(a.cylGeo, a.stoneWallMat);
+    spout.scale.set(0.8, 1.8, 0.8); spout.position.set(bx, 0.9, bz + 10);
+    group.add(rim, water, spout);
+
+    // ספסלים מסביב למזרקה
+    [[-7.5, 10], [7.5, 10]].forEach(([ox, oz]) => {
+        addBox(group, [], a.unitBox, bx + ox, 0.45, bz + oz, 1.1, 0.45, 3.2, a.woodDeckMat, false);
+    });
+
+    addClassicVillaPlot(group, colliders, bx - 15, bz - 14, 0, idx % 4, idx % 3, a);
+    addClassicVillaPlot(group, colliders, bx + 15, bz - 14, 0, (idx + 1) % 4, (idx + 1) % 3, a);
+    addGardenTree(group, bx - 17, bz + 16, 1.05, a);
+    addGardenTree(group, bx + 17, bz + 16, 1.05, a);
+}
+
+export function buildVillasSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const variant = Math.abs(gx + gz * 2 + 12) % 5;
+
+    const lawn = new THREE.Mesh(a.unitPlane, a.lawnMat);
+    lawn.scale.set(66, 66, 1);
+    lawn.rotation.x = -Math.PI / 2;
+    lawn.position.set(bx, 0.06, bz);
+    group.add(lawn);
+
+    if (variant === 0) {
+        addClassicVillaPlot(group, colliders, bx - 15, bz - 15, 0, idx % 4, 0, a);
+        addClassicVillaPlot(group, colliders, bx + 15, bz - 15, 0, (idx + 1) % 4, 1, a);
+        addClassicVillaPlot(group, colliders, bx - 15, bz + 15, Math.PI, (idx + 2) % 4, 2, a);
+        addClassicVillaPlot(group, colliders, bx + 15, bz + 15, Math.PI, (idx + 3) % 4, 0, a);
+    } else if (variant === 1) {
+        addLuxuryPoolEstate(group, colliders, bx, bz, idx % 4, idx % 3, a);
+    } else if (variant === 2) {
+        addModernVillaPlot(group, colliders, bx - 15, bz - 15, 0, 2, a);
+        addModernVillaPlot(group, colliders, bx + 15, bz - 15, 0, 0, a);
+        addModernVillaPlot(group, colliders, bx - 15, bz + 15, Math.PI, 1, a);
+        addModernVillaPlot(group, colliders, bx + 15, bz + 15, Math.PI, 2, a);
+    } else if (variant === 3) {
+        addCommunityPlazaSlot(group, colliders, bx, bz, idx, a);
+    } else {
+        addClassicVillaPlot(group, colliders, bx - 15, bz - 15, 0, 1, 0, a);
+        addModernVillaPlot(group, colliders, bx + 15, bz - 15, 0, 2, a);
+        addModernVillaPlot(group, colliders, bx - 15, bz + 15, Math.PI, 0, a);
+        addClassicVillaPlot(group, colliders, bx + 15, bz + 15, Math.PI, 3, 1, a);
+    }
+}
