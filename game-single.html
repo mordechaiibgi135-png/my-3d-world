@@ -1390,6 +1390,59 @@ var buildForestSlot = function buildForestSlot(group, wx, wz, bx, bz, gx, gz) {
             const rSkip = hash2D(cellSeed + idx * 7.13);
             if (rSkip < 0.16) continue;
 
+            const r1 = hash2D(cellSeed + idx * 13.37);
+            const r2 = hash2D(cellSeed + idx * 29.71 + 5.1);
+            const r3 = hash2D(cellSeed + idx * 47.19 + 9.3);
+            const r4 = hash2D(cellSeed + idx * 61.13 + 2.7);
+
+            const px = bx + startOffset + ix * cellSpan + (r1 - 0.5) * (cellSpan * 0.78);
+            const pz = bz + startOffset + iz * cellSpan + (r2 - 0.5) * (cellSpan * 0.78);
+            const s = 0.52 + r3 * 0.38;
+            const hScale = s * (0.85 + r4 * 0.45);
+
+            placed.push({ x: px, z: pz, s, hScale, shadeIdx: idx % 3 });
+        }
+    }
+
+    if (placed.length === 0) return;
+
+    const trunks = new THREE.InstancedMesh(assets.trunkGeo, assets.trunkMat, placed.length);
+    const crowns = new THREE.InstancedMesh(assets.tierGeo, assets.crownMat, placed.length * 3);
+
+    for (let i = 0; i < placed.length; i++) {
+        const t = placed[i];
+
+        _dummy.rotation.set(0, t.x, 0);
+        _dummy.position.set(t.x, 1.45 * t.hScale, t.z);
+        _dummy.scale.set(t.s, t.hScale, t.s);
+        _dummy.updateMatrix();
+        trunks.setMatrixAt(i, _dummy.matrix);
+
+        _tempColor.setHex(assets.pineShades[t.shadeIdx]);
+        _dummy.rotation.set(0, t.z, 0);
+
+        const cBase = i * 3;
+        _dummy.position.set(t.x, 3.3 * t.hScale, t.z);
+        _dummy.scale.set(2.2 * t.s, 2.6 * t.hScale, 2.2 * t.s);
+        _dummy.updateMatrix();
+        crowns.setMatrixAt(cBase, _dummy.matrix);
+        crowns.setColorAt(cBase, _tempColor);
+
+        _dummy.position.set(t.x, 4.9 * t.hScale, t.z);
+        _dummy.scale.set(1.7 * t.s, 2.4 * t.hScale, 1.7 * t.s);
+        _dummy.updateMatrix();
+        crowns.setMatrixAt(cBase + 1, _dummy.matrix);
+        crowns.setColorAt(cBase + 1, _tempColor);
+
+        _dummy.position.set(t.x, 6.4 * t.hScale, t.z);
+        _dummy.scale.set(1.15 * t.s, 2.1 * t.hScale, 1.15 * t.s);
+        _dummy.updateMatrix();
+        crowns.setMatrixAt(cBase + 2, _dummy.matrix);
+        crowns.setColorAt(cBase + 2, _tempColor);
+    }
+
+    group.add(trunks, crowns);
+}
 
 }
 
