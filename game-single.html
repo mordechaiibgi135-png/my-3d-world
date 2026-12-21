@@ -1397,6 +1397,100 @@ function createGableRoofGeo() {
     return geo;
 }
 
+function getVillaAssets() {
+    if (cachedVillaAssets) return cachedVillaAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const gableRoofGeo = markShared(createGableRoofGeo());
+
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.2, 0.34, 2.8, 5));
+    const pineTierGeo = markShared(new THREE.ConeGeometry(1.0, 1.0, 6));
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.9));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.15, 5.8, 7));
+
+    const grassMat = markShared(new THREE.MeshLambertMaterial({ map: createBrightVillaGrassTexture() }));
+    const plinthMat = markShared(new THREE.MeshLambertMaterial({ color: 0xd6cfc2 }));
+
+    const wallMats = [
+        markShared(new THREE.MeshLambertMaterial({ color: 0xfdfbf7 })),
+        markShared(new THREE.MeshLambertMaterial({ color: 0xfef3c7 })),
+        markShared(new THREE.MeshLambertMaterial({ color: 0xf1f5f9 })),
+        markShared(new THREE.MeshLambertMaterial({ color: 0xfce7f3 }))
+    ];
+
+    const roofMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#b91c1c', '#7f1d1d') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#9a3412', '#5c1d09') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#1e3a8a', '#172554') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#334155', '#1e293b') }))
+    ];
+
+    const trunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c4033 }));
+    const pineMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
+    const oakMat = markShared(new THREE.MeshLambertMaterial({ color: 0x3f8f47, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1b5e20, flatShading: true }));
+
+    cachedVillaAssets = {
+        unitBox, unitPlane, gableRoofGeo, trunkGeo, pineTierGeo, oakCrownGeo, cypressCrownGeo,
+        grassMat, plinthMat, wallMats, roofMats, trunkMat, pineMat, oakMat, cypressMat
+    };
+    return cachedVillaAssets;
+}
+
+function addBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
+}
+
+// 3 סוגי עצים מגוונים לשכונת הווילות (0 = רחב-צמרת, 1 = אורן מדורג, 2 = ברוש גבוה)
+function addVariedTree(group, x, z, treeType, a) {
+    const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
+    trunk.position.set(x, 1.4, z);
+    group.add(trunk);
+
+    if (treeType === 0) {
+        const crown = new THREE.Mesh(a.oakCrownGeo, a.oakMat);
+        crown.position.set(x, 3.7, z);
+        group.add(crown);
+    } else if (treeType === 1) {
+        [
+            { y: 3.1, r: 2.0, h: 2.3 },
+            { y: 4.5, r: 1.5, h: 2.1 },
+            { y: 5.8, r: 1.0, h: 1.8 }
+        ].forEach(tier => {
+            const cone = new THREE.Mesh(a.pineTierGeo, a.pineMat);
+            cone.scale.set(tier.r, tier.h, tier.r);
+            cone.position.set(x, tier.y, z);
+            group.add(cone);
+        });
+    } else {
+        const cypress = new THREE.Mesh(a.cypressCrownGeo, a.cypressMat);
+        cypress.position.set(x, 4.4, z);
+        group.add(cypress);
+    }
+}
+
+// וילה נקייה ללא חלונות, עם בסיס אבן עדין וגג משולש עם רעפים מיושרים
+function addGableVilla(group, colliders, x, z, w, h, d, wallMat, roofMat, rotateRoof90, a) {
+    addBox(group, colliders, a.unitBox, x, 0.35, z, w + 0.4, 0.7, d + 0.4, a.plinthMat, false);
+    addBox(group, colliders, a.unitBox, x, h * 0.5, z, w, h, d, wallMat, true);
+
+    const roof = new THREE.Mesh(a.gableRoofGeo, roofMat);
+    const roofH = Math.min(w, d) * 0.34;
+    if (rotateRoof90) {
+        roof.scale.set(d + 0.9, roofH, w + 0.9);
+        roof.rotation.y = Math.PI / 2;
+    } else {
+        roof.scale.set(w + 0.9, roofH, d + 0.9);
+    }
+    roof.position.set(x, h, z);
+    group.add(roof);
+}
+
 
 }
 
