@@ -5305,6 +5305,104 @@ var TrafficSystem = class TrafficSystem {
             const cfg = carConfigs[i];
             const mesh = this.createTrafficCarMesh(cfg.color);
             mesh.position.set(cfg.x, 0.18, cfg.z);
+            mesh.rotation.y = cfg.rotY;
+            this.scene.add(mesh);
+            this.trafficCars.push({ mesh, speed: 0.36, axis: cfg.axis, limit: cfg.limit });
+        }
+    }
+
+    createTrafficCarMesh(colorHex) {
+        const a = this.sharedAssets;
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshLambertMaterial({ color: colorHex });
+
+        const chassis = new THREE.Mesh(a.chassisGeo, bodyMat);
+        chassis.position.y = 0.6;
+        group.add(chassis);
+
+        const cabin = new THREE.Mesh(a.cabinGeo, a.glassMat);
+        cabin.position.set(0, 1.15, -0.15);
+        group.add(cabin);
+
+        const hl1 = new THREE.Mesh(a.hlGeo, a.headLightMat);
+        hl1.position.set(-0.68, 0.65, 2.16);
+        const hl2 = new THREE.Mesh(a.hlGeo, a.headLightMat);
+        hl2.position.set(0.68, 0.65, 2.16);
+
+        const tl1 = new THREE.Mesh(a.tlGeo, a.tailLightMat);
+        tl1.position.set(-0.68, 0.65, -2.16);
+        const tl2 = new THREE.Mesh(a.tlGeo, a.tailLightMat);
+        tl2.position.set(0.68, 0.65, -2.16);
+        group.add(hl1, hl2, tl1, tl2);
+
+        const wheelPositions = [[-1.1, 0.4, 1.25], [1.1, 0.4, 1.25], [-1.1, 0.4, -1.25], [1.1, 0.4, -1.25]];
+        for (let i = 0; i < wheelPositions.length; i++) {
+            const w = new THREE.Mesh(a.wheelGeo, a.tireMat);
+            w.position.set(wheelPositions[i][0], wheelPositions[i][1], wheelPositions[i][2]);
+            group.add(w);
+        }
+
+        return group;
+    }
+
+    mustStopAtRedLight(car, trafficPhase) {
+        const pos = car.axis === 'z' ? car.mesh.position.z : car.mesh.position.x;
+        const movingPositive = car.axis === 'z' ? (Math.cos(car.mesh.rotation.y) > 0) : (Math.sin(car.mesh.rotation.y) > 0);
+        const isGreen = car.axis === 'z' ? (trafficPhase === 'green') : (trafficPhase === 'red');
+
+        if (isGreen) return false;
+
+        const nearestIntersection = Math.round(pos / 75) * 75;
+        const distToCenter = movingPositive ? (nearestIntersection - pos) : (pos - nearestIntersection);
+
+        return (distToCenter >= 9.0 && distToCenter <= 12.5);
+    }
+
+    update(colliders, playerPos, playerCarPos, trafficPhase = 'green') {
+        for (let i = 0; i < this.pedestrians.length; i++) {
+            const ped = this.pedestrians[i];
+            if (ped.group.position.distanceToSquared(playerPos) > 40000) {
+                ped.group.visible = false;
+                continue;
+            }
+            ped.group.visible = true;
+
+            if (ped.axis === 'x') {
+                ped.group.position.x += ped.dir * ped.speed;
+                if (ped.group.position.x > ped.max) { ped.dir = -1; ped.group.rotation.y = -Math.PI / 2; }
+                if (ped.group.position.x < ped.min) { ped.dir = 1; ped.group.rotation.y = Math.PI / 2; }
+            } else {
+                ped.group.position.z += ped.dir * ped.speed;
+                if (ped.group.position.z > ped.max) { ped.dir = -1; ped.group.rotation.y = Math.PI; }
+                if (ped.group.position.z < ped.min) { ped.dir = 1; ped.group.rotation.y = 0; }
+            }
+
+            ped.walkTime += 0.14;
+            const angle = Math.sin(ped.walkTime) * 0.55;
+            ped.leftLeg.rotation.x = angle;
+            ped.rightLeg.rotation.x = -angle;
+        }
+
+        for (let i = 0; i < this.trafficCars.length; i++) {
+            const car = this.trafficCars[i];
+            if (this.mustStopAtRedLight(car, trafficPhase)) continue;
+
+            const distSqPlayer = car.mesh.position.distanceToSquared(playerPos);
+            const distSqCar = car.mesh.position.distanceToSquared(playerCarPos);
+            if (distSqPlayer < 42.25 || distSqCar < 56.25) continue;
+
+            _carDir.set(0, 0, 1).applyQuaternion(car.mesh.quaternion);
+            car.mesh.position.addScaledVector(_carDir, car.speed);
+
+            if (car.axis === 'z' && Math.abs(car.mesh.position.z) > car.limit) {
+                car.mesh.position.z = -Math.sign(car.mesh.position.z) * car.limit;
+            }
+            if (car.axis === 'x' && Math.abs(car.mesh.position.x) > car.limit) {
+                car.mesh.position.x = -Math.sign(car.mesh.position.x) * car.limit;
+            }
+        }
+    }
+}
 
 }
 
