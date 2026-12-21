@@ -1314,22 +1314,23 @@ var buildCitySlot = function buildCitySlot(group, colliders, lamps, bx, bz, gx, 
 // --- forestZone.js ---
 {
 
-let cachedVillaAssets = null;
+let cachedForestAssets = null;
+const _dummy = new THREE.Object3D();
+const _tempColor = new THREE.Color();
 
 function markShared(item) {
     item.userData.shared = true;
     return item;
 }
 
-// טקסטורת דשא זהה לאלגוריתם של היער, בגוון ירוק בהיר ורענן
-function createBrightVillaGrassTexture() {
+function createForestGrassTexture() {
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#4c913d';
+    ctx.fillStyle = '#173322';
     ctx.fillRect(0, 0, size, size);
 
     for (let i = 0; i < 16; i++) {
@@ -1337,8 +1338,8 @@ function createBrightVillaGrassTexture() {
         const py = (i * 149) % size;
         const rad = 32 + (i % 4) * 14;
         const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
-        grad.addColorStop(0, i % 2 === 0 ? 'rgba(60, 122, 47, 0.50)' : 'rgba(98, 173, 80, 0.40)');
-        grad.addColorStop(1, 'rgba(76, 145, 61, 0)');
+        grad.addColorStop(0, i % 2 === 0 ? 'rgba(12, 28, 18, 0.55)' : 'rgba(32, 68, 46, 0.40)');
+        grad.addColorStop(1, 'rgba(23, 51, 34, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(px, py, rad, 0, Math.PI * 2);
@@ -1349,10 +1350,10 @@ function createBrightVillaGrassTexture() {
         const x = (i * 131 + Math.sin(i * 0.7) * 35 + size) % size;
         const y = (i * 257 + Math.cos(i * 1.1) * 35 + size) % size;
         const t = i % 4;
-        if (t === 0) ctx.fillStyle = 'rgba(54, 112, 42, 0.70)';
-        else if (t === 1) ctx.fillStyle = 'rgba(108, 184, 88, 0.55)';
-        else if (t === 2) ctx.fillStyle = 'rgba(88, 160, 71, 0.65)';
-        else ctx.fillStyle = 'rgba(65, 130, 52, 0.60)';
+        if (t === 0) ctx.fillStyle = 'rgba(10, 22, 14, 0.75)';
+        else if (t === 1) ctx.fillStyle = 'rgba(36, 76, 51, 0.55)';
+        else if (t === 2) ctx.fillStyle = 'rgba(28, 60, 40, 0.65)';
+        else ctx.fillStyle = 'rgba(16, 36, 24, 0.65)';
         ctx.fillRect(x, y, 1.5, 3.0);
     }
 
@@ -1362,41 +1363,106 @@ function createBrightVillaGrassTexture() {
     return mapTex;
 }
 
-// טקסטורת רעפים לגגות המשולשים
-function createRoofTilesTex(baseHex, lineHex) {
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 128;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 128, 128);
+function getForestAssets() {
+    if (cachedForestAssets) return cachedForestAssets;
 
-    ctx.fillStyle = lineHex;
-    for (let y = 0; y < 128; y += 16) {
-        ctx.fillRect(0, y + 13, 128, 3);
-        for (let x = ((y / 16) % 2) * 8; x < 128; x += 16) {
-            ctx.fillRect(x, y, 2, 13);
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const mapTex = createForestGrassTexture();
+    const grassMat = markShared(new THREE.MeshLambertMaterial({ map: mapTex }));
+
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.18, 0.34, 3.0, 5));
+    const tierGeo = markShared(new THREE.ConeGeometry(1.0, 1.0, 6));
+
+    const trunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c4033 }));
+    const crownMat = markShared(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
+
+    const pineShades = [0x264e36, 0x2f5e41, 0x386b4b];
+
+    cachedForestAssets = { unitPlane, grassMat, trunkGeo, tierGeo, trunkMat, crownMat, pineShades };
+    return cachedForestAssets;
+}
+
+function hash2D(n) {
+    const s = Math.sin(n) * 43758.5453123;
+    return s - Math.floor(s);
+}
+
+var buildForestSlot = function buildForestSlot(group, wx, wz, bx, bz, gx, gz) {
+    const assets = getForestAssets();
+
+    const grass = new THREE.Mesh(assets.unitPlane, assets.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.04, bz);
+    group.add(grass);
+
+    const placed = [];
+    const cellSeed = gx * 73.1 + gz * 151.7;
+
+    const gridSteps = 11;
+    const cellSpan = 58 / gridSteps;
+    const startOffset = -29 + cellSpan * 0.5;
+
+    let idx = 0;
+    for (let ix = 0; ix < gridSteps; ix++) {
+        for (let iz = 0; iz < gridSteps; iz++) {
+            idx++;
+            const rSkip = hash2D(cellSeed + idx * 7.13);
+            if (rSkip < 0.16) continue;
+
+            const r1 = hash2D(cellSeed + idx * 13.37);
+            const r2 = hash2D(cellSeed + idx * 29.71 + 5.1);
+            const r3 = hash2D(cellSeed + idx * 47.19 + 9.3);
+            const r4 = hash2D(cellSeed + idx * 61.13 + 2.7);
+
+            const px = bx + startOffset + ix * cellSpan + (r1 - 0.5) * (cellSpan * 0.78);
+            const pz = bz + startOffset + iz * cellSpan + (r2 - 0.5) * (cellSpan * 0.78);
+            const s = 0.52 + r3 * 0.38;
+            const hScale = s * (0.85 + r4 * 0.45);
+
+            placed.push({ x: px, z: pz, s, hScale, shadeIdx: idx % 3 });
         }
     }
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(0.35, 0.35);
-    return tex;
+    if (placed.length === 0) return;
+
+    const trunks = new THREE.InstancedMesh(assets.trunkGeo, assets.trunkMat, placed.length);
+    const crowns = new THREE.InstancedMesh(assets.tierGeo, assets.crownMat, placed.length * 3);
+
+    for (let i = 0; i < placed.length; i++) {
+        const t = placed[i];
+
+        _dummy.rotation.set(0, t.x, 0);
+        _dummy.position.set(t.x, 1.45 * t.hScale, t.z);
+        _dummy.scale.set(t.s, t.hScale, t.s);
+        _dummy.updateMatrix();
+        trunks.setMatrixAt(i, _dummy.matrix);
+
+        _tempColor.setHex(assets.pineShades[t.shadeIdx]);
+        _dummy.rotation.set(0, t.z, 0);
+
+        const cBase = i * 3;
+        _dummy.position.set(t.x, 3.3 * t.hScale, t.z);
+        _dummy.scale.set(2.2 * t.s, 2.6 * t.hScale, 2.2 * t.s);
+        _dummy.updateMatrix();
+        crowns.setMatrixAt(cBase, _dummy.matrix);
+        crowns.setColorAt(cBase, _tempColor);
+
+        _dummy.position.set(t.x, 4.9 * t.hScale, t.z);
+        _dummy.scale.set(1.7 * t.s, 2.4 * t.hScale, 1.7 * t.s);
+        _dummy.updateMatrix();
+        crowns.setMatrixAt(cBase + 1, _dummy.matrix);
+        crowns.setColorAt(cBase + 1, _tempColor);
+
+        _dummy.position.set(t.x, 6.4 * t.hScale, t.z);
+        _dummy.scale.set(1.15 * t.s, 2.1 * t.hScale, 1.15 * t.s);
+        _dummy.updateMatrix();
+        crowns.setMatrixAt(cBase + 2, _dummy.matrix);
+        crowns.setColorAt(cBase + 2, _tempColor);
+    }
+
+    group.add(trunks, crowns);
 }
-
-// גאומטריית גג משולש גמלוני ישר (רוחב 1, גובה 1, עומק 1)
-function createGableRoofGeo() {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.5, 0);
-    shape.lineTo(0.5, 0);
-    shape.lineTo(0, 1);
-    shape.closePath();
-
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
-    geo.translate(0, 0, -0.5);
-    return geo;
-}
-
 
 }
 
