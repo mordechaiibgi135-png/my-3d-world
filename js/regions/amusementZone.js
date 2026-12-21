@@ -114,3 +114,101 @@ function createBoothFrontTex(accentHex) {
     return tex;
 }
 
+function getAmuseAssets() {
+    if (cachedAmuseAssets) return cachedAmuseAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 10));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 8, 8));
+    const coneGeo = markShared(new THREE.ConeGeometry(1, 1, 8));
+
+    const plazaMat = markShared(new THREE.MeshLambertMaterial({ map: createRealisticPlazaTex() }));
+    const circusTentMat = markShared(new THREE.MeshLambertMaterial({ map: createCarnivalFabricTex('#b91c1c', '#f5eedc') }));
+    const boothAwningMat = markShared(new THREE.MeshLambertMaterial({ map: createCarnivalFabricTex('#1d4ed8', '#f8fafc') }));
+    const shipWoodMat = markShared(new THREE.MeshLambertMaterial({ map: createShipWoodTex() }));
+    const boothMat1 = markShared(new THREE.MeshLambertMaterial({ map: createBoothFrontTex('#b91c1c') }));
+    const boothMat2 = markShared(new THREE.MeshLambertMaterial({ map: createBoothFrontTex('#1d4ed8') }));
+
+    const steelMat = markShared(new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+    const darkSteelMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
+    const brassMat = markShared(new THREE.MeshLambertMaterial({ color: 0xd4af37 }));
+    const burgundyMat = markShared(new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+    const navyMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+    const creamMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf5f0e6 }));
+    const woodDeckMat = markShared(new THREE.MeshLambertMaterial({ color: 0x9c6f44 }));
+    const foliageMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2d6a4f, flatShading: true }));
+    const warmLampMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+
+    const cartMats = [burgundyMat, navyMat, brassMat, creamMat];
+
+    cachedAmuseAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, coneGeo,
+        plazaMat, circusTentMat, boothAwningMat, shipWoodMat, boothMat1, boothMat2,
+        steelMat, darkSteelMat, brassMat, burgundyMat, navyMat, creamMat, woodDeckMat, foliageMat, warmLampMat, cartMats
+    };
+    return cachedAmuseAssets;
+}
+
+function addParkBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) {
+        colliders.push(new THREE.Box3(
+            new THREE.Vector3(x - w * 0.5, y - h * 0.5, z - d * 0.5),
+            new THREE.Vector3(x + w * 0.5, y + h * 0.5, z + d * 0.5)
+        ));
+    }
+}
+
+function addParkBorderFence(group, colliders, x, z, isEW, hasGate, a) {
+    const sections = hasGate
+        ? [{ off: -18, len: 22 }, { off: 18, len: 22 }]
+        : [{ off: -15.5, len: 29 }, { off: 15.5, len: 29 }];
+
+    sections.forEach(sec => {
+        const sx = isEW ? x + sec.off : x;
+        const sz = isEW ? z : z + sec.off;
+        addParkBox(group, colliders, a.unitBox, sx, 0.45, sz, isEW ? sec.len : 0.65, 0.9, isEW ? 0.65 : sec.len, a.burgundyMat, true);
+        addParkBox(group, colliders, a.unitBox, sx, 1.4, sz, isEW ? sec.len : 0.16, 1.0, isEW ? 0.16 : sec.len, a.darkSteelMat, false);
+
+        [-sec.len * 0.5, sec.len * 0.5].forEach(po => {
+            const px = isEW ? sx + po : sx;
+            const pz = isEW ? sz : sz + po;
+            addParkBox(group, colliders, a.unitBox, px, 1.15, pz, 1.0, 2.3, 1.0, a.creamMat, false);
+        });
+    });
+
+    if (hasGate) {
+        [-6.5, 6.5].forEach(go => {
+            const gx = isEW ? x + go : x;
+            const gz = isEW ? z : z + go;
+            addParkBox(group, colliders, a.unitBox, gx, 2.5, gz, 1.3, 5.0, 1.3, a.burgundyMat, true);
+        });
+        addParkBox(group, colliders, a.unitBox, x, 4.9, z, isEW ? 14.2 : 1.0, 0.85, isEW ? 1.0 : 14.2, a.circusTentMat, false);
+    }
+}
+
+function addParkDecorations(group, bx, bz, seed, a) {
+    [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([ox, oz], i) => {
+        const px = bx + ox;
+        const pz = bz + oz;
+        const pole = new THREE.Mesh(a.cylGeo, a.darkSteelMat);
+        pole.scale.set(0.14, 4.2, 0.14); pole.position.set(px, 2.1, pz);
+        const bulb = new THREE.Mesh(a.sphereGeo, a.warmLampMat);
+        bulb.scale.set(0.35, 0.35, 0.35); bulb.position.set(px, 4.35, pz);
+        group.add(pole, bulb);
+
+        if ((i + Math.floor(seed * 10)) % 2 === 0) {
+            const tx = bx + (ox > 0 ? ox - 3.5 : ox + 3.5);
+            const planter = new THREE.Mesh(a.cylGeo, a.woodDeckMat);
+            planter.scale.set(1.3, 0.6, 1.3); planter.position.set(tx, 0.3, pz);
+            const crown = new THREE.Mesh(a.sphereGeo, a.foliageMat);
+            crown.scale.set(1.7, 1.6, 1.7); crown.position.set(tx, 2.1, pz);
+            group.add(planter, crown);
+        }
+    });
+}
+
