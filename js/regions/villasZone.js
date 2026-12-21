@@ -118,3 +118,115 @@ function createDenseRoofTilesTex(baseHex, darkHex, highlightHex) {
     tex.repeat.set(1.2, 1.2);
     return tex;
 }
+function createGableRoofGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
+}
+
+function getVillaAssets() {
+    if (cachedVillaAssets) return cachedVillaAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const gableRoofGeo = markShared(createGableRoofGeo());
+
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.18, 0.3, 2.5, 5));
+    const pineTierGeo = markShared(new THREE.ConeGeometry(1.0, 1.0, 6));
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.7));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.05, 5.2, 7));
+
+    const poleGeo = markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5));
+    const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
+
+    const grassMat = markShared(new THREE.MeshLambertMaterial({ map: createMidVillaGrassTexture() }));
+    const flatRoofMat = markShared(new THREE.MeshLambertMaterial({ color: 0x475569 }));
+    const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+    const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
+
+    const wallMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createSubtleWallTex('#f8fafc', '#e2e8f0', '#94a3b8', '#64748b') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createSubtleWallTex('#fef3c7', '#fde68a', '#b45309', '#92400e') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createSubtleWallTex('#f1f5f9', '#cbd5e1', '#64748b', '#475569') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createSubtleWallTex('#fae8ff', '#f3e8ff', '#9333ea', '#6b21a8') }))
+    ];
+
+    const roofMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#b91c1c', '#6b0f0f', '#dc2626') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#9a3412', '#4a1605', '#c2410c') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#1e3a8a', '#0f1d4a', '#2563eb') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#334155', '#141c26', '#475569') }))
+    ];
+
+    const trunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c4033 }));
+    const pineMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
+    const oakMat = markShared(new THREE.MeshLambertMaterial({ color: 0x3f8f47, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1b5e20, flatShading: true }));
+
+    cachedVillaAssets = {
+        unitBox, unitPlane, gableRoofGeo, trunkGeo, pineTierGeo, oakCrownGeo, cypressCrownGeo,
+        poleGeo, bulbGeo, grassMat, flatRoofMat, poleMat, sharedBulbMat,
+        wallMats, roofMats, trunkMat, pineMat, oakMat, cypressMat
+    };
+    return cachedVillaAssets;
+}
+
+function addBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
+}
+
+function addVariedTree(group, x, z, treeType, a) {
+    const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
+    trunk.position.set(x, 1.25, z);
+    group.add(trunk);
+
+    if (treeType === 0) {
+        const crown = new THREE.Mesh(a.oakCrownGeo, a.oakMat);
+        crown.position.set(x, 3.35, z);
+        group.add(crown);
+    } else if (treeType === 1) {
+        [
+            { y: 2.8, r: 1.8, h: 2.1 },
+            { y: 4.1, r: 1.35, h: 1.9 },
+            { y: 5.3, r: 0.9, h: 1.6 }
+        ].forEach(tier => {
+            const cone = new THREE.Mesh(a.pineTierGeo, a.pineMat);
+            cone.scale.set(tier.r, tier.h, tier.r);
+            cone.position.set(x, tier.y, z);
+            group.add(cone);
+        });
+    } else {
+        const cypress = new THREE.Mesh(a.cypressCrownGeo, a.cypressMat);
+        cypress.position.set(x, 3.9, z);
+        group.add(cypress);
+    }
+}
+
+function addVillaHouse(group, colliders, x, z, w, h, d, wallMat, roofMat, isFlat, rotateRoof90, a) {
+    addBox(group, colliders, a.unitBox, x, h * 0.5, z, w, h, d, wallMat, true);
+
+    if (isFlat) {
+        addBox(group, colliders, a.unitBox, x, h + 0.2, z, w + 0.55, 0.4, d + 0.55, a.flatRoofMat, false);
+    } else {
+        const roof = new THREE.Mesh(a.gableRoofGeo, roofMat);
+        const roofH = Math.min(w, d) * 0.34;
+        if (rotateRoof90) {
+            roof.scale.set(d + 0.65, roofH, w + 0.65);
+            roof.rotation.y = Math.PI / 2;
+        } else {
+            roof.scale.set(w + 0.65, roofH, d + 0.65);
+        }
+        roof.position.set(x, h, z);
+        group.add(roof);
+    }
+}
