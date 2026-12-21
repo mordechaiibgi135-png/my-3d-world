@@ -3926,9 +3926,12 @@ function addFastTree(group, x, z, type, scale = 1.0) {
 // --- world.js ---
 {
 
+const _defaultPos = new THREE.Vector3();
+
 var World = class World {
-    constructor(scene) {
+    constructor(scene, isMobile = false) {
         this.scene = scene;
+        this.isMobile = isMobile;
         this.colliders = [];
         this.ramps = [];
         this.clouds = [];
@@ -3939,142 +3942,82 @@ var World = class World {
         this.lastChunkKey = '';
         this.timer = 0;
         this.trafficPhase = 'green';
+        this.lastTrafficPhase = '';
+        this.lastIsNight = null;
 
         this.waterTex = TextureGenerator.createWaterNormalTexture();
-        this.waterMat = new THREE.MeshStandardMaterial({ map: this.waterTex, color: 0x168aad, roughness: 0.2, metalness: 0.3 });
+        this.waterMat = new THREE.MeshLambertMaterial({ map: this.waterTex, color: 0x168aad });
+        this.waterMat.userData.shared = true;
 
         this.setupEnvironment();
         this.setupLights();
         this.setupClouds();
         this.updateChunks(new THREE.Vector3(0, 0, 75), false, 'player');
-        this.processChunkQueue(25);
+        this.processChunkQueue(1, 16);
+    }
+
+    disposeGroup(group) {
+        group.traverse((obj) => {
+            if (obj.geometry && !obj.geometry.userData?.shared) {
+                obj.geometry.dispose();
+            }
+            if (obj.material) {
+                if (Array.isArray(obj.material)) {
+                    for (let i = 0; i < obj.material.length; i++) {
+                        if (!obj.material[i].userData?.shared) obj.material[i].dispose();
+                    }
+                } else if (!obj.material.userData?.shared) {
+                    obj.material.dispose();
+                }
+            }
+        });
     }
 
     rebuildAllChunks() {
         for (const chunk of this.activeChunks.values()) {
             this.scene.remove(chunk.group);
+            this.disposeGroup(chunk.group);
         }
         this.activeChunks.clear();
         this.chunkQueue = [];
         this.lastChunkKey = '';
+        this.lastTrafficPhase = '';
+        this.lastIsNight = null;
     }
 
     setupEnvironment() {
         this.scene.background = new THREE.Color(0x87CEEB);
-        this.scene.fog = new THREE.FogExp2(0x87CEEB, 0.0085);
+        this.scene.fog = new THREE.FogExp2(0x87CEEB, this.isMobile ? 0.0115 : 0.0085);
     }
 
     setupLights() {
-        this.scene.add(new THREE.HemisphereLight(0xdbeeff, 0x3b5335, 0.85));
-        const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.15);
+        this.scene.add(new THREE.HemisphereLight(0xdbeeff, 0x3b5335, 0.95));
+        const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.05);
         dirLight.position.set(200, 350, 150);
-        dirLight.castShadow = true;
-        dirLight.shadow.mapSize.set(1024, 1024);
-        dirLight.shadow.camera.far = 800;
-        const d = 220;
-        Object.assign(dirLight.shadow.camera, { left: -d, right: d, top: d, bottom: -d });
+        dirLight.castShadow = false;
         this.scene.add(dirLight);
     }
 
     setupClouds() {
-        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+        const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+        const geo = new THREE.DodecahedronGeometry(16);
         [[0, 140, 0], [-400, 160, 600], [600, 180, 700]].forEach(([x, y, z]) => {
-            const c = new THREE.Mesh(new THREE.DodecahedronGeometry(16), mat);
+            const c = new THREE.Mesh(geo, mat);
             c.position.set(x, y, z);
+            c.matrixAutoUpdate = false;
+            c.updateMatrix();
             this.scene.add(c);
             this.clouds.push(c);
         });
     }
-        processChunkQueue(maxPerFrame = 2) {
+
+    processChunkQueue(maxPerFrame = 2, timeBudgetMs = 4) {
         let built = 0;
         let rebuildColliders = false;
+        const startTime = performance.now();
 
         while (this.chunkQueue.length > 0 && built < maxPerFrame) {
-            const { cx, cz, cKey } = this.chunkQueue.shift();
-            if (this.activeChunks.has(cKey)) continue;
-
-            const group = new THREE.Group();
-            const chunkColliders = [];
-            const data = buildGridCell(group, chunkColliders, cx, cz, this.chunkSize, this.waterMat);
-            this.scene.add(group);
-            this.activeChunks.set(cKey, { group, chunkColliders, ...data });
-            built++;
-            rebuildColliders = true;
-        }
-
-        if (rebuildColliders) {
-            this.colliders = [];
-            for (const chunk of this.activeChunks.values()) {
-                this.colliders.push(...chunk.chunkColliders);
-            }
-        }
-    }
-
-    updateChunks(playerPos, isNight, controlMode) {
-        const radius = controlMode === 'plane' ? 3 : 2;
-        if (this.scene.fog) {
-            this.scene.fog.density = controlMode === 'plane' ? 0.0062 : 0.0085;
-        }
-
-        const pCx = Math.round(playerPos.x / this.chunkSize);
-        const pCz = Math.round(playerPos.z / this.chunkSize);
-        const key = `${pCx},${pCz},${radius}`;
-
-        if (key !== this.lastChunkKey) {
-            this.lastChunkKey = key;
-            const needed = new Set();
-            const newTasks = [];
-
-            for (let dx = -radius; dx <= radius; dx++) {
-                for (let dz = -radius; dz <= radius; dz++) {
-                    const cx = pCx + dx;
-                    const cz = pCz + dz;
-                    // חלל ריק מחוץ לגבולות המפה (-11 עד 11)
-                    if (Math.abs(cx) > 11 || Math.abs(cz) > 11) continue;
-
-                    const cKey = `${cx},${cz}`;
-                    needed.add(cKey);
-
-                    if (!this.activeChunks.has(cKey)) {
-                        newTasks.push({ cx, cz, cKey, dist: Math.hypot(dx, dz) });
-                    }
-                }
-            }
-
-            newTasks.sort((a, b) => a.dist - b.dist);
-            this.chunkQueue = newTasks;
-
-            for (const [cKey, chunk] of this.activeChunks.entries()) {
-                if (!needed.has(cKey)) {
-                    this.scene.remove(chunk.group);
-                    this.activeChunks.delete(cKey);
-                }
-            }
-        }
-
-        this.processChunkQueue(2);
-
-        this.timer = (this.timer + 1) % 600;
-        this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
-        const phase = this.trafficPhase;
-
-        for (const chunk of this.activeChunks.values()) {
-            chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
-            chunk.trafficLights.forEach(tl => {
-                const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
-                tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
-                tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
-                tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
-            });
-        }
-    }
-
-    update(playerPos = new THREE.Vector3(), isNight = false, controlMode = 'player') {
-        this.updateChunks(playerPos, isNight, controlMode);
-        if (this.waterTex) this.waterTex.offset.y -= 0.0015;
-        this.clouds.forEach(c => { c.position.x += 0.05; if (c.position.x > 1600) c.position.x = -1600; });
-    }
-}
+            if (built > 0 && (performance.now() - startTime) >= timeBudgetMs) break;
 
 
 }
