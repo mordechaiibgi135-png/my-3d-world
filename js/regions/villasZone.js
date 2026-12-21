@@ -217,3 +217,106 @@ function addVillaHouse(group, colliders, x, z, w, h, d, wallMat, roofMat, isFlat
         group.add(roof);
     }
 }
+function addVillaStreetLamps(group, lamps, bx, bz, a) {
+    const lampDefs = [
+        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
+        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
+        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
+        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
+    ];
+
+    const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
+    const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
+    const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
+    const armLen = 1.6;
+
+    for (let i = 0; i < lampDefs.length; i++) {
+        const l = lampDefs[i];
+        _dummy.rotation.set(0, 0, 0);
+
+        _dummy.position.set(l.x, 3.18, l.z);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        polesIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
+        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
+        _dummy.updateMatrix();
+        armsIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        bulbsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(polesIM, armsIM, bulbsIM);
+    if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
+}
+
+export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const slotType = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
+
+    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.04, bz);
+    group.add(grass);
+
+    addVillaStreetLamps(group, lamps, bx, bz, a);
+
+    if (slotType === 0) {
+        // 1. 6 וילות קטנות בשתי שורות מרווחות
+        [
+            [-18, -15, false], [0, -15, true], [18, -15, false],
+            [-18, 15, true],  [0, 15, false], [18, 15, false]
+        ].forEach(([ox, oz, isFlat], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, 8.8, 3.7, 7.6, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, false, a);
+        });
+        [[-9, 0], [9, 0], [-25, 0], [25, 0]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else if (slotType === 1) {
+        // 2. 5 וילות קטנות + בית דו-קומתי אחד מדורג
+        [
+            [-17.5, -16, false], [17.5, -16, true],
+            [-17.5, 16, true],   [0, 16, false], [17.5, 16, false]
+        ].forEach(([ox, oz, isFlat], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, 8.6, 3.6, 7.4, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 1) % 4], isFlat, false, a);
+        });
+        // וילה דו-קומתית קטנה במרכז-צפון
+        addBox(group, colliders, a.unitBox, bx, 1.85, bz - 15, 10.2, 3.7, 8.0, a.wallMats[idx % 4]);
+        addVillaHouse(group, colliders, bx, bz - 15, 7.2, 6.2, 6.0, a.wallMats[idx % 4], a.roofMats[idx % 4], false, false, a);
+        [[-14, 0], [0, 0], [14, 0]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else if (slotType === 2) {
+        // 3. 6 וילות קטנות עם גגות מסובבים 90 מעלות ושילוב גג שטוח
+        [
+            [-18, -15, false], [0, -15, false], [18, -15, true],
+            [-18, 15, false],  [0, 15, true],  [18, 15, false]
+        ].forEach(([ox, oz, isFlat], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, 7.6, 3.8, 9.2, a.wallMats[(idx + sIdx + 1) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, true, a);
+        });
+        [[-9, -2], [9, 2], [-25, 2], [25, -2]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 1) % 3, a));
+
+    } else if (slotType === 3) {
+        // 4. 5 וילות קטנות סביב חורשה מרכזית
+        [
+            [-17, -16, false], [17, -16, false],
+            [-18, 16, true],   [0, 16, false], [18, 16, true]
+        ].forEach(([ox, oz, isFlat], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, 9.0, 3.8, 7.6, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 2) % 4], isFlat, false, a);
+        });
+        [[0, -16], [-10, 0], [10, 0], [-24, 0], [24, 0]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else {
+        // 5. 6 וילות קטנות מפוזרות ב-3 שורות מדורגות
+        [
+            [-16, -18, false], [14, -18, true],
+            [-2, 0, false],    [19, 0, false],
+            [-17, 18, true],   [12, 18, false]
+        ].forEach(([ox, oz, isFlat], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, 9.2, 3.7, 7.6, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, sIdx % 2 === 1, a);
+        });
+        [[0, -18], [-19, 0], [-2, 18], [24, -10], [-24, 10]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 2) % 3, a));
+    }
+}
