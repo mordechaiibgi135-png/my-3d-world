@@ -5,24 +5,9 @@ export class Economy {
         this.scene = scene;
         this.money = 100;
         this.coins = [];
-        this.shopTriggerPos = new THREE.Vector3(415, 0, 12);
 
-        this.createShopZone();
         this.spawnCoins();
         this.updateUI();
-    }
-
-    createShopZone() {
-        const ringGeo = new THREE.RingGeometry(2.2, 2.8, 32);
-        const ringMat = new THREE.MeshBasicMaterial({
-            color: 0xe2c07d,
-            side: THREE.DoubleSide
-        });
-        this.shopRing = new THREE.Mesh(ringGeo, ringMat);
-        this.shopRing.rotation.x = -Math.PI / 2;
-        this.shopRing.position.copy(this.shopTriggerPos);
-        this.shopRing.position.y = 0.2;
-        this.scene.add(this.shopRing);
     }
 
     spawnCoins() {
@@ -38,7 +23,7 @@ export class Economy {
         const locations = [
             [-15, 75], [-45, 75], [35, 75], [75, 45],
             [75, -35], [-75, 25], [150, 75], [225, 0],
-, [-75, -75], [0, 225]
+            [-75, -75], [0, 225]
         ];
 
         locations.forEach(([x, z]) => {
@@ -65,10 +50,6 @@ export class Economy {
     }
 
     update(playerPos) {
-        if (this.shopRing) {
-            this.shopRing.rotation.z += 0.02;
-        }
-
         for (let i = this.coins.length - 1; i >= 0; i--) {
             const coin = this.coins[i];
             coin.rotation.y += 0.05;
