@@ -305,3 +305,111 @@ function addGiantFerrisWheel(group, colliders, animations, bx, bz, a) {
     const rim2 = rim1.clone(); rim2.position.set(0, 0, 3.2);
     wheelPivot.add(rim1, rim2);
 
+    const cabins = [];
+    for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        const spoke = new THREE.Mesh(a.unitBox, a.steelMat);
+        spoke.scale.set(radius * 2, 0.18, 0.18); spoke.position.set(0, 0, -3.2); spoke.rotation.z = ang;
+        const spoke2 = spoke.clone(); spoke2.position.set(0, 0, 3.2);
+
+        const cabinPivot = new THREE.Group();
+        cabinPivot.position.set(Math.cos(ang) * radius, Math.sin(ang) * radius, 0);
+
+        const hanger = new THREE.Mesh(a.cylGeo, a.brassMat);
+        hanger.scale.set(0.12, 0.9, 0.12); hanger.position.set(0, -0.45, 0);
+
+        const body = new THREE.Mesh(a.unitBox, a.cabinMats[i % 4]);
+        body.scale.set(2.5, 1.5, 4.1); body.position.set(0, -1.65, 0);
+
+        const roof = new THREE.Mesh(a.cylGeo, a.creamMat);
+        roof.scale.set(1.45, 4.3, 0.45); roof.rotation.x = Math.PI / 2; roof.position.set(0, -0.82, 0);
+
+        cabinPivot.add(hanger, body, roof);
+        wheelPivot.add(spoke, spoke2, cabinPivot);
+        cabins.push(cabinPivot);
+    }
+
+    group.add(wheelPivot);
+    animations.push({ type: 'ferris', wheelPivot, cabins });
+}
+
+// 2. רכבת הרים עם קרונות מרוץ מעוצבים (חרטום אווירודינמי, מושבים וקשתות בטיחות)
+function addRollerCoaster(group, colliders, animations, bx, bz, a) {
+    const trackPoints = [];
+    for (let i = 0; i <= 24; i++) {
+        const t = (i / 24) * Math.PI * 2;
+        const x = bx + Math.cos(t) * 20;
+        const z = bz + Math.sin(t) * 18;
+        const y = 4.2 + Math.pow(Math.sin(t * 2) * 0.5 + 0.5, 1.6) * 20;
+        trackPoints.push(new THREE.Vector3(x, y, z));
+    }
+    const curve = new THREE.CatmullRomCurve3(trackPoints, true);
+    const rail = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.45, 7, true), a.burgundyMat);
+    group.add(rail);
+
+    for (let i = 0; i < 24; i += 2) {
+        const pt = trackPoints[i];
+        const pillar = new THREE.Mesh(a.cylGeo, a.steelMat);
+        pillar.scale.set(0.4, pt.y, 0.4); pillar.position.set(pt.x, pt.y * 0.5, pt.z);
+        group.add(pillar);
+    }
+
+    const train = [];
+    for (let idx = 0; idx < 4; idx++) {
+        const cartGroup = new THREE.Group();
+        const chassis = new THREE.Mesh(a.unitBox, a.cabinMats[idx % 4]);
+        chassis.scale.set(2.1, 0.85, 2.9); chassis.position.y = 0.55;
+
+        const nose = new THREE.Mesh(a.coneGeo, a.brassMat);
+        nose.scale.set(1.15, 1.2, 0.8); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.55, 1.9);
+
+        const seatBack = new THREE.Mesh(a.unitBox, a.seatLeatherMat);
+        seatBack.scale.set(1.7, 0.85, 0.25); seatBack.position.set(0, 1.15, -0.75); seatBack.rotation.x = -0.2;
+
+        const lapBar = new THREE.Mesh(a.unitBox, a.steelMat);
+        lapBar.scale.set(1.85, 0.14, 0.14); lapBar.position.set(0, 1.1, 0.35);
+
+        cartGroup.add(chassis, nose, seatBack, lapBar);
+        group.add(cartGroup);
+        train.push({ mesh: cartGroup, offset: idx * 0.035 });
+    }
+
+    animations.push({ type: 'coaster', curve, train, progress: 0.15 });
+}
+
+// 3. מגדל נפילה חופשית — 8 מושבי בטיחות מפורטים סביב הטבעת
+function addDropTower(group, colliders, animations, bx, bz, a) {
+    addParkBox(group, colliders, a.unitBox, bx, 0.9, bz, 15, 1.8, 15, a.darkSteelMat);
+    addParkBox(group, colliders, a.unitBox, bx, 19.5, bz, 3.2, 37, 3.2, a.steelMat);
+
+    const crown = new THREE.Mesh(a.coneGeo, a.brassMat);
+    crown.scale.set(4.8, 4.0, 4.8); crown.position.set(bx, 39.8, bz);
+    group.add(crown);
+
+    const carriage = new THREE.Group();
+    carriage.position.set(bx, 18.0, bz);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.75, 8, 18), a.burgundyMat);
+    ring.rotation.x = Math.PI / 2;
+    carriage.add(ring);
+
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const seatGroup = new THREE.Group();
+        seatGroup.position.set(Math.cos(ang) * 4.5, 0, Math.sin(ang) * 4.5);
+        seatGroup.rotation.y = -ang + Math.PI / 2;
+
+        const baseSeat = new THREE.Mesh(a.unitBox, a.seatLeatherMat);
+        baseSeat.scale.set(1.1, 0.25, 0.95); baseSeat.position.set(0, -0.35, 0.2);
+        const backRest = new THREE.Mesh(a.unitBox, a.brassMat);
+        backRest.scale.set(1.15, 1.5, 0.28); backRest.position.set(0, 0.35, -0.2);
+        const harness = new THREE.Mesh(a.unitBox, a.steelMat);
+        harness.scale.set(0.95, 0.16, 0.75); harness.position.set(0, 0.45, 0.25);
+
+        seatGroup.add(baseSeat, backRest, harness);
+        carriage.add(seatGroup);
+    }
+
+    group.add(carriage);
+    animations.push({ type: 'droptower', carriage, phase: Math.abs(bx + bz) * 0.05 });
+}
+
