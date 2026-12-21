@@ -309,4 +309,5 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
         addVillaHouse(group, colliders, bx + 15.5, bz + 14.5, 10.0, 4.0, 8.5, a.wallMats[(idx + 2) % 4], a.roofMats[(idx + 3) % 4], true, false, a);
         [[-21, -13], [21, -13], [0, 14.5], [-23, 2], [23, 2]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 2) % 3, a));
     }
-}נ
+}
+נ
