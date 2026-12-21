@@ -200,3 +200,113 @@ function addInstancedDeclaredPalms(parent, palmList, a) {
         _palmGroup.scale.set(pl.scale, pl.scale, pl.scale);
         _palmGroup.rotation.set(0, pl.rotY, 0);
         _palmGroup.updateMatrix();
+        let curY = 0, curX = 0;
+        for (let i = 0; i < 6; i++) {
+            const s = 1 - i * 0.05;
+            const tilt = (i + 1) * 0.045;
+            curX += Math.sin(tilt) * 1.4;
+            curY += Math.cos(tilt) * 1.4;
+            _childDummy.position.set(curX, curY - 0.65, 0);
+            _childDummy.rotation.set(0, 0, -tilt);
+            _childDummy.scale.set(s, 1, s);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_palmGroup.matrix, _childDummy.matrix);
+            trunksIM.setMatrixAt(tIdx++, _dummy.matrix);
+        }
+
+        for (let f = 0; f < 10; f++) {
+            const isUpper = f < 5;
+            const ang = ((f % 5) / 5) * Math.PI * 2 + (isUpper ? 0.5 : 0);
+            _frondGroup.position.set(curX, curY + 0.15, 0);
+            _frondGroup.rotation.set(0, ang, 0);
+            _frondGroup.scale.set(1, 1, 1);
+            _frondGroup.updateMatrix();
+            _frondGroup.matrix.premultiply(_palmGroup.matrix);
+
+            _childDummy.position.set(0, 0.35, 1.1);
+            _childDummy.rotation.set(-0.25, 0, 0);
+            _childDummy.scale.set(0.95, 0.07, 2.3);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
+            if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
+            else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
+
+            _childDummy.position.set(0, -0.1, 2.9);
+            _childDummy.rotation.set(0.38, 0, 0);
+            _childDummy.scale.set(0.68, 0.06, 2.1);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
+            if (isUpper) leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
+            else leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
+        }
+    }
+    parent.add(plantersIM, trunksIM, leafDarkIM, leafLightIM);
+}
+
+function addManagementAndPergolaSlot(group, colliders, bx, bz, rotY, a) {
+    const g = new THREE.Group();
+    g.position.set(bx, 0, bz);
+    g.rotation.y = rotY;
+
+    const deck = new THREE.Mesh(a.unitBox, a.deckMat);
+    deck.scale.set(19, 0.28, 9.5); deck.position.set(0, 0.14, -14);
+    const body = new THREE.Mesh(a.unitBox, a.hqWallMat);
+    body.scale.set(16.5, 4.0, 7.0); body.position.set(0, 2.25, -14.5);
+    const roof = new THREE.Mesh(a.unitBox, a.cabinBlueMat);
+    roof.scale.set(17.8, 0.38, 8.2); roof.position.set(0, 4.42, -14.5);
+    g.add(deck, body, roof);
+
+    const px = -12.5;
+    const pergolaDeck = new THREE.Mesh(a.unitBox, a.deckMat);
+    pergolaDeck.scale.set(5.8, 0.22, 15.0); pergolaDeck.position.set(px, 0.11, 5.0);
+    g.add(pergolaDeck);
+
+    [-2.35, 2.35].forEach(ox => {
+        [-1.5, 11.5].forEach(pz => {
+            const post = new THREE.Mesh(a.unitBox, a.woodDarkMat);
+            post.scale.set(0.28, 3.0, 0.28); post.position.set(px + ox, 1.6, pz);
+            g.add(post);
+        });
+        const supportBeam = new THREE.Mesh(a.unitBox, a.woodDarkMat);
+        supportBeam.scale.set(0.28, 0.26, 14.4);
+        supportBeam.position.set(px + ox, 3.15, 5.0);
+        g.add(supportBeam);
+    });
+
+    const raftersIM = new THREE.InstancedMesh(a.unitBox, a.woodLightMat, 11);
+    let rIdx = 0;
+    for (let rz = -1.8; rz <= 11.8; rz += 1.35) {
+        if (rIdx >= 11) break;
+        _dummy.position.set(px, 3.36, rz);
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.scale.set(5.6, 0.16, 0.18);
+        _dummy.updateMatrix();
+        raftersIM.setMatrixAt(rIdx++, _dummy.matrix);
+    }
+    raftersIM.count = rIdx;
+    g.add(raftersIM);
+
+    [1.5, 8.5].forEach(sz => {
+        const seat = new THREE.Mesh(a.unitBox, a.woodLightMat);
+        seat.scale.set(1.9, 0.14, 3.8); seat.position.set(px, 0.68, sz);
+        const back = new THREE.Mesh(a.unitBox, a.woodLightMat);
+        back.scale.set(0.14, 0.65, 3.8); back.position.set(px - 0.82, 1.05, sz);
+        const leg1 = new THREE.Mesh(a.unitBox, a.woodDarkMat);
+        leg1.scale.set(1.6, 0.55, 0.2); leg1.position.set(px, 0.4, sz - 1.45);
+        const leg2 = leg1.clone(); leg2.position.set(px, 0.4, sz + 1.45);
+        const cord = new THREE.Mesh(a.unitBox, a.woodDarkMat);
+        cord.scale.set(0.07, 0.5, 0.07); cord.position.set(px, 2.95, sz);
+        const lamp = new THREE.Mesh(a.lampGeo, a.lampGlowMat);
+        lamp.position.set(px, 2.62, sz);
+        g.add(seat, back, leg1, leg2, cord, lamp);
+    });
+
+    addInstancedDeclaredPalms(g, [
+        { x: 12.5, z: -1.5, scale: 0.56, rotY: 0 },
+        { x: 12.5, z: 5.0, scale: 0.62, rotY: 1.5 },
+        { x: 12.5, z: 11.5, scale: 0.56, rotY: 3.0 }
+    ], a);
+
+    group.add(g);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 2.2, bz - 14), new THREE.Vector3(18, 4.5, 8.5)));
+}
