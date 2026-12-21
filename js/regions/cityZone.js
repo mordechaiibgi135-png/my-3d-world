@@ -93,7 +93,7 @@ export function buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
             addCityBlock(group, colliders, unitBox, tx, h + 0.25, tz, 18.3, 0.5, 20.3, roofRimMat, false);
         }
     }
-    const lampDefs = [
+        const lampDefs = [
         { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
         { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
         { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
