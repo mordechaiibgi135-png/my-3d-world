@@ -102,3 +102,104 @@ function createPlaneInstancedMesh(transforms, material) {
     im.updateMatrix();
     return im;
 }
+export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
+    const wx = cx * chunkSize;
+    const wz = cz * chunkSize;
+    const qSize = chunkSize / 2;
+
+    const lamps = [];
+    const trafficLights = [];
+    const animations = [];
+    const roadTransforms = [];
+    const lineTransforms = [];
+
+    const quarters = [
+        { qx: -37.5, qz: -37.5, gx: cx * 2 - 1, gz: cz * 2 - 1 },
+        { qx: 37.5,  qz: -37.5, gx: cx * 2,     gz: cz * 2 - 1 },
+        { qx: -37.5, qz: 37.5,  gx: cx * 2 - 1, gz: cz * 2 },
+        { qx: 37.5,  qz: 37.5,  gx: cx * 2,     gz: cz * 2 }
+    ];
+
+    const baseRegion = MapData.getRegionAt(cx * 2, cz * 2);
+    if (baseRegion === 'seaport') {
+        buildSeaportChunk(group, colliders, wx, wz, cx, cz, waterMat);
+        freezeStaticGroup(group);
+        return { lamps, trafficLights, animations };
+    }
+
+    let hasAnyCity = false;
+
+    quarters.forEach(({ qx, qz, gx, gz }, idx) => {
+        const bx = wx + qx;
+        const bz = wz + qz;
+
+        if (gx < -23 || gx > 22 || gz < -23 || gz > 22) {
+            const voidGround = new THREE.Mesh(unitPlaneGeo, voidMat);
+            voidGround.scale.set(qSize, qSize, 1);
+            voidGround.rotation.x = -Math.PI / 2;
+            voidGround.position.set(bx, 0.01, bz);
+            group.add(voidGround);
+            return;
+        }
+
+        const region = MapData.getRegionAt(gx, gz);
+        if (region === 'city') hasAnyCity = true;
+
+        if (region !== 'beach' && region !== 'amusement') {
+            const gMat = (region === 'sea' || region === 'seaport') ? waterMat : (groundMats[region] || groundMats.forest);
+            const ground = new THREE.Mesh(unitPlaneGeo, gMat);
+            ground.scale.set(qSize, qSize, 1);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.set(bx, 0.02, bz);
+            group.add(ground);
+        }
+
+        const hasRoads = !['sea', 'mountains', 'airport', 'seaport', 'amusement'].includes(region);
+        if (hasRoads) {
+            const roadW = 10;
+            const isSea = (r) => r === 'sea' || r === 'seaport';
+
+            [-37.5, 37.5].forEach(offset => {
+                const nZ = MapData.getRegionAt(gx, offset < 0 ? gz - 1 : gz + 1);
+                const skipEW = region === 'beach' && isSea(nZ);
+                if (!skipEW) {
+                    roadTransforms.push({ x: bx, y: 0.16, z: bz + offset, sx: qSize + roadW, sz: roadW });
+                    for (let step = -20; step <= 20; step += 10) {
+                        lineTransforms.push({ x: bx + step, y: 0.18, z: bz + offset, sx: 4.5, sz: 0.32 });
+                    }
+                }
+
+                const nX = MapData.getRegionAt(offset < 0 ? gx - 1 : gx + 1, gz);
+                const skipNS = region === 'beach' && isSea(nX);
+                if (!skipNS) {
+                    roadTransforms.push({ x: bx + offset, y: 0.165, z: bz, sx: roadW, sz: qSize + roadW });
+                    for (let step = -20; step <= 20; step += 10) {
+                        lineTransforms.push({ x: bx + offset, y: 0.18, z: bz + step, sx: 0.32, sz: 4.5 });
+                    }
+                }
+            });
+        }
+
+        if (region === 'orchards') {
+            const coords = [];
+            for (let x = -22; x <= 22; x += 11) {
+                for (let z = -22; z <= 22; z += 11) coords.push({ x: bx + x, z: bz + z });
+            }
+            const trunks = new THREE.InstancedMesh(pineTrunkGeo, trunkMat, coords.length);
+            const crowns = new THREE.InstancedMesh(oakCrownGeo, orchardMat, coords.length);
+            coords.forEach((p, i) => {
+                _dummy.rotation.set(0, 0, 0);
+                _dummy.position.set(p.x, 1.4, p.z); _dummy.scale.set(0.85, 0.9, 0.85); _dummy.updateMatrix();
+                trunks.setMatrixAt(i, _dummy.matrix);
+                _dummy.position.set(p.x, 3.8, p.z); _dummy.updateMatrix();
+                crowns.setMatrixAt(i, _dummy.matrix);
+            });
+            group.add(trunks, crowns);
+        } else if (region === 'city') {
+            buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
+        } else if (region === 'forest') {
+            buildForestSlot(group, wx, wz, bx, bz, gx, gz);
+        } else if (region === 'mountains') {
+            buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
+        } else if (region === 'military') {
+            buildMilitarySlot(group, colliders, bx, bz, gx, gz, idx);
