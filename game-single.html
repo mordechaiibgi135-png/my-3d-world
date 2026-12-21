@@ -4182,6 +4182,7 @@ function addFastTree(group, x, z, type, scale = 1.0) {
 
 }
 
+
 // --- world.js ---
 {
 
@@ -4277,125 +4278,6 @@ var World = class World {
 
         while (this.chunkQueue.length > 0 && built < maxPerFrame) {
             if (built > 0 && (performance.now() - startTime) >= timeBudgetMs) break;
-
-            const { cx, cz, cKey } = this.chunkQueue.shift();
-            if (this.activeChunks.has(cKey)) continue;
-
-            const group = new THREE.Group();
-            const chunkColliders = [];
-            const data = buildGridCell(group, chunkColliders, cx, cz, this.chunkSize, this.waterMat);
-            this.scene.add(group);
-            this.activeChunks.set(cKey, { group, chunkColliders, ...data });
-            built++;
-            rebuildColliders = true;
-        }
-
-        if (rebuildColliders) {
-            this.colliders = [];
-            for (const chunk of this.activeChunks.values()) {
-                this.colliders.push(...chunk.chunkColliders);
-            }
-            this.lastTrafficPhase = '';
-            this.lastIsNight = null;
-        }
-    }
-
-    updateChunks(playerPos, isNight, controlMode) {
-        const radius = this.isMobile
-            ? (controlMode === 'plane' ? 2 : 1)
-            : (controlMode === 'plane' ? 3 : 2);
-
-        if (this.scene.fog) {
-            if (this.isMobile) {
-                this.scene.fog.density = controlMode === 'plane' ? 0.0085 : 0.0115;
-            } else {
-                this.scene.fog.density = controlMode === 'plane' ? 0.0062 : 0.0085;
-            }
-        }
-
-        const pCx = Math.round(playerPos.x / this.chunkSize);
-        const pCz = Math.round(playerPos.z / this.chunkSize);
-        const key = `${pCx},${pCz},${radius}`;
-
-        if (key !== this.lastChunkKey) {
-            this.lastChunkKey = key;
-            const needed = new Set();
-            const newTasks = [];
-
-            for (let dx = -radius; dx <= radius; dx++) {
-                for (let dz = -radius; dz <= radius; dz++) {
-                    const cx = pCx + dx;
-                    const cz = pCz + dz;
-                    if (Math.abs(cx) > 11 || Math.abs(cz) > 11) continue;
-
-                    const cKey = `${cx},${cz}`;
-                    needed.add(cKey);
-
-                    if (!this.activeChunks.has(cKey)) {
-                        newTasks.push({ cx, cz, cKey, dist: Math.hypot(dx, dz) });
-                    }
-                }
-            }
-
-            newTasks.sort((a, b) => a.dist - b.dist);
-            this.chunkQueue = newTasks;
-
-            let removedAny = false;
-            for (const [cKey, chunk] of this.activeChunks.entries()) {
-                if (!needed.has(cKey)) {
-                    this.scene.remove(chunk.group);
-                    this.disposeGroup(chunk.group);
-                    this.activeChunks.delete(cKey);
-                    removedAny = true;
-                }
-            }
-
-            if (removedAny) {
-                this.colliders = [];
-                for (const chunk of this.activeChunks.values()) {
-                    this.colliders.push(...chunk.chunkColliders);
-                }
-            }
-        }
-
-        this.processChunkQueue(this.isMobile ? 1 : 2, 4);
-
-        this.timer = (this.timer + 1) % 600;
-        this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
-        const phase = this.trafficPhase;
-
-        if (isNight !== this.lastIsNight) {
-            this.lastIsNight = isNight;
-            for (const chunk of this.activeChunks.values()) {
-                chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
-            }
-        }
-
-        if (phase !== this.lastTrafficPhase) {
-            this.lastTrafficPhase = phase;
-            for (const chunk of this.activeChunks.values()) {
-                chunk.trafficLights.forEach(tl => {
-                    const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
-                    tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
-                    tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
-                    tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
-                });
-            }
-        }
-    }
-
-    update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
-        this.updateChunks(playerPos, isNight, controlMode);
-        if (this.waterTex) this.waterTex.offset.y -= 0.0015;
-        for (let i = 0; i < this.clouds.length; i++) {
-            const c = this.clouds[i];
-            c.position.x += 0.05;
-            if (c.position.x > 1600) c.position.x = -1600;
-            c.updateMatrix();
-        }
-    }
-}
-
 
 }
 
