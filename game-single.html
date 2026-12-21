@@ -4729,6 +4729,57 @@ var Plane = class Plane {
                 this.mesh.rotation.y -= ax * (this.turnSpeed * 0.72);
                 this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, ax * 0.28, 0.12);
             } else {
+                if (controls.keys.forward) {
+                    this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
+                }
+                if (controls.keys.backward) {
+                    this.speed = Math.max(this.speed - this.acceleration, -this.maxSpeed * 0.5);
+                }
+
+                if (controls.keys.left) {
+                    this.mesh.rotation.y += this.turnSpeed;
+                    this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, -0.25, 0.15);
+                } else if (controls.keys.right) {
+                    this.mesh.rotation.y -= this.turnSpeed;
+                    this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0.25, 0.15);
+                } else {
+                    this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, 0.15);
+                }
+            }
+
+            if (controls.keys.up) {
+                this.verticalSpeed = 0.45;
+                this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, -0.18, 0.15);
+            } else if (controls.keys.down && this.mesh.position.y > 0) {
+                this.verticalSpeed = -0.45;
+                this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0.18, 0.15);
+            } else {
+                this.verticalSpeed = 0;
+                this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, 0.15);
+            }
+        } else {
+            this.verticalSpeed = this.mesh.position.y > 0 ? -0.3 : 0;
+            this.mesh.rotation.z = 0;
+            this.mesh.rotation.x = 0;
+        }
+
+        this.speed *= this.friction;
+        if (Math.abs(this.speed) < 0.005) this.speed = 0;
+
+        if (this.speed !== 0) {
+            _forwardDir.set(0, 0, 1).applyAxisAngle(_yAxis, this.mesh.rotation.y);
+            this.mesh.position.addScaledVector(_forwardDir, this.speed);
+        }
+
+        this.mesh.position.y += this.verticalSpeed;
+
+        if (this.mesh.position.y < 0) {
+            this.mesh.position.y = 0;
+            this.verticalSpeed = 0;
+            this.mesh.rotation.x = 0;
+        }
+    }
+}
 
 }
 
