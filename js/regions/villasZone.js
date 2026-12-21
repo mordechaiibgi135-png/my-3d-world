@@ -97,3 +97,76 @@ function getVillaAssets() {
     };
     return cachedVillaAssets;
 }
+function addBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
+}
+
+function addTree(group, x, z, a) {
+    const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
+    trunk.position.set(x, 1.2, z);
+    const crown = new THREE.Mesh(a.crownGeo, a.crownMat);
+    crown.position.set(x, 3.4, z);
+    group.add(trunk, crown);
+}
+
+function addVillaStructure(group, colliders, x, z, w, h, d, wallMat, roofMat, isModern, a) {
+    addBox(group, colliders, a.unitBox, x, h * 0.5, z, w, h, d, wallMat);
+    if (isModern) {
+        addBox(group, colliders, a.unitBox, x, h + 0.3, z, w + 0.8, 0.6, d + 0.8, a.trimMat, false);
+    } else {
+        const roof = new THREE.Mesh(a.roofGeo, roofMat);
+        roof.scale.set(w * 1.12, h * 0.55, d * 1.12);
+        roof.position.set(x, h + h * 0.275, z);
+        roof.rotation.y = Math.PI / 4;
+        group.add(roof);
+    }
+}
+
+export function buildVillasSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const slotType = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
+
+    const base = new THREE.Mesh(a.unitPlane, a.lawnMat);
+    base.scale.set(64, 64, 1);
+    base.rotation.x = -Math.PI / 2;
+    base.position.set(bx, 0.06, bz);
+    group.add(base);
+
+    // חומת שכונה נמוכה ואלגנטית רק בגבולות החיצוניים של אזור הווילות
+    if (MapData.getRegionAt(gx, gz + 1) !== 'villas') addBox(group, colliders, a.unitBox, bx, 0.9, bz + 31.5, 64, 1.8, 0.9, a.fenceMat);
+    if (MapData.getRegionAt(gx, gz - 1) !== 'villas') addBox(group, colliders, a.unitBox, bx, 0.9, bz - 31.5, 64, 1.8, 0.9, a.fenceMat);
+    if (MapData.getRegionAt(gx + 1, gz) !== 'villas') addBox(group, colliders, a.unitBox, bx + 31.5, 0.9, bz, 0.9, 1.8, 64, a.fenceMat);
+    if (MapData.getRegionAt(gx - 1, gz) !== 'villas') addBox(group, colliders, a.unitBox, bx - 31.5, 0.9, bz, 0.9, 1.8, 64, a.fenceMat);
+
+    if (slotType === 0) {
+        // 1. 4 וילות קלאסיות מרווחות + שבילי אבן
+        const pathH = new THREE.Mesh(a.unitPlane, a.plazaMat);
+        pathH.scale.set(56, 4.5, 1); pathH.rotation.x = -Math.PI / 2; pathH.position.set(bx, 0.09, bz);
+        const pathV = new THREE.Mesh(a.unitPlane, a.plazaMat);
+        pathV.scale.set(4.5, 56, 1); pathV.rotation.x = -Math.PI / 2; pathV.position.set(bx, 0.09, bz);
+        group.add(pathH, pathV);
+
+        [[-15.5, -15.5], [15.5, -15.5], [-15.5, 15.5], [15.5, 15.5]].forEach(([ox, oz], sIdx) => {
+            const wMat = a.wallMats[(idx + sIdx) % 4];
+            const rMat = a.roofMats[(idx + sIdx) % 4];
+            addVillaStructure(group, colliders, bx + ox, bz + oz, 15, 5.4, 12.5, wMat, rMat, false, a);
+        });
+        [[-25, -5], [25, 5], [-5, 25], [5, -25]].forEach(([tx, tz]) => addTree(group, bx + tx, bz + tz, a));
+
+    } else if (slotType === 1) {
+        // 2. 2 אחוזות יוקרה דו-קומתיות מדורגות + בריכת שחייה מרכזית
+        [-16, 16].forEach((ox, sIdx) => {
+            const wMat = a.wallMats[(idx + sIdx) % 4];
+            const rMat = a.roofMats[(idx + sIdx) % 4];
+            addVillaStructure(group, colliders, bx + ox, bz - 14, 18, 5.2, 13, wMat, rMat, true, a);
+            addVillaStructure(group, colliders, bx + ox, bz - 14, 12.5, 8.8, 9.5, wMat, rMat, false, a);
+        });
+
+        addBox(group, [], a.unitBox, bx, 0.14, bz + 12, 28, 0.16, 16, a.woodDeckMat, false);
+        addBox(group, [], a.unitBox, bx, 0.24, bz + 12, 21, 0.16, 10.5, a.whiteTrimMat, false);
+        addBox(group, [], a.unitBox, bx, 0.28, bz + 12, 19.5, 0.12, 9.0, a.poolWaterMat, false);
+        [[-22, 12], [22, 12], [0, 24]].forEach(([tx, tz]) => addTree(group, bx + tx, bz + tz, a));
