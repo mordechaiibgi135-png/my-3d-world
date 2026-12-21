@@ -281,3 +281,112 @@ function addGrandCarousel(group, animations, bx, bz, a) {
     group.add(spinner);
     animations.push({ type: 'carousel', spinner, horses });
 }
+function addPirateShipAndBooths(group, colliders, animations, bx, bz, a) {
+    [-6.5, 6.5].forEach(oz => {
+        const legL = new THREE.Mesh(a.unitBox, a.steelMat);
+        legL.scale.set(0.85, 18.5, 0.85); legL.position.set(bx - 4.8, 9.0, bz - 6 + oz); legL.rotation.z = -0.25;
+        const legR = legL.clone(); legR.position.set(bx + 4.8, 9.0, bz - 6 + oz); legR.rotation.z = 0.25;
+        group.add(legL, legR);
+    });
+
+    const beam = new THREE.Mesh(a.cylGeo, a.goldMat);
+    beam.scale.set(0.75, 15, 0.75); beam.rotation.x = Math.PI / 2; beam.position.set(bx, 17.5, bz - 6);
+    group.add(beam);
+
+    const swingPivot = new THREE.Group();
+    swingPivot.position.set(bx, 17.5, bz - 6);
+
+    const arm1 = new THREE.Mesh(a.unitBox, a.steelMat);
+    arm1.scale.set(0.55, 11.5, 0.6); arm1.position.set(0, -5.75, -2.2);
+    const arm2 = arm1.clone(); arm2.position.set(0, -5.75, 2.2);
+
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 1.6, 14.5, 10), a.woodShipMat);
+    hull.rotation.z = Math.PI / 2; hull.position.set(0, -11.5, 0);
+
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.8, 6), a.goldMat);
+    bow.rotation.z = -Math.PI / 2; bow.position.set(8.8, -10.6, 0);
+    const stern = bow.clone();
+    stern.rotation.z = Math.PI / 2; stern.position.set(-8.8, -10.6, 0);
+
+    const mast = new THREE.Mesh(a.cylGeo, a.woodDeckMat);
+    mast.scale.set(0.25, 6.5, 0.25); mast.position.set(0, -8.2, 0);
+    const sail = new THREE.Mesh(a.unitBox, a.circusTentMat);
+    sail.scale.set(0.15, 4.2, 4.6); sail.position.set(0, -7.8, 0);
+
+    swingPivot.add(arm1, arm2, hull, bow, stern, mast, sail);
+    group.add(swingPivot);
+    animations.push({ type: 'pirate', swingPivot, phase: bx * 0.04 });
+
+    [-14, 0, 14].forEach((ox, i) => {
+        addParkBox(group, colliders, a.unitBox, bx + ox, 1.8, bz + 15, 7.2, 3.6, 5.2, a.whiteMat);
+        addParkBox(group, colliders, a.unitBox, bx + ox, 1.15, bz + 12.2, 7.4, 0.25, 1.1, a.woodDeckMat, false);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.2, 4), i === 1 ? a.circusTentMat : a.boothAwningMat);
+        roof.position.set(bx + ox, 4.7, bz + 15); roof.rotation.y = Math.PI / 4;
+        const signBulb = new THREE.Mesh(a.sphereGeo, a.warmBulbMat);
+        signBulb.scale.set(0.45, 0.45, 0.45); signBulb.position.set(bx + ox, 6.0, bz + 15);
+        group.add(roof, signBulb);
+    });
+}
+
+export function buildAmusementSlot(group, wx, wz, bx, bz, cx, cz, gx, gz, idx, colliders = [], animations = []) {
+    const a = getAmuseAssets();
+    const slotType = Math.abs(gx + gz * 2 + 20) % 5;
+
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(66, 66, 1); plaza.rotation.x = -Math.PI / 2; plaza.position.set(bx, 0.06, bz);
+    group.add(plaza);
+
+    if (slotType === 0) {
+        addGiantFerrisWheel(group, colliders, animations, bx, bz, a);
+    } else if (slotType === 1) {
+        addRollerCoaster(group, colliders, animations, bx, bz, a);
+    } else if (slotType === 2) {
+        addDropTower(group, colliders, animations, bx, bz, a);
+    } else if (slotType === 3) {
+        addGrandCarousel(group, animations, bx, bz, a);
+    } else {
+        addPirateShipAndBooths(group, colliders, animations, bx, bz, a);
+    }
+}
+
+export function updateAmusementAnimations(animations, timeSec) {
+    for (let i = 0; i < animations.length; i++) {
+        const anim = animations[i];
+        if (anim.type === 'ferris') {
+            anim.wheelPivot.rotation.z = timeSec * 0.28;
+            const invRot = -anim.wheelPivot.rotation.z;
+            for (let c = 0; c < anim.cabins.length; c++) {
+                anim.cabins[c].rotation.z = invRot;
+            }
+        } else if (anim.type === 'coaster') {
+            anim.progress = (anim.progress + 0.0028) % 1;
+            for (let c = 0; c < anim.train.length; c++) {
+                const u = (anim.progress - anim.train[c].offset + 1) % 1;
+                anim.curve.getPointAt(u, _tempPos);
+                anim.curve.getTangentAt(u, _tempTangent);
+                anim.train[c].mesh.position.set(_tempPos.x, _tempPos.y + 0.65, _tempPos.z);
+                _lookTarget.copy(anim.train[c].mesh.position).add(_tempTangent);
+                anim.train[c].mesh.lookAt(_lookTarget);
+            }
+        } else if (anim.type === 'droptower') {
+            const cycle = (timeSec * 0.35 + anim.phase) % 4.0;
+            let height = 5.0;
+            if (cycle < 2.2) {
+                height = 5.0 + (cycle / 2.2) * 28.0;
+            } else if (cycle < 2.8) {
+                height = 33.0;
+            } else if (cycle < 3.3) {
+                const dropT = (cycle - 2.8) / 0.5;
+                height = 33.0 - (dropT * dropT) * 28.0;
+            }
+            anim.carriage.position.y = height;
+        } else if (anim.type === 'carousel') {
+            anim.spinner.rotation.y = timeSec * 0.55;
+            for (let h = 0; h < anim.horses.length; h++) {
+                anim.horses[h].mesh.position.y = 4.2 + Math.sin(timeSec * 2.6 + anim.horses[h].offset) * 0.65;
+            }
+        } else if (anim.type === 'pirate') {
+            anim.swingPivot.rotation.z = Math.sin(timeSec * 1.4 + anim.phase) * 0.68;
+        }
+    }
+}
