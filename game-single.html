@@ -3404,6 +3404,97 @@ var buildBeachSlot = function buildBeachSlot(group, colliders, bx, bz, gx, gz, i
     sand.rotation.x = -Math.PI / 2;
     sand.position.set(bx, 0.06, bz);
     group.add(sand);
+    const targetPalms = 4 + Math.floor(beachHash(seed + 5.5) * 3);
+    const palms = [];
+    for (let attempt = 0; attempt < 40 && palms.length < targetPalms; attempt++) {
+        const px = bx + (beachHash(seed + attempt * 23.1 + 3) - 0.5) * 50;
+        const pz = bz + (beachHash(seed + attempt * 37.9 + 7) - 0.5) * 50;
+        const scale = 0.48 + beachHash(seed + attempt * 11.3) * 0.24;
+        const treeRadius = 4.6 * scale;
+
+        let touchesPalm = false;
+        for (let j = 0; j < palms.length; j++) {
+            const dx = px - palms[j].x;
+            const dz = pz - palms[j].z;
+            const minD = palms[j].r + treeRadius + 1.4;
+            if (dx * dx + dz * dz < minD * minD) { touchesPalm = true; break; }
+        }
+        if (!touchesPalm) {
+            palms.push({ x: px, z: pz, r: treeRadius, rotY: beachHash(seed + attempt * 2.1) * 6.28 });
+        }
+    }
+
+    if (palms.length === 0) return;
+
+    const count = palms.length;
+    const trunksIM = new THREE.InstancedMesh(a.palmSegGeo, a.palmTrunkMat, count * 6);
+    const nutsIM = new THREE.InstancedMesh(a.coconutGeo, a.coconutMat, count * 4);
+    const leafDarkIM = new THREE.InstancedMesh(a.unitBox, a.palmLeafMat, count * 12);
+    const leafLightIM = new THREE.InstancedMesh(a.unitBox, a.palmLeafLightMat, count * 12);
+
+    let tIdx = 0, nIdx = 0, ldIdx = 0, llIdx = 0;
+    const nutOffsets = [[0.28, -0.22, 0.2], [-0.25, -0.26, -0.2], [0.1, -0.18, -0.28], [-0.15, -0.24, 0.22]];
+
+    for (let p = 0; p < count; p++) {
+        const pl = palms[p];
+        _palmGroup.position.set(pl.x, 0, pl.z);
+        _palmGroup.scale.set(pl.r / 4.6, pl.r / 4.6, pl.r / 4.6);
+        _palmGroup.rotation.set(0, pl.rotY, 0);
+        _palmGroup.updateMatrix();
+
+        let curY = 0, curX = 0;
+        for (let i = 0; i < 6; i++) {
+            const s = 1 - i * 0.05;
+            const tilt = (i + 1) * 0.045;
+            curX += Math.sin(tilt) * 1.45;
+            curY += Math.cos(tilt) * 1.45;
+            _childDummy.position.set(curX, curY - 0.7, 0);
+            _childDummy.rotation.set(0, 0, -tilt);
+            _childDummy.scale.set(s, 1, s);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_palmGroup.matrix, _childDummy.matrix);
+            trunksIM.setMatrixAt(tIdx++, _dummy.matrix);
+        }
+
+        for (let c = 0; c < 4; c++) {
+            const [cx, cy, cz] = nutOffsets[c];
+            _childDummy.position.set(curX + cx, curY + cy, cz);
+            _childDummy.rotation.set(0, 0, 0);
+            _childDummy.scale.set(1, 1, 1);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_palmGroup.matrix, _childDummy.matrix);
+            nutsIM.setMatrixAt(nIdx++, _dummy.matrix);
+        }
+
+        for (let f = 0; f < 12; f++) {
+            const isUpper = f < 6;
+            const ang = ((f % 6) / 6) * Math.PI * 2 + (isUpper ? 0.5 : 0);
+            _frondGroup.position.set(curX, curY + (isUpper ? 0.22 : 0.05), 0);
+            _frondGroup.rotation.set(0, ang, 0);
+            _frondGroup.scale.set(1, 1, 1);
+            _frondGroup.updateMatrix();
+            _frondGroup.matrix.premultiply(_palmGroup.matrix);
+
+            _childDummy.position.set(0, isUpper ? 0.45 : 0.22, 1.2);
+            _childDummy.rotation.set(isUpper ? -0.35 : -0.15, 0, 0);
+            _childDummy.scale.set(0.95, 0.07, 2.5);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
+            if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
+            else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
+
+            _childDummy.position.set(0, isUpper ? 0.1 : -0.25, 3.2);
+            _childDummy.rotation.set(isUpper ? 0.25 : 0.48, 0, 0);
+            _childDummy.scale.set(0.68, 0.06, 2.3);
+            _childDummy.updateMatrix();
+            _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
+            if (isUpper) leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
+            else leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
+        }
+    }
+
+    group.add(trunksIM, nutsIM, leafDarkIM, leafLightIM);
+}
 
 }
 
