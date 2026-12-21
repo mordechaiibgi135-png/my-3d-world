@@ -310,4 +310,3 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
         [[-21, -13], [21, -13], [0, 14.5], [-23, 2], [23, 2]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 2) % 3, a));
     }
 }
-נ
