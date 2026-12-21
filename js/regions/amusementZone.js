@@ -108,3 +108,89 @@ function createCabinTex(baseHex, stripeHex) {
     return tex;
 }
 
+function createBoothFrontTex(accentHex) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#f5f0e6';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, 74, 256, 54);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(0, 68, 256, 7);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(26, 18, 204, 50);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(32, 36, 192, 2);
+    const items = ['#ef4444', '#38bdf8', '#facc15', '#a855f7', '#22c55e'];
+    for (let ix = 42; ix < 210; ix += 24) {
+        ctx.fillStyle = items[(ix / 24 | 0) % items.length];
+        ctx.fillRect(ix, 24, 12, 11);
+        ctx.beginPath();
+        ctx.arc(ix + 6, 48, 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+function getAmuseAssets() {
+    if (cachedAmuseAssets) return cachedAmuseAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 10));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 8, 8));
+    const coneGeo = markShared(new THREE.ConeGeometry(1, 1, 8));
+
+    // גאומטריית חבל קטיפה קשתי מוכנה מראש (בין 0 ל-4.5 מטר)
+    const ropeCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.05, 0),
+        new THREE.Vector3(1.12, 0.82, 0),
+        new THREE.Vector3(2.25, 0.72, 0),
+        new THREE.Vector3(3.38, 0.82, 0),
+        new THREE.Vector3(4.5, 1.05, 0)
+    ]);
+    const ropeGeo = markShared(new THREE.TubeGeometry(ropeCurve, 12, 0.085, 6, false));
+
+    const plazaMat = markShared(new THREE.MeshLambertMaterial({ map: createRealisticPlazaTex() }));
+    const circusTentMat = markShared(new THREE.MeshLambertMaterial({ map: createCarnivalFabricTex('#b91c1c', '#f5eedc') }));
+    const boothAwningMat = markShared(new THREE.MeshLambertMaterial({ map: createCarnivalFabricTex('#1d4ed8', '#f8fafc') }));
+    const shipWoodMat = markShared(new THREE.MeshLambertMaterial({ map: createShipWoodTex() }));
+    const boothMat1 = markShared(new THREE.MeshLambertMaterial({ map: createBoothFrontTex('#b91c1c') }));
+    const boothMat2 = markShared(new THREE.MeshLambertMaterial({ map: createBoothFrontTex('#1d4ed8') }));
+
+    const cabinMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createCabinTex('#991b1b', '#d4af37') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createCabinTex('#1e3a8a', '#f8fafc') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createCabinTex('#0f766e', '#fde047') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createCabinTex('#6b21a8', '#f8fafc') }))
+    ];
+
+    const steelMat = markShared(new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+    const darkSteelMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
+    const brassMat = markShared(new THREE.MeshLambertMaterial({ color: 0xd4af37 }));
+    const burgundyMat = markShared(new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+    const velvetRedMat = markShared(new THREE.MeshLambertMaterial({ color: 0x881337 }));
+    const navyMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+    const creamMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf5f0e6 }));
+    const woodDeckMat = markShared(new THREE.MeshLambertMaterial({ color: 0x9c6f44 }));
+    const seatLeatherMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+    const foliageMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2d6a4f, flatShading: true }));
+    const warmLampMat = markShared(new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+
+    const cartMats = [burgundyMat, navyMat, brassMat, creamMat];
+
+    cachedAmuseAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, coneGeo, ropeGeo,
+        plazaMat, circusTentMat, boothAwningMat, shipWoodMat, boothMat1, boothMat2, cabinMats,
+        steelMat, darkSteelMat, brassMat, burgundyMat, velvetRedMat, navyMat, creamMat,
+        woodDeckMat, seatLeatherMat, foliageMat, warmLampMat, cartMats
+    };
+    return cachedAmuseAssets;
+}
+
