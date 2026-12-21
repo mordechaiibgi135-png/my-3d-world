@@ -93,3 +93,56 @@ export function buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
             addCityBlock(group, colliders, unitBox, tx, h + 0.25, tz, 18.3, 0.5, 20.3, roofRimMat, false);
         }
     }
+    const lampDefs = [
+        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
+        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
+        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
+        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
+    ];
+
+    const polesIM = new THREE.InstancedMesh(poleGeo, poleMat, lampDefs.length);
+    const armsIM = new THREE.InstancedMesh(unitBox, poleMat, lampDefs.length);
+    const bulbsIM = new THREE.InstancedMesh(bulbGeo, sharedBulbMat, lampDefs.length);
+    const armLen = 1.6;
+
+    for (let i = 0; i < lampDefs.length; i++) {
+        const l = lampDefs[i];
+        _dummy.rotation.set(0, 0, 0);
+
+        _dummy.position.set(l.x, 3.18, l.z);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        polesIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
+        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
+        _dummy.updateMatrix();
+        armsIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        bulbsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(polesIM, armsIM, bulbsIM);
+    if (!lamps.includes(sharedBulbMat)) lamps.push(sharedBulbMat);
+
+    const treeOffsets = [[-27, -27], [27, 27]];
+    const trunksIM = new THREE.InstancedMesh(trunkGeo, treeTrunkMat, treeOffsets.length);
+    const crownsIM = new THREE.InstancedMesh(crownGeo, treeCrownMat, treeOffsets.length);
+
+    for (let i = 0; i < treeOffsets.length; i++) {
+        const [lx, lz] = treeOffsets[i];
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.scale.set(1, 1, 1);
+
+        _dummy.position.set(bx + lx, 1.0, bz + lz);
+        _dummy.updateMatrix();
+        trunksIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(bx + lx, 2.8, bz + lz);
+        _dummy.updateMatrix();
+        crownsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(trunksIM, crownsIM);
+}
