@@ -439,3 +439,106 @@ function addTowerSquareFence(group, colliders, bx, bz, rotY, a) {
     fg.add(railsIM, postsIM);
     colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 0.6, bz + r), new THREE.Vector3(r * 2, 1.2, 0.5)));
 }
+function addShopsWithFloatsAndSurfboards(group, colliders, bx, bz, rotY, a) {
+    const g = new THREE.Group();
+    g.position.set(bx, 0, bz);
+    g.rotation.y = rotY;
+
+    [-10.5, 0, 10.5].forEach((ox, i) => {
+        const deck = new THREE.Mesh(a.unitBox, a.deckMat);
+        deck.scale.set(8.6, 0.26, 7.0); deck.position.set(ox, 0.13, -2);
+        const shop = new THREE.Mesh(a.unitBox, i === 1 ? a.shopWallMat2 : a.shopWallMat1);
+        shop.scale.set(7.6, 3.3, 5.0); shop.position.set(ox, 1.9, -2.4);
+        const awning = new THREE.Mesh(a.unitBox, i === 1 ? a.cabinBlueMat : a.cabinTealMat);
+        awning.scale.set(8.0, 0.18, 1.9); awning.position.set(ox, 3.2, 0.85); awning.rotation.x = 0.25;
+        const roof = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
+        roof.scale.set(8.2, 0.28, 5.5); roof.position.set(ox, 3.68, -2.4);
+        g.add(deck, shop, awning, roof);
+    });
+
+    [
+        [-19.5, -1.5, 0.36, a.redMat, 0.2],
+        [-17.9, 0.3, 0.36, a.cabinBlueMat, 1.1],
+        [-18.7, -0.6, 1.05, a.yellowMat, 2.0]
+    ].forEach(([rx, rz, ry, m1, rotZ]) => {
+        const ring = new THREE.Mesh(a.floatGeo, m1);
+        ring.position.set(rx, ry, rz);
+        ring.rotation.set(Math.PI / 2, 0, rotZ);
+        g.add(ring);
+    });
+
+    const surfDeck = new THREE.Mesh(a.unitBox, a.deckMat);
+    surfDeck.scale.set(4.4, 0.24, 2.0); surfDeck.position.set(19, 0.12, -1.2);
+    const rackBar = new THREE.Mesh(a.unitBox, a.woodDarkMat);
+    rackBar.scale.set(4.2, 0.14, 0.14); rackBar.position.set(19, 1.3, -1.5);
+    g.add(surfDeck, rackBar);
+
+    [-1.25, 0, 1.25].forEach((ox, i) => {
+        const board = new THREE.Mesh(a.surfBoardGeo, a.surfMats[i]);
+        board.scale.set(0.88, 1.0, 3.5); board.position.set(19 + ox, 1.75, -1.2); board.rotation.x = Math.PI / 2.2;
+        g.add(board);
+    });
+
+    group.add(g);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 2.0, bz - 2), new THREE.Vector3(32, 4.0, 6.8)));
+}
+
+function getBalancedMixSlotType(gx, gz) {
+    const col = ((gx % 3) + 3) % 3;
+    const row = ((gz % 3) + 3) % 3;
+    const flatGrid = new Uint8Array([0, 1, 2, 3, 2, 0, 1, 3, 2]);
+    return flatGrid[row * 3 + col];
+}
+
+export function buildDeclaredBeachSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getDeclaredAssets();
+    const seaRot = getDeclaredSeaAngle(gx, gz);
+
+    const sand = new THREE.Mesh(a.unitPlane, a.sandMat);
+    sand.scale.set(75, 75, 1); sand.rotation.x = -Math.PI / 2; sand.position.set(bx, 0.06, bz);
+    group.add(sand);
+
+    const slotType = getBalancedMixSlotType(gx, gz);
+
+    if (slotType === 0) {
+        addTowerSquareFence(group, colliders, bx, bz, seaRot, a);
+        const g = new THREE.Group();
+        g.position.set(bx, 0, bz); g.rotation.y = seaRot;
+
+        [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([px, pz]) => {
+            const leg = new THREE.Mesh(a.unitBox, a.woodDarkMat);
+            leg.scale.set(0.38, 4.6, 0.38); leg.position.set(px - 2.5, 2.3, pz); g.add(leg);
+        });
+        const deck = new THREE.Mesh(a.unitBox, a.deckMat);
+        deck.scale.set(6.4, 0.32, 6.8); deck.position.set(-2.5, 4.6, 0.4);
+
+        const railF = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
+        railF.scale.set(6.4, 0.16, 0.16); railF.position.set(-2.5, 5.65, 3.7);
+        const railL = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
+        railL.scale.set(0.16, 0.16, 6.8); railL.position.set(-5.6, 5.65, 0.4);
+        const railR = railL.clone(); railR.position.set(0.6, 5.65, 0.4);
+        [[-5.6, 3.7], [-2.5, 3.7], [0.6, 3.7], [-5.6, 0.4], [0.6, 0.4], [-5.6, -2.9], [0.6, -2.9]].forEach(([rx, rz]) => {
+            const post = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
+            post.scale.set(0.16, 1.0, 0.16); post.position.set(rx, 5.15, rz);
+            g.add(post);
+        });
+
+        const cabin = new THREE.Mesh(a.unitBox, a.hqWallMat);
+        cabin.scale.set(4.8, 3.0, 4.4); cabin.position.set(-2.5, 6.2, -0.3);
+        const roof = new THREE.Mesh(a.unitBox, a.cabinBlueMat);
+        roof.scale.set(5.6, 0.3, 5.6); roof.position.set(-2.5, 7.85, -0.2);
+        const buoy = new THREE.Mesh(a.buoyGeo, a.redMat);
+        buoy.position.set(-0.5, 5.2, 3.85);
+
+        g.add(deck, railF, railL, railR, cabin, roof, buoy);
+        addInstancedDeclaredPalms(g, [{ x: 8.0, z: 0, scale: 0.62, rotY: 0.5 }], a);
+        group.add(g);
+        colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx - 2.5, 4.0, bz), new THREE.Vector3(6.2, 8.0, 6.2)));
+    } else if (slotType === 1) {
+        addManagementAndPergolaSlot(group, colliders, bx, bz, seaRot, a);
+    } else if (slotType === 2) {
+        addShopsWithFloatsAndSurfboards(group, colliders, bx, bz, seaRot, a);
+    } else {
+        addSunSetsSlot(group, bx, bz, seaRot, a);
+    }
+}
