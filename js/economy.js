@@ -5,6 +5,7 @@ export class Economy {
         this.scene = scene;
         this.money = 100;
         this.coins = [];
+        this.shopTriggerPos = new THREE.Vector3(0, -9999, 0);
 
         this.spawnCoins();
         this.updateUI();
