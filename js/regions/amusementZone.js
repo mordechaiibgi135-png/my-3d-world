@@ -194,3 +194,114 @@ function getAmuseAssets() {
     return cachedAmuseAssets;
 }
 
+function addParkBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) {
+        colliders.push(new THREE.Box3(
+            new THREE.Vector3(x - w * 0.5, y - h * 0.5, z - d * 0.5),
+            new THREE.Vector3(x + w * 0.5, y + h * 0.5, z + d * 0.5)
+        ));
+    }
+}
+
+// גדר חבלי VIP / קרקס וקולנוע בגבולות הפארק (עמודי פליז עגולים + חבלי קטיפה קשתיים)
+function addVelvetRopeBorder(group, colliders, x, z, isEW, hasGate, a) {
+    const span = 4.5;
+    const segments = hasGate
+        ? [{ start: -29.25, count: 5 }, { start: 6.75, count: 5 }]
+        : [{ start: -29.25, count: 13 }];
+
+    segments.forEach(seg => {
+        for (let i = 0; i <= seg.count; i++) {
+            const d = seg.start + i * span;
+            const px = isEW ? x + d : x;
+            const pz = isEW ? z : z + d;
+
+            // בסיס עגול כבד + עמוד פליז + כדור זהב בראש העמוד
+            const base = new THREE.Mesh(a.cylGeo, a.brassMat);
+            base.scale.set(0.28, 0.08, 0.28); base.position.set(px, 0.04, pz);
+            const post = new THREE.Mesh(a.cylGeo, a.brassMat);
+            post.scale.set(0.065, 1.12, 0.065); post.position.set(px, 0.58, pz);
+            const ball = new THREE.Mesh(a.sphereGeo, a.brassMat);
+            ball.scale.set(0.13, 0.13, 0.13); ball.position.set(px, 1.2, pz);
+            group.add(base, post, ball);
+
+            if (i < seg.count) {
+                const rope = new THREE.Mesh(a.ropeGeo, a.velvetRedMat);
+                rope.position.set(px, 0, pz);
+                if (!isEW) rope.rotation.y = -Math.PI / 2;
+                group.add(rope);
+            }
+        }
+        const totalLen = seg.count * span;
+        const midOff = seg.start + totalLen * 0.5;
+        colliders.push(new THREE.Box3(
+            new THREE.Vector3((isEW ? x + midOff - totalLen * 0.5 : x - 0.35), 0, (isEW ? z - 0.35 : z + midOff - totalLen * 0.5)),
+            new THREE.Vector3((isEW ? x + midOff + totalLen * 0.5 : x + 0.35), 1.3, (isEW ? z + 0.35 : z + midOff + totalLen * 0.5))
+        ));
+    });
+
+    if (hasGate) {
+        [-6.75, 6.75].forEach(go => {
+            const gx = isEW ? x + go : x;
+            const gz = isEW ? z : z + go;
+            const col = new THREE.Mesh(a.cylGeo, a.burgundyMat);
+            col.scale.set(0.45, 4.6, 0.45); col.position.set(gx, 2.3, gz);
+            const cap = new THREE.Mesh(a.sphereGeo, a.brassMat);
+            cap.scale.set(0.55, 0.55, 0.55); cap.position.set(gx, 4.8, gz);
+            group.add(col, cap);
+        });
+        addParkBox(group, colliders, a.unitBox, x, 4.5, z, isEW ? 14.2 : 0.7, 0.75, isEW ? 0.7 : 14.2, a.circusTentMat, false);
+    }
+}
+
+function addParkDecorations(group, bx, bz, seed, a) {
+    [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([ox, oz], i) => {
+        const px = bx + ox;
+        const pz = bz + oz;
+        const pole = new THREE.Mesh(a.cylGeo, a.darkSteelMat);
+        pole.scale.set(0.14, 4.2, 0.14); pole.position.set(px, 2.1, pz);
+        const bulb = new THREE.Mesh(a.sphereGeo, a.warmLampMat);
+        bulb.scale.set(0.35, 0.35, 0.35); bulb.position.set(px, 4.35, pz);
+        group.add(pole, bulb);
+
+        if ((i + Math.floor(seed * 10)) % 2 === 0) {
+            const tx = bx + (ox > 0 ? ox - 3.5 : ox + 3.5);
+            const planter = new THREE.Mesh(a.cylGeo, a.woodDeckMat);
+            planter.scale.set(1.3, 0.6, 1.3); planter.position.set(tx, 0.3, pz);
+            const crown = new THREE.Mesh(a.sphereGeo, a.foliageMat);
+            crown.scale.set(1.7, 1.6, 1.7); crown.position.set(tx, 2.1, pz);
+            group.add(planter, crown);
+        }
+    });
+}
+
+// 1. גלגל ענק ריאליסטי עם קרונות נוסעים מוטקסטרים, חלונות וגגון מעוגל
+function addGiantFerrisWheel(group, colliders, animations, bx, bz, a) {
+    addParkBox(group, colliders, a.unitBox, bx, 0.5, bz, 24, 1.0, 16, a.darkSteelMat);
+    addParkBox(group, colliders, a.unitBox, bx, 1.15, bz, 18, 0.3, 13, a.woodDeckMat, false);
+
+    [-6.0, 6.0].forEach(oz => {
+        const legL = new THREE.Mesh(a.unitBox, a.steelMat);
+        legL.scale.set(0.95, 21.0, 0.95); legL.position.set(bx - 5.0, 10.5, bz + oz); legL.rotation.z = -0.24;
+        const legR = legL.clone(); legR.position.set(bx + 5.0, 10.5, bz + oz); legR.rotation.z = 0.24;
+        group.add(legL, legR);
+    });
+
+    const wheelY = 20.5;
+    const radius = 14.0;
+    const axle = new THREE.Mesh(a.cylGeo, a.brassMat);
+    axle.scale.set(1.2, 14.2, 1.2); axle.rotation.x = Math.PI / 2; axle.position.set(bx, wheelY, bz);
+    group.add(axle);
+
+    const wheelPivot = new THREE.Group();
+    wheelPivot.position.set(bx, wheelY, bz);
+
+    const rim1 = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.42, 7, 24), a.burgundyMat);
+    rim1.position.set(0, 0, -3.2);
+    const rim2 = rim1.clone(); rim2.position.set(0, 0, 3.2);
+    wheelPivot.add(rim1, rim2);
+
