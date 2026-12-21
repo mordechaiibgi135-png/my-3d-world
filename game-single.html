@@ -4427,6 +4427,87 @@ var Car = class Car {
 
         return group;
     }
+    checkCollision(nextPos, colliders) {
+        if (nextPos.y > 4) return false;
+
+        _carCenter.set(nextPos.x, nextPos.y + 1, nextPos.z);
+        _carBox.setFromCenterAndSize(_carCenter, _carSize);
+
+        for (let i = 0; i < colliders.length; i++) {
+            if (_carBox.intersectsBox(colliders[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    update(controls, colliders = [], isDriven = false, ramps = [], isNight = false) {
+        if (this.headLightMat) {
+            this.headLightMat.emissiveIntensity = (isDriven && isNight) ? 2.0 : 0.4;
+        }
+
+        if (isDriven) {
+            if (controls.keys.forward) {
+                this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
+            }
+            if (controls.keys.backward) {
+                this.speed = Math.max(this.speed - this.acceleration, -this.maxSpeed * 0.5);
+            }
+        }
+
+        this.speed *= this.friction;
+        if (Math.abs(this.speed) < 0.005) this.speed = 0;
+
+        if (this.speed !== 0) {
+            for (let i = 0; i < this.wheels.length; i++) {
+                this.wheels[i].rotation.x += this.speed * 0.8;
+            }
+
+            if (Math.abs(this.speed) > 0.01 && isDriven) {
+                const reverseFactor = this.speed > 0 ? 1 : -1;
+                if (controls.keys.left) {
+                    this.mesh.rotation.y += this.turnSpeed * reverseFactor;
+                }
+                if (controls.keys.right) {
+                    this.mesh.rotation.y -= this.turnSpeed * reverseFactor;
+                }
+            }
+
+            _forwardVec.set(0, 0, 1).applyQuaternion(this.mesh.quaternion);
+            _nextPos.copy(this.mesh.position).addScaledVector(_forwardVec, this.speed);
+
+            if (!this.checkCollision(_nextPos, colliders)) {
+                this.mesh.position.x = _nextPos.x;
+                this.mesh.position.z = _nextPos.z;
+            } else {
+                this.speed = 0;
+            }
+        }
+
+        let groundHeight = 0;
+        for (let i = 0; i < ramps.length; i++) {
+            const r = ramps[i];
+            if (this.mesh.position.x >= r.minX && this.mesh.position.x <= r.maxX &&
+                this.mesh.position.z >= r.minZ && this.mesh.position.z <= r.maxZ) {
+                const progress = (this.mesh.position.z - r.minZ) / (r.maxZ - r.minZ);
+                groundHeight = Math.max(0, progress * r.height);
+                if (this.speed > 0.4) {
+                    this.verticalVelocity = this.speed * 0.45;
+                }
+            }
+        }
+
+        if (this.mesh.position.y > groundHeight || this.verticalVelocity > 0) {
+            this.mesh.position.y += this.verticalVelocity;
+            this.verticalVelocity -= 0.025;
+        }
+
+        if (this.mesh.position.y <= groundHeight) {
+            this.mesh.position.y = groundHeight;
+            this.verticalVelocity = 0;
+        }
+    }
+}
 
 }
 
