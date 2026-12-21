@@ -186,3 +186,86 @@ function addGableVilla(group, colliders, x, z, w, h, d, wallMat, roofMat, rotate
     roof.position.set(x, h, z);
     group.add(roof);
 }
+function addVillaStreetLamps(group, lamps, bx, bz, a) {
+    const lampDefs = [
+        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
+        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
+        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
+        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
+    ];
+
+    const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
+    const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
+    const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
+    const armLen = 1.6;
+
+    for (let i = 0; i < lampDefs.length; i++) {
+        const l = lampDefs[i];
+        _dummy.rotation.set(0, 0, 0);
+
+        _dummy.position.set(l.x, 3.18, l.z);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        polesIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
+        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
+        _dummy.updateMatrix();
+        armsIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        bulbsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(polesIM, armsIM, bulbsIM);
+    if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
+}
+
+export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const slotType = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
+
+    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.04, bz);
+    group.add(grass);
+
+    addVillaStreetLamps(group, lamps, bx, bz, a);
+
+    if (slotType === 0) {
+        [[-15.5, -15.5], [15.5, -15.5], [-15.5, 15.5], [15.5, 15.5]].forEach(([ox, oz], sIdx) => {
+            addGableVilla(group, colliders, bx + ox, bz + oz, 15, 5.2, 12.5, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], false, a);
+        });
+        [[-25, -4], [25, 4], [-4, 25], [4, -25], [0, 0]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else if (slotType === 1) {
+        [-16, 16].forEach((ox, sIdx) => {
+            const wMat = a.wallMats[(idx + sIdx) % 4];
+            const rMat = a.roofMats[(idx + sIdx) % 4];
+            addBox(group, colliders, a.unitBox, bx + ox, 2.5, bz - 12, 18, 5.0, 13, wMat);
+            addGableVilla(group, colliders, bx + ox, bz - 12, 13, 8.4, 9.8, wMat, rMat, false, a);
+        });
+        [[-18, 10], [-6, 14], [6, 11], [18, 14], [-22, 22], [0, 23], [22, 22]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else if (slotType === 2) {
+        [[-15.5, -15.5], [15.5, -15.5], [-15.5, 15.5], [15.5, 15.5]].forEach(([ox, oz], sIdx) => {
+            addGableVilla(group, colliders, bx + ox, bz + oz, 13, 5.2, 15.5, a.wallMats[(idx + sIdx + 1) % 4], a.roofMats[(idx + sIdx) % 4], true, a);
+        });
+        [[0, -16], [0, 16], [-16, 0], [16, 0]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 1) % 3, a));
+
+    } else if (slotType === 3) {
+        [-15.5, 15.5].forEach((ox, sIdx) => {
+            addGableVilla(group, colliders, bx + ox, bz - 13, 16.5, 5.4, 13, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 1) % 4], false, a);
+        });
+        addGableVilla(group, colliders, bx, bz + 15, 21, 5.2, 12.5, a.wallMats[(idx + 2) % 4], a.roofMats[idx % 4], false, a);
+        [[-20, 15], [20, 15], [-24, 2], [24, 2], [0, -14]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else {
+        addGableVilla(group, colliders, bx, bz - 14, 24, 5.6, 13.5, a.wallMats[idx % 4], a.roofMats[idx % 4], false, a);
+        addGableVilla(group, colliders, bx - 15.5, bz + 14.5, 14.5, 5.0, 11.5, a.wallMats[(idx + 1) % 4], a.roofMats[(idx + 2) % 4], false, a);
+        addGableVilla(group, colliders, bx + 15.5, bz + 14.5, 14.5, 5.0, 11.5, a.wallMats[(idx + 2) % 4], a.roofMats[(idx + 3) % 4], false, a);
+        [[-22, -14], [22, -14], [0, 14.5], [-24, 2], [24, 2]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 2) % 3, a));
+    }
+}
