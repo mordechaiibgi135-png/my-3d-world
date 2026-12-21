@@ -2617,6 +2617,42 @@ var buildVillasSlot = function buildVillasSlot(group, colliders, bx, bz, gx, gz,
         addBox(group, [], a.unitBox, bx, 0.24, bz + 12, 21, 0.16, 10.5, a.whiteTrimMat, false);
         addBox(group, [], a.unitBox, bx, 0.28, bz + 12, 19.5, 0.12, 9.0, a.poolWaterMat, false);
         [[-22, 12], [22, 12], [0, 24]].forEach(([tx, tz]) => addTree(group, bx + tx, bz + tz, a));
+    } else if (slotType === 2) {
+        // 3. שכונת וילות מודרניות (קווים נקיים וקרניז גג בולט)
+        [[-15.5, -15.5], [15.5, -15.5], [-15.5, 15.5], [15.5, 15.5]].forEach(([ox, oz], sIdx) => {
+            const wMat = a.wallMats[(idx + sIdx) % 4];
+            addVillaStructure(group, colliders, bx + ox, bz + oz, 15.5, 5.0, 12.5, wMat, null, true, a);
+            addVillaStructure(group, colliders, bx + ox - 2, bz + oz, 9.5, 8.2, 8.5, a.whiteTrimMat, null, true, a);
+        });
+        [[0, -16], [0, 16], [-16, 0], [16, 0]].forEach(([tx, tz]) => addTree(group, bx + tx, bz + tz, a));
+
+    } else if (slotType === 3) {
+        // 4. כיכר קהילתית מרוצפת עם מזרקה + 2 וילות אחוריות
+        const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+        plaza.scale.set(28, 24, 1); plaza.rotation.x = -Math.PI / 2; plaza.position.set(bx, 0.09, bz + 13);
+        const rim = new THREE.Mesh(a.cylGeo, a.whiteTrimMat);
+        rim.scale.set(5.5, 0.85, 5.5); rim.position.set(bx, 0.42, bz + 13);
+        const water = new THREE.Mesh(a.cylGeo, a.poolWaterMat);
+        water.scale.set(4.8, 0.9, 4.8); water.position.set(bx, 0.45, bz + 13);
+        const center = new THREE.Mesh(a.cylGeo, a.trimMat);
+        center.scale.set(0.9, 2.2, 0.9); center.position.set(bx, 1.1, bz + 13);
+        group.add(plaza, rim, water, center);
+
+        [-15.5, 15.5].forEach((ox, sIdx) => {
+            const wMat = a.wallMats[(idx + sIdx) % 4];
+            const rMat = a.roofMats[(idx + sIdx + 1) % 4];
+            addVillaStructure(group, colliders, bx + ox, bz - 14, 16.5, 5.6, 13, wMat, rMat, false, a);
+        });
+        [[-21, 13], [21, 13], [-24, -4], [24, -4]].forEach(([tx, tz]) => addTree(group, bx + tx, bz + tz, a));
+
+    } else {
+        // 5. וילה מרכזית רחבה + 2 וילות צדדיות
+        addVillaStructure(group, colliders, bx, bz - 14, 25, 5.8, 13.5, a.wallMats[idx % 4], a.roofMats[idx % 4], false, a);
+        addVillaStructure(group, colliders, bx - 15.5, bz + 14.5, 14.5, 5.0, 11.5, a.wallMats[(idx + 1) % 4], a.roofMats[(idx + 2) % 4], false, a);
+        addVillaStructure(group, colliders, bx + 15.5, bz + 14.5, 14.5, 5.0, 11.5, a.wallMats[(idx + 2) % 4], a.roofMats[(idx + 3) % 4], false, a);
+        [[-22, -14], [22, -14], [0, 14.5]].forEach(([tx, tz]) => addTree(group, bx + tx, bz + tz, a));
+    }
+}
 
 }
 
