@@ -2668,6 +2668,40 @@ function addCleanVilla(group, colliders, cx, cz, rotY, styleIdx, roofIdx, hasPoo
         new THREE.Vector3(cx + 6.2, isTwoStory ? 7.6 : 4.5, cz + 6.2)
     ));
 }
+var buildVillasSlot = function buildVillasSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    // 5 וריאציות משבצת קבועות ומסודרות ברחבי השכונה
+    const slotVariant = Math.abs(gx + gz * 2 + 15) % 5;
+
+    const plots = [
+        { ox: -15.5, oz: -15.5, rot: 0 },
+        { ox: 15.5,  oz: -15.5, rot: 0 },
+        { ox: -15.5, oz: 15.5,  rot: Math.PI },
+        { ox: 15.5,  oz: 15.5,  rot: Math.PI }
+    ];
+
+    plots.forEach((p, i) => {
+        const cx = bx + p.ox;
+        const cz = bz + p.oz;
+
+        if (slotVariant === 0) {
+            // משבצת 1: וילות קלאסיות חד-קומתיות עם גגות טרקוטה
+            addCleanVilla(group, colliders, cx, cz, p.rot, (i + idx) % 5, 0, i % 2 === 0, false, a);
+        } else if (slotVariant === 1) {
+            // משבצת 2: וילות דו-קומתיות מרווחות עם בריכות
+            addCleanVilla(group, colliders, cx, cz, p.rot, (i + 1) % 5, 1, true, true, a);
+        } else if (slotVariant === 2) {
+            // משבצת 3: וילות מודרניות (גג שטוח)
+            addCleanVilla(group, colliders, cx, cz, p.rot, 2, -1, i === 1 || i === 2, false, a);
+        } else if (slotVariant === 3) {
+            // משבצת 4: שילוב וילות קלאסיות ודו-קומתיות עם גגות צפחה
+            addCleanVilla(group, colliders, cx, cz, p.rot, (i + 3) % 5, 2, i % 2 === 1, i % 2 === 0, a);
+        } else {
+            // משבצת 5: רובע יוקרה מעורב (מודרני + דו-קומתי)
+            addCleanVilla(group, colliders, cx, cz, p.rot, (i + 2) % 5, i % 2 === 0 ? -1 : 0, true, i % 2 === 1, a);
+        }
+    });
+}
 
 }
 
