@@ -6355,10 +6355,7 @@ class Game {
             if (this.perfEl) {
                 this.perfEl.textContent = `FPS: ${fps} | Calls: ${calls} | Tris: ${tris}k`;
             }
-            if (this.isMobile && fps < 28 && this.currentPixelRatio > 0.85) {
-                this.currentPixelRatio = Math.max(0.85, this.currentPixelRatio - 0.15);
-                this.renderer.setPixelRatio(this.currentPixelRatio);
-            }
+            
             this.perfFrames = 0;
             this.lastPerfTime = now;
         }
