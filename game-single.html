@@ -6069,7 +6069,7 @@ class Game {
             powerPreference: 'high-performance'
         });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-this.currentPixelRatio = this.isMobile ? Math.min(window.devicePixelRatio, 1.75) : Math.min(window.devicePixelRatio, 2);
+        this.currentPixelRatio = this.isMobile ? Math.min(window.devicePixelRatio, 1.75) : Math.min(window.devicePixelRatio, 2);
         this.renderer.setPixelRatio(this.currentPixelRatio);
         this.renderer.shadowMap.enabled = false;
 
