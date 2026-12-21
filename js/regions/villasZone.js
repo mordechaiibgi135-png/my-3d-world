@@ -105,3 +105,119 @@ function createVillaFacadeTex(wallHex, trimHex, stoneHex) {
 
     return new THREE.CanvasTexture(c);
 }
+function createRoofTilesTex(baseHex, lineHex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 128, 128);
+
+    ctx.fillStyle = lineHex;
+    for (let y = 0; y < 128; y += 14) {
+        ctx.fillRect(0, y + 12, 128, 2);
+        for (let x = ((y / 14) % 2) * 8; x < 128; x += 16) {
+            ctx.fillRect(x, y, 1.5, 12);
+        }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    return tex;
+}
+
+function getVillaAssets() {
+    if (cachedVillaAssets) return cachedVillaAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const pyramidRoofGeo = markShared(new THREE.ConeGeometry(0.75, 1, 4));
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.2, 0.32, 2.2, 6));
+    const crownGeo = markShared(new THREE.SphereGeometry(1.5, 8, 8));
+
+    const yardNormalMat = markShared(new THREE.MeshLambertMaterial({ map: createYardGroundTex(false) }));
+    const yardPoolMat = markShared(new THREE.MeshLambertMaterial({ map: createYardGroundTex(true) }));
+
+    const facadeMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaFacadeTex('#fdfbf7', '#475569', '#d6c7b2') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaFacadeTex('#fef3c7', '#78350f', '#c7b299') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaFacadeTex('#f1f5f9', '#1e3a8a', '#94a3b8') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaFacadeTex('#fae8ff', '#581c87', '#d6c7b2') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createVillaFacadeTex('#ecfdf5', '#14532d', '#cbd5e1') }))
+    ];
+
+    const roofMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#b91c1c', '#7f1d1d') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#9a3412', '#431407') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createRoofTilesTex('#334155', '#0f172a') }))
+    ];
+
+    const flatRoofMat = markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+    const trunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c3317 }));
+    const foliageMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2d6a4f, flatShading: true }));
+
+    cachedVillaAssets = {
+        unitBox, unitPlane, pyramidRoofGeo, trunkGeo, crownGeo,
+        yardNormalMat, yardPoolMat, facadeMats, roofMats, flatRoofMat, trunkMat, foliageMat
+    };
+    return cachedVillaAssets;
+}
+
+function addCleanVilla(group, colliders, cx, cz, rotY, styleIdx, roofIdx, hasPool, isTwoStory, a) {
+    const plot = new THREE.Group();
+    plot.position.set(cx, 0, cz);
+    plot.rotation.y = rotY;
+
+    // משטח חצר מוטקסטר (דשא + שביל אבן + בריכה בחלק מהמגרשים)
+    const yard = new THREE.Mesh(a.unitPlane, hasPool ? a.yardPoolMat : a.yardNormalMat);
+    yard.scale.set(28, 28, 1);
+    yard.rotation.x = -Math.PI / 2;
+    yard.position.y = 0.06;
+    plot.add(yard);
+
+    // קומת קרקע נקייה ומפרופורציונלית
+    const w = 11.5, h1 = 4.2, d = 9.0;
+    const floor1 = new THREE.Mesh(a.unitBox, a.facadeMats[styleIdx]);
+    floor1.scale.set(w, h1, d);
+    floor1.position.set(0, h1 * 0.5, 1.5);
+    plot.add(floor1);
+
+    if (isTwoStory) {
+        // קומה שנייה מדורגת + גג רעפים
+        const h2 = 3.4;
+        const floor2 = new THREE.Mesh(a.unitBox, a.facadeMats[(styleIdx + 1) % 5]);
+        floor2.scale.set(w * 0.78, h2, d * 0.82);
+        floor2.position.set(0, h1 + h2 * 0.5, 1.0);
+
+        const roof = new THREE.Mesh(a.pyramidRoofGeo, a.roofMats[roofIdx]);
+        roof.scale.set(w * 0.92, 2.2, d * 0.96);
+        roof.position.set(0, h1 + h2 + 1.1, 1.0);
+        roof.rotation.y = Math.PI * 0.25;
+        plot.add(floor2, roof);
+    } else if (roofIdx === -1) {
+        // וילה מודרנית עם גג שטוח וקרניז נקי
+        const cornice = new THREE.Mesh(a.unitBox, a.flatRoofMat);
+        cornice.scale.set(w + 0.8, 0.35, d + 0.8);
+        cornice.position.set(0, h1 + 0.17, 1.5);
+        plot.add(cornice);
+    } else {
+        // גג רעפים קלאסי מעל קומה אחת
+        const roof = new THREE.Mesh(a.pyramidRoofGeo, a.roofMats[roofIdx]);
+        roof.scale.set(w * 1.12, 2.4, d * 1.12);
+        roof.position.set(0, h1 + 1.2, 1.5);
+        roof.rotation.y = Math.PI * 0.25;
+        plot.add(roof);
+    }
+
+    // עץ נוי בודד בפינת החצר הקדמית
+    const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
+    trunk.position.set(-8.8, 1.1, 8.8);
+    const crown = new THREE.Mesh(a.crownGeo, a.foliageMat);
+    crown.position.set(-8.8, 2.8, 8.8);
+    plot.add(trunk, crown);
+
+    group.add(plot);
+    colliders.push(new THREE.Box3(
+        new THREE.Vector3(cx - 6.2, 0, cz - 6.2),
+        new THREE.Vector3(cx + 6.2, isTwoStory ? 7.6 : 4.5, cz + 6.2)
+    ));
+}
