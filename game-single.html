@@ -4274,6 +4274,64 @@ var Player = class Player {
         }
         return false;
     }
+    update(controls, colliders = []) {
+        if (controls.analog && controls.analog.active) {
+            this.mesh.rotation.y -= controls.analog.x * (this.turnSpeed * 0.78);
+        } else {
+            if (controls.keys.left) this.mesh.rotation.y += this.turnSpeed;
+            if (controls.keys.right) this.mesh.rotation.y -= this.turnSpeed;
+        }
+
+        if (controls.keys.up && this.isGrounded) {
+            this.verticalVelocity = 0.34;
+            this.isGrounded = false;
+        }
+
+        if (!this.isGrounded || this.mesh.position.y > 0) {
+            this.mesh.position.y += this.verticalVelocity;
+            this.verticalVelocity -= 0.018;
+            if (this.mesh.position.y <= 0) {
+                this.mesh.position.y = 0;
+                this.verticalVelocity = 0;
+                this.isGrounded = true;
+            }
+        }
+
+        let moveStep = 0;
+        if (controls.analog && controls.analog.active) {
+            const ay = controls.analog.y;
+            if (ay < 0) moveStep = -ay * this.speed;
+            else if (ay > 0) moveStep = -ay * (this.speed * 0.6);
+        } else {
+            if (controls.keys.forward) moveStep = this.speed;
+            if (controls.keys.backward) moveStep = -this.speed * 0.6;
+        }
+
+        if (Math.abs(moveStep) > 0.002) {
+            _moveDir.set(0, 0, 1).applyQuaternion(this.mesh.quaternion);
+            _nextPos.copy(this.mesh.position).addScaledVector(_moveDir, moveStep);
+
+            if (!this.checkCollision(_nextPos, colliders)) {
+                this.mesh.position.x = _nextPos.x;
+                this.mesh.position.z = _nextPos.z;
+            }
+
+            if (this.isGrounded) {
+                this.walkTime += 0.18 * (Math.abs(moveStep) / this.speed);
+                const angle = Math.sin(this.walkTime) * 0.65;
+                this.leftLeg.rotation.x = angle;
+                this.rightLeg.rotation.x = -angle;
+                this.leftArm.rotation.x = -angle * 0.8;
+                this.rightArm.rotation.x = angle * 0.8;
+            }
+        } else if (this.isGrounded) {
+            this.leftLeg.rotation.x *= 0.8;
+            this.rightLeg.rotation.x *= 0.8;
+            this.leftArm.rotation.x *= 0.8;
+            this.rightArm.rotation.x *= 0.8;
+        }
+    }
+}
 
 }
 
