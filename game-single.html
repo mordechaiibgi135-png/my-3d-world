@@ -2691,6 +2691,133 @@ function addVillaHouse(group, colliders, x, z, w, h, d, wallMat, roofMat, isFlat
     }
 }
 
+function addVillaStreetLamps(group, lamps, bx, bz, a) {
+    const lampDefs = [
+        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
+        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
+        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
+        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
+    ];
+
+    const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
+    const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
+    const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
+    const armLen = 1.6;
+
+    for (let i = 0; i < lampDefs.length; i++) {
+        const l = lampDefs[i];
+        _dummy.rotation.set(0, 0, 0);
+
+        _dummy.position.set(l.x, 3.18, l.z);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        polesIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
+        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
+        _dummy.updateMatrix();
+        armsIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        bulbsIM.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(polesIM, armsIM, bulbsIM);
+    if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
+}
+
+var buildVillasSlot = function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const slotType = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
+
+    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.04, bz);
+    group.add(grass);
+
+    addVillaStreetLamps(group, lamps, bx, bz, a);
+
+    if (slotType === 0) {
+        // 1. 8 וילות קומפקטיות מפוזרות (כולל 2 וילות דו-קומתיות)
+        [
+            [-20, -19, 8.2, 3.5, 6.8, false, false, false],
+            [-3,  -21, 8.6, 3.5, 7.0, false, true,  true],
+            [17,  -18, 8.0, 3.5, 6.8, true,  false, false],
+            [-19, -2,  8.4, 3.5, 7.0, false, true,  false],
+            [3,   -3,  8.8, 3.6, 7.2, false, false, false],
+            [20,   2,  8.0, 3.5, 6.8, false, true,  true],
+            [-16,  18, 8.4, 3.5, 6.8, true,  false, false],
+            [11,   19, 8.6, 3.5, 7.0, false, false, false]
+        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, rot90, is2S, a);
+        });
+        [[-10, -10], [10, -9], [-8, 9], [14, 10], [-24, 9]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else if (slotType === 1) {
+        // 2. 7 וילות בפיזור חופשי (כולל 2 דו-קומתיות)
+        [
+            [-18, -18, 8.8, 3.5, 7.2, false, false, true],
+            [6,   -19, 8.2, 3.5, 6.8, true,  false, false],
+            [21,  -6,  8.4, 3.5, 7.0, false, true,  false],
+            [-11, -3,  8.0, 3.5, 6.8, false, true,  false],
+            [-20,  15, 8.6, 3.5, 7.0, true,  false, false],
+            [-1,   17, 8.8, 3.6, 7.2, false, false, true],
+            [18,   16, 8.2, 3.5, 6.8, false, true,  false]
+        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 1) % 4], isFlat, rot90, is2S, a);
+        });
+        [[-5, -15], [7, 2], [-23, 3], [9, 10], [-10, 22]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else if (slotType === 2) {
+        // 3. 8 וילות מגוונות (גגות משולשים ושטוחים + דו-קומתית)
+        [
+            [-19, -17, 7.8, 3.5, 8.2, false, true,  false],
+            [-1,  -18, 8.4, 3.5, 6.8, true,  false, false],
+            [18,  -19, 8.0, 3.5, 7.2, false, false, true],
+            [-17,  1,  8.2, 3.5, 6.8, false, false, false],
+            [1,    0,  8.6, 3.5, 7.0, false, true,  false],
+            [19,   3,  7.8, 3.5, 8.0, true,  true,  false],
+            [-18,  19, 8.4, 3.5, 7.0, false, false, true],
+            [8,    18, 8.2, 3.5, 6.8, true,  false, false]
+        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx + 1) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, rot90, is2S, a);
+        });
+        [[-9, -9], [10, -8], [-8, 10], [12, 11], [-4, 23]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 1) % 3, a));
+
+    } else if (slotType === 3) {
+        // 4. 7 וילות סביב כיס ירוק פתוח
+        [
+            [-19, -18, 8.6, 3.5, 7.0, false, false, false],
+            [2,   -20, 8.2, 3.5, 6.8, false, true,  true],
+            [20,  -14, 8.4, 3.5, 7.0, true,  false, false],
+            [-21,  3,  8.0, 3.5, 6.8, false, true,  false],
+            [19,   7,  8.6, 3.5, 7.0, false, false, false],
+            [-15,  19, 8.8, 3.6, 7.2, true,  false, true],
+            [7,    20, 8.2, 3.5, 6.8, false, true,  false]
+        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx + 2) % 4], isFlat, rot90, is2S, a);
+        });
+        [[-4, -4], [6, -3], [-3, 7], [-9, -12], [11, -6]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, i % 3, a));
+
+    } else {
+        // 5. 8 וילות צפופות ומאוזנות (שילוב דו-קומתי וחד-קומתי)
+        [
+            [-17, -20, 8.4, 3.5, 6.8, false, false, true],
+            [5,   -18, 8.0, 3.5, 6.6, false, true,  false],
+            [21,  -15, 8.2, 3.5, 6.8, true,  false, false],
+            [-20, -3,  8.4, 3.5, 7.0, true,  false, false],
+            [-2,  -2,  8.6, 3.6, 7.0, false, false, false],
+            [18,   3,  8.0, 3.5, 6.8, false, true,  true],
+            [-16,  16, 8.4, 3.5, 6.8, false, true,  false],
+            [8,    18, 8.6, 3.5, 7.0, true,  false, false]
+        ].forEach(([ox, oz, w, h, d, isFlat, rot90, is2S], sIdx) => {
+            addVillaHouse(group, colliders, bx + ox, bz + oz, w, h, d, a.wallMats[(idx + sIdx) % 4], a.roofMats[(idx + sIdx) % 4], isFlat, rot90, is2S, a);
+        });
+        [[-8, -11], [12, -8], [-11, 7], [6, 9], [22, 16]].forEach(([tx, tz], i) => addVariedTree(group, bx + tx, bz + tz, (i + 2) % 3, a));
+    }
+}
 
 }
 
