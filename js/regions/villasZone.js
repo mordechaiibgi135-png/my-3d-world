@@ -184,3 +184,86 @@ function addGardenTree(group, x, z, scale, a) {
     group.add(trunk, crown);
 }
 
+// וילה קלאסית עם חצר מגודרת, שביל גישה, מרפסת ופרגולה
+function addClassicVillaPlot(group, colliders, cx, cz, rotY, wallIdx, roofIdx, a) {
+    const pg = new THREE.Group();
+    pg.position.set(cx, 0, cz);
+    pg.rotation.y = rotY;
+
+    // חומת אבן נמוכה + גדר חיה מסביב למגרש (26x26 מטר) עם פתח כניסה בחזית (+Z)
+    addBox(pg, [], a.unitBox, 0, 0.45, -12.5, 25.5, 0.9, 0.5, a.stoneWallMat, false);
+    addBox(pg, [], a.unitBox, -12.5, 0.45, 0, 0.5, 0.9, 25.5, a.stoneWallMat, false);
+    addBox(pg, [], a.unitBox, 12.5, 0.45, 0, 0.5, 0.9, 25.5, a.stoneWallMat, false);
+    addBox(pg, [], a.unitBox, -7.2, 0.45, 12.5, 11.0, 0.9, 0.5, a.stoneWallMat, false);
+    addBox(pg, [], a.unitBox, 7.2, 0.45, 12.5, 11.0, 0.9, 0.5, a.stoneWallMat, false);
+
+    // גדר חיה מעל החומה
+    addBox(pg, [], a.unitBox, 0, 1.15, -12.5, 25.0, 0.65, 0.55, a.hedgeMat, false);
+    addBox(pg, [], a.unitBox, -12.5, 1.15, 0, 0.55, 0.65, 25.0, a.hedgeMat, false);
+    addBox(pg, [], a.unitBox, 12.5, 1.15, 0, 0.55, 0.65, 25.0, a.hedgeMat, false);
+
+    // שביל ריצוף אבן מהשער לדלת הכניסה
+    addBox(pg, [], a.unitBox, 0, 0.08, 7.8, 2.8, 0.08, 9.2, a.darkStoneMat, false);
+
+    // מבנה הווילה הראשי
+    const w = 11.5, h = 4.6, d = 9.5;
+    addBox(pg, [], a.unitBox, -1.0, h * 0.5, -2.0, w, h, d, a.wallMats[wallIdx], false);
+
+    // גג רעפים משופע
+    const roof = new THREE.Mesh(a.pyramidRoofGeo, a.roofMats[roofIdx]);
+    roof.scale.set(w * 1.14, 2.5, d * 1.14);
+    roof.position.set(-1.0, h + 1.25, -2.0);
+    roof.rotation.y = Math.PI * 0.25;
+    pg.add(roof);
+
+    // פרגולת עץ מעל מרפסת צדדית
+    addBox(pg, [], a.unitBox, 7.2, 0.14, -2.0, 4.6, 0.24, 7.2, a.woodDeckMat, false);
+    [[9.1, -5.2], [9.1, 1.2]].forEach(([px, pz]) => {
+        addBox(pg, [], a.unitBox, px, 1.7, pz, 0.28, 3.2, 0.28, a.darkWoodMat, false);
+    });
+    for (let bz = -5.2; bz <= 1.2; bz += 1.25) {
+        addBox(pg, [], a.unitBox, 7.1, 3.35, bz, 4.8, 0.16, 0.2, a.darkWoodMat, false);
+    }
+
+    addGardenTree(pg, -8.8, 7.5, 0.9, a);
+    addGardenTree(pg, 8.8, 7.8, 0.8, a);
+
+    group.add(pg);
+    colliders.push(new THREE.Box3(
+        new THREE.Vector3(cx - 6.8, 0, cz - 6.8),
+        new THREE.Vector3(cx + 6.8, h, cz + 6.8)
+    ));
+}
+
+// אחוזת פאר עם בריכת שחייה, דק עץ וחנייה מקורה
+function addLuxuryPoolEstate(group, colliders, bx, bz, wallIdx, roofIdx, a) {
+    // וילה דו-קומתית מרווחת בצד הצפוני של המשבצת
+    addBox(group, colliders, a.unitBox, bx - 4, 2.3, bz - 13, 16, 4.6, 11, a.wallMats[wallIdx]);
+    addBox(group, colliders, a.unitBox, bx - 4, 6.2, bz - 13, 12, 3.2, 8.5, a.wallMats[(wallIdx + 1) % 4]);
+
+    const roof = new THREE.Mesh(a.pyramidRoofGeo, a.roofMats[roofIdx]);
+    roof.scale.set(14.5, 2.6, 11.0);
+    roof.position.set(bx - 4, 9.1, bz - 13);
+    roof.rotation.y = Math.PI * 0.25;
+    group.add(roof);
+
+    // חנייה מקורה (Carport) בצד
+    addBox(group, colliders, a.unitBox, bx + 11, 0.1, bz - 12, 7.5, 0.12, 9.5, a.darkStoneMat, false);
+    addBox(group, colliders, a.unitBox, bx + 11, 3.4, bz - 12, 7.8, 0.28, 9.8, a.whiteTrimMat, false);
+    [[7.6, -16.4], [14.4, -16.4], [7.6, -7.6], [14.4, -7.6]].forEach(([px, pz]) => {
+        addBox(group, colliders, a.unitBox, bx + px, 1.7, bz + pz, 0.32, 3.4, 0.32, a.whiteTrimMat);
+    });
+
+    // מתחם בריכת שחייה עם דק עץ, שפת בריכה ומים כחולים
+    addBox(group, [], a.unitBox, bx, 0.12, bz + 9, 24, 0.2, 16, a.woodDeckMat, false);
+    addBox(group, [], a.unitBox, bx, 0.24, bz + 9, 15.6, 0.16, 9.6, a.whiteTrimMat, false);
+    addBox(group, [], a.unitBox, bx, 0.28, bz + 9, 14.2, 0.12, 8.2, a.poolMat, false);
+
+    // 2 מיטות שיזוף ליד הבריכה
+    [-4.0, 4.0].forEach(ox => {
+        addBox(group, [], a.unitBox, bx + ox, 0.35, bz + 15.2, 1.2, 0.26, 2.4, a.whiteTrimMat, false);
+    });
+
+    addGardenTree(group, bx - 18, bz + 12, 1.1, a);
+    addGardenTree(group, bx + 18, bz + 12, 1.0, a);
+}
