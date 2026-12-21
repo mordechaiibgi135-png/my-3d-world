@@ -96,3 +96,10 @@ export class ThirdPersonCamera {
 
         _idealLookat.set(0, 1.5, 6);
         _idealLookat.applyQuaternion(_yawQuat).add(this.target.mesh.position);
+        this.currentPosition.lerp(_idealOffset, 0.085);
+        this.currentLookat.lerp(_idealLookat, 0.095);
+
+        this.camera.position.copy(this.currentPosition);
+        this.camera.lookAt(this.currentLookat);
+    }
+}
