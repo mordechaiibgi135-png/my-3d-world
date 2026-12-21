@@ -411,3 +411,139 @@ function addPirateShipAndBooths(group, colliders, animations, bx, bz, a) {
         arm.rotation.z = ax > 0 ? 0.14 : -0.14;
         swingPivot.add(arm);
     });
+    // גוף ספינת פיראטים בנוי משכבות: שדרית תחתונה, גוף רחב, סיפון עץ, מעקות וחרטום/ירכתיים מוגבהים
+    const shipY = -11.5;
+    const keel = new THREE.Mesh(a.unitBox, a.darkWoodMat);
+    keel.scale.set(11.5, 1.0, 3.0); keel.position.set(0, shipY - 1.1, 0);
+
+    const lowerHull = new THREE.Mesh(a.unitBox, a.woodShipMat);
+    lowerHull.scale.set(14.5, 1.3, 4.2); lowerHull.position.set(0, shipY - 0.1, 0);
+
+    const upperHull = new THREE.Mesh(a.unitBox, a.woodShipMat);
+    upperHull.scale.set(17.5, 1.2, 4.8); upperHull.position.set(0, shipY + 1.0, 0);
+
+    const deck = new THREE.Mesh(a.unitBox, a.woodDeckMat);
+    deck.scale.set(17.2, 0.22, 4.5); deck.position.set(0, shipY + 1.65, 0);
+
+    // מעקות זהב ואדום לאורך שני צידי הסיפון
+    [-2.25, 2.25].forEach(rz => {
+        const rail = new THREE.Mesh(a.unitBox, a.goldMat);
+        rail.scale.set(17.2, 0.55, 0.2); rail.position.set(0, shipY + 2.0, rz);
+        swingPivot.add(rail);
+    });
+
+    // חרטום (Bow) וירכתיים (Stern) מוגבהים כמו בספינת פיראטים אמיתית
+    const bowDeck = new THREE.Mesh(a.unitBox, a.redMat);
+    bowDeck.scale.set(3.8, 1.4, 4.6); bowDeck.position.set(7.6, shipY + 2.1, 0);
+    const bowTip = new THREE.Mesh(a.coneGeo, a.goldMat);
+    bowTip.scale.set(1.8, 3.6, 1.8); bowTip.rotation.z = -Math.PI / 2.4; bowTip.position.set(10.5, shipY + 2.6, 0);
+
+    const sternDeck = new THREE.Mesh(a.unitBox, a.redMat);
+    sternDeck.scale.set(3.8, 1.6, 4.6); sternDeck.position.set(-7.6, shipY + 2.2, 0);
+    const sternTip = new THREE.Mesh(a.coneGeo, a.goldMat);
+    sternTip.scale.set(1.8, 3.4, 1.8); sternTip.rotation.z = Math.PI / 2.4; sternTip.position.set(-10.4, shipY + 2.7, 0);
+
+    // תורן מרכזי תקוע עמוק בתוך סיפון הספינה (לא עומד באוויר!) + מפרש ודגל
+    const mast = new THREE.Mesh(a.cylGeo, a.darkWoodMat);
+    mast.scale.set(0.26, 7.6, 0.26); mast.position.set(0, shipY + 5.2, 0);
+    const yardArm = new THREE.Mesh(a.unitBox, a.darkWoodMat);
+    yardArm.scale.set(0.2, 0.2, 5.2); yardArm.position.set(0, shipY + 6.8, 0);
+    const sail = new THREE.Mesh(a.unitBox, a.circusTentMat);
+    sail.scale.set(0.16, 4.2, 4.8); sail.position.set(0.15, shipY + 4.8, 0);
+    const flag = new THREE.Mesh(a.unitBox, a.redMat);
+    flag.scale.set(1.4, 0.7, 0.12); flag.position.set(-0.7, shipY + 8.6, 0);
+
+    swingPivot.add(keel, lowerHull, upperHull, deck, bowDeck, bowTip, sternDeck, sternTip, mast, yardArm, sail, flag);
+    group.add(swingPivot);
+    animations.push({ type: 'pirate', swingPivot, phase: bx * 0.04 });
+
+    // שדרת דוכני אוכל ומשחקים מפוספסים בחזית
+    [-14, 0, 14].forEach((ox, i) => {
+        addParkBox(group, colliders, a.unitBox, bx + ox, 1.8, bz + 15, 7.2, 3.6, 5.2, a.whiteMat);
+        addParkBox(group, colliders, a.unitBox, bx + ox, 1.15, bz + 12.2, 7.4, 0.25, 1.1, a.woodDeckMat, false);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.2, 4), i === 1 ? a.circusTentMat : a.boothAwningMat);
+        roof.position.set(bx + ox, 4.7, bz + 15); roof.rotation.y = Math.PI / 4;
+        const signBulb = new THREE.Mesh(a.sphereGeo, a.warmBulbMat);
+        signBulb.scale.set(0.45, 0.45, 0.45); signBulb.position.set(bx + ox, 6.0, bz + 15);
+        group.add(roof, signBulb);
+    });
+}
+
+export function buildAmusementSlot(group, wx, wz, bx, bz, cx, cz, gx, gz, idx, colliders = [], animations = []) {
+    const a = getAmuseAssets();
+    const slotType = Math.abs(gx + gz * 2 + 20) % 5;
+    const seed = Math.abs(Math.sin(gx * 29.3 + gz * 61.7));
+
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(66, 66, 1); plaza.rotation.x = -Math.PI / 2; plaza.position.set(bx, 0.06, bz);
+    group.add(plaza);
+
+    // גדר/חומת קרנבל אוטומטית בגבולות פארק השעשועים (עם שער חגיגי בצד הפונה לעיר/כביש)
+    const nN = MapData.getRegionAt(gx, gz + 1);
+    const nS = MapData.getRegionAt(gx, gz - 1);
+    const nE = MapData.getRegionAt(gx + 1, gz);
+    const nW = MapData.getRegionAt(gx - 1, gz);
+
+    if (nN !== 'dunes') addParkBorderFence(group, colliders, bx, bz + 31.5, true, nN === 'city' || nN === 'forest', a);
+    if (nS !== 'dunes') addParkBorderFence(group, colliders, bx, bz - 31.5, true, nS === 'city' || nS === 'forest', a);
+    if (nE !== 'dunes') addParkBorderFence(group, colliders, bx + 31.5, bz, false, nE === 'city' || nE === 'forest', a);
+    if (nW !== 'dunes') addParkBorderFence(group, colliders, bx - 31.5, bz, false, nW === 'city' || nW === 'forest', a);
+
+    // אלמנטים מפוזרים ברחבי הפארק (תאורה, ספסלים ואדניות עצים)
+    addParkDecorations(group, bx, bz, seed, a);
+
+    if (slotType === 0) {
+        addGiantFerrisWheel(group, colliders, animations, bx, bz, a);
+    } else if (slotType === 1) {
+        addRollerCoaster(group, colliders, animations, bx, bz, a);
+    } else if (slotType === 2) {
+        addDropTower(group, colliders, animations, bx, bz, a);
+    } else if (slotType === 3) {
+        addGrandCarousel(group, animations, bx, bz, a);
+    } else {
+        addPirateShipAndBooths(group, colliders, animations, bx, bz, a);
+    }
+}
+
+export function updateAmusementAnimations(animations, timeSec) {
+    for (let i = 0; i < animations.length; i++) {
+        const anim = animations[i];
+        if (anim.type === 'ferris') {
+            anim.wheelPivot.rotation.z = timeSec * 0.28;
+            const invRot = -anim.wheelPivot.rotation.z;
+            for (let c = 0; c < anim.cabins.length; c++) {
+                anim.cabins[c].rotation.z = invRot;
+            }
+        } else if (anim.type === 'coaster') {
+            anim.progress = (anim.progress + 0.0028) % 1;
+            for (let c = 0; c < anim.train.length; c++) {
+                const u = (anim.progress - anim.train[c].offset + 1) % 1;
+                anim.curve.getPointAt(u, _tempPos);
+                anim.curve.getTangentAt(u, _tempTangent);
+                anim.train[c].mesh.position.set(_tempPos.x, _tempPos.y + 0.65, _tempPos.z);
+                _lookTarget.copy(anim.train[c].mesh.position).add(_tempTangent);
+                anim.train[c].mesh.lookAt(_lookTarget);
+            }
+        } else if (anim.type === 'droptower') {
+            const cycle = (timeSec * 0.35 + anim.phase) % 4.0;
+            let height = 5.0;
+            if (cycle < 2.2) {
+                height = 5.0 + (cycle / 2.2) * 28.0;
+            } else if (cycle < 2.8) {
+                height = 33.0;
+            } else if (cycle < 3.3) {
+                const dropT = (cycle - 2.8) / 0.5;
+                height = 33.0 - (dropT * dropT) * 28.0;
+            }
+            anim.carriage.position.y = height;
+            anim.carriage.updateMatrix();
+        } else if (anim.type === 'carousel') {
+            anim.spinner.rotation.y = timeSec * 0.55;
+            for (let h = 0; h < anim.horses.length; h++) {
+                anim.horses[h].mesh.position.y = 4.2 + Math.sin(timeSec * 2.6 + anim.horses[h].offset) * 0.65;
+            }
+        } else if (anim.type === 'pirate') {
+            anim.swingPivot.rotation.z = Math.sin(timeSec * 1.4 + anim.phase) * 0.68;
+        }
+    }
+}
