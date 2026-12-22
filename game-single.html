@@ -4615,7 +4615,7 @@ addRuralBuilding(group, colliders, footprints, bx + ox, bz + oz, w, h, d, a.hous
 });
 [[0, -16], [0, 16], [-16, 0], [16, 0]].forEach(([tx, tz], i) => addSafeRuralTree(group, bx + tx, bz + tz, i % 2 === 0, footprints, a));
 }
-}function createBarnWoodTex(baseHex, plankHex) {
+function createBarnWoodTex(baseHex, plankHex) {
     const size = 128;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
