@@ -1,4 +1,3 @@
-הנה הקובץ המלא והנקי js/regions/ruralZone.js במלואו — פשוט בחר הכל בתוך js/regions/ruralZone.js (Ctrl+A), מחק, והדבק את הקוד הבא ושמור (Ctrl+S):
 javascript
 import * as THREE from 'three';
 
