@@ -205,3 +205,113 @@ function addRuralBuilding(group, colliders, footprints, x, z, w, h, d, wallMat, 
     roof.position.set(x, h, z);
     group.add(roof);
 }
+function addGrainSilo(group, colliders, footprints, x, z, h, r, a) {
+    const body = new THREE.Mesh(a.cylGeo, a.siloMetalMat);
+    body.scale.set(r, h, r);
+    body.position.set(x, h * 0.5, z);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 1.04, 2.6, 12), a.barnRoofMat);
+    cap.position.set(x, h + 1.3, z);
+    group.add(body, cap);
+    colliders.push(new THREE.Box3().setFromObject(body));
+    footprints.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
+}
+
+function addWaterTower(group, colliders, footprints, x, z, a) {
+    [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([ox, oz]) => {
+        addBox(group, colliders, a.unitBox, x + ox, 5.5, z + oz, 0.45, 11.0, 0.45, a.steelLegMat, false);
+    });
+    const tank = new THREE.Mesh(a.cylGeo, a.waterTankMat);
+    tank.scale.set(4.2, 5.2, 4.2);
+    tank.position.set(x, 13.4, z);
+    const stripe = new THREE.Mesh(a.cylGeo, a.redStripeMat);
+    stripe.scale.set(4.26, 0.7, 4.26);
+    stripe.position.set(x, 14.4, z);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.0, 12), a.barnRoofMat);
+    roof.position.set(x, 17.0, z);
+    group.add(tank, stripe, roof);
+
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 8, z), new THREE.Vector3(5.2, 16, 5.2)));
+    footprints.push({ minX: x - 3.2, maxX: x + 3.2, minZ: z - 3.2, maxZ: z + 3.2 });
+}
+
+export function buildRuralSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getRuralAssets();
+    const slotType = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
+    const footprints = [];
+
+    const meadow = new THREE.Mesh(a.unitPlane, a.meadowMat);
+    meadow.scale.set(75, 75, 1);
+    meadow.rotation.x = -Math.PI / 2;
+    meadow.position.set(bx, 0.04, bz);
+    group.add(meadow);
+
+    if (slotType === 0) {
+        // 1. אסם חקלאי אדום + סילו תבואה + חבילות חציר עגולות
+        addRuralBuilding(group, colliders, footprints, bx - 10, bz - 11, 16, 5.6, 11, a.barnRedMat, a.barnRoofMat, false, a);
+        addGrainSilo(group, colliders, footprints, bx + 3, bz - 12, 13.5, 2.8, a);
+        addGrainSilo(group, colliders, footprints, bx + 9.5, bz - 12, 11.5, 2.4, a);
+
+        [[-14, 12], [-10, 14], [-6, 11], [10, 13], [14, 11]].forEach(([hx, hz], i) => {
+            const bale = new THREE.Mesh(a.hayBaleGeo, a.hayMat);
+            bale.position.set(bx + hx, 1.15, bz + hz);
+            bale.rotation.y = i * 0.6;
+            group.add(bale);
+        });
+        [[-22, 4], [21, 5], [18, -18]].forEach(([tx, tz]) => addSafeRuralTree(group, bx + tx, bz + tz, footprints, a));
+
+    } else if (slotType === 1) {
+        // 2. שדות חרושים (אדמה וחיטה זהובה) + בית איכר כפרי
+        const soilField = new THREE.Mesh(a.unitPlane, a.soilFieldMat);
+        soilField.scale.set(26, 48, 1); soilField.rotation.x = -Math.PI / 2; soilField.position.set(bx - 13, 0.08, bz);
+
+        const wheatField = new THREE.Mesh(a.unitPlane, a.wheatFieldMat);
+        wheatField.scale.set(22, 24, 1); wheatField.rotation.x = -Math.PI / 2; wheatField.position.set(bx + 14, 0.08, bz + 12);
+        group.add(soilField, wheatField);
+
+        addRuralBuilding(group, colliders, footprints, bx + 14, bz - 14, 11.5, 4.2, 9.0, a.houseWallMats[idx % 3], a.houseRoofMats[idx % 3], false, a);
+        [[3, -22], [23, -4]].forEach(([tx, tz]) => addSafeRuralTree(group, bx + tx, bz + tz, footprints, a));
+
+    } else if (slotType === 2) {
+        // 3. מתחם חממות חקלאיות + מחסן ציוד
+        [-14, 0, 14].forEach(ox => {
+            const gh = new THREE.Mesh(a.greenhouseGeo, a.greenhouseMat);
+            gh.position.set(bx + ox, 0.08, bz + 8);
+            const crop1 = new THREE.Mesh(a.unitBox, a.cropRowMat);
+            crop1.scale.set(1.4, 0.6, 16); crop1.position.set(bx + ox - 1.3, 0.35, bz + 8);
+            const crop2 = crop1.clone(); crop2.position.set(bx + ox + 1.3, 0.35, bz + 8);
+            group.add(gh, crop1, crop2);
+            colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx + ox, 1.7, bz + 8), new THREE.Vector3(6.8, 3.4, 18)));
+            footprints.push({ minX: bx + ox - 3.6, maxX: bx + ox + 3.6, minZ: bz - 1, maxZ: bz + 17 });
+        });
+        addRuralBuilding(group, colliders, footprints, bx - 10, bz - 16, 13, 4.4, 8.5, a.houseWallMats[1], a.barnRoofMat, false, a);
+        [[14, -16], [22, -14]].forEach(([tx, tz]) => addSafeRuralTree(group, bx + tx, bz + tz, footprints, a));
+
+    } else if (slotType === 3) {
+        // 4. מגדל מים כפרי ריאליסטי + שדה ירוק וחבילות חציר
+        addWaterTower(group, colliders, footprints, bx - 14, bz - 13, a);
+
+        const greenField = new THREE.Mesh(a.unitPlane, a.greenCropMat);
+        greenField.scale.set(28, 46, 1); greenField.rotation.x = -Math.PI / 2; greenField.position.set(bx + 12, 0.08, bz);
+        group.add(greenField);
+
+        [[-16, 10], [-12, 13], [-18, 15]].forEach(([hx, hz], i) => {
+            const bale = new THREE.Mesh(a.hayBaleGeo, a.hayMat);
+            bale.position.set(bx + hx, 1.15, bz + hz);
+            bale.rotation.y = i * 0.8;
+            group.add(bale);
+        });
+        [[-5, -21], [-22, 2]].forEach(([tx, tz]) => addSafeRuralTree(group, bx + tx, bz + tz, footprints, a));
+
+    } else {
+        // 5. מקבץ בתי מושב קטנים ומפוזרים
+        [
+            [-15, -14, 10.5, 4.0, 8.5, false],
+            [14,  -15, 11.0, 4.2, 8.8, true],
+            [-14,  15, 10.0, 3.9, 8.2, true],
+            [15,   14, 10.8, 4.1, 8.6, false]
+        ].forEach(([ox, oz, w, h, d, rot90], i) => {
+            addRuralBuilding(group, colliders, footprints, bx + ox, bz + oz, w, h, d, a.houseWallMats[(idx + i) % 3], a.houseRoofMats[(idx + i) % 3], rot90, a);
+        });
+        [[0, -16], [0, 16], [-16, 0], [16, 0]].forEach(([tx, tz]) => addSafeRuralTree(group, bx + tx, bz + tz, footprints, a));
+    }
+}
