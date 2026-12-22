@@ -206,8 +206,9 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
             buildCivicSlot(group, colliders, bx, bz, idx);
         } else if (region === 'dunes') {
             buildAmusementSlot(group, wx, wz, bx, bz, cx, cz, gx, gz, idx, colliders, animations);
-        } else if (region === 'rural') {
-            if (idx === 0 || idx === 3) {
+        }         } else if (region === 'rural') {
+            buildRuralSlot(group, colliders, bx, bz, gx, gz, idx);
+
                 const field = new THREE.Mesh(unitPlaneGeo, getSharedColorMat(idx === 0 ? 0xa3e635 : 0xd97706));
                 field.scale.set(54, 54, 1);
                 field.rotation.x = -Math.PI / 2; field.position.set(bx, 0.12, bz);
