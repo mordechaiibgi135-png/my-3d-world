@@ -388,6 +388,3 @@ addRuralBuilding(group, colliders, footprints, bx + ox, bz + oz, w, h, d, a.hous
 }
 }
 
-<FollowUp>
-הדבק ושמור את **`js/regions/ruralZone.js`** במלואו — איזה אזור נוסף במשחק תרצה שנשדרג עכשיו (למשל **מתחם הקניות `shoppingZone.js`** או **האזור העתיק `ancientZone.js`**)?
-</FollowUp>
