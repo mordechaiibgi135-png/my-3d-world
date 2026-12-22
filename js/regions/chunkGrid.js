@@ -209,7 +209,7 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         }         } else if (region === 'rural') {
             buildRuralSlot(group, colliders, bx, bz, gx, gz, idx);
 
-        
+    
         } else if (region === 'villas') {
             buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx);
         } else if (region === 'hitech') {
