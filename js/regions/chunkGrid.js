@@ -19,6 +19,8 @@ import { buildAirportSlot } from './airportZone.js';
 import { buildBeachSlot } from './beachZone.js';
 import { buildDeclaredBeachSlot } from './declaredBeachZone.js';
 import { buildOrchardsSlot } from './orchardsZone.js';
+import { buildRuralSlot } from './ruralZone.js';
+
 
 function markShared(item) {
     item.userData.shared = true;
