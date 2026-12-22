@@ -4675,6 +4675,135 @@ function createPlaneInstancedMesh(transforms, material) {
     im.updateMatrix();
     return im;
 }
+var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
+    const wx = cx * chunkSize;
+    const wz = cz * chunkSize;
+    const qSize = chunkSize / 2;
+
+    const lamps = [];
+    const trafficLights = [];
+    const animations = [];
+    const roadTransforms = [];
+    const lineTransforms = [];
+
+    const quarters = [
+        { qx: -37.5, qz: -37.5, gx: cx * 2 - 1, gz: cz * 2 - 1 },
+        { qx: 37.5,  qz: -37.5, gx: cx * 2,     gz: cz * 2 - 1 },
+        { qx: -37.5, qz: 37.5,  gx: cx * 2 - 1, gz: cz * 2 },
+        { qx: 37.5,  qz: 37.5,  gx: cx * 2,     gz: cz * 2 }
+    ];
+
+    const baseRegion = MapData.getRegionAt(cx * 2, cz * 2);
+    if (baseRegion === 'seaport') {
+        buildSeaportChunk(group, colliders, wx, wz, cx, cz, waterMat);
+        freezeStaticGroup(group);
+        return { lamps, trafficLights, animations };
+    }
+
+    let hasAnyCity = false;
+
+    quarters.forEach(({ qx, qz, gx, gz }, idx) => {
+        const bx = wx + qx;
+        const bz = wz + qz;
+
+        if (gx < -23 || gx > 22 || gz < -23 || gz > 22) {
+            const voidGround = new THREE.Mesh(unitPlaneGeo, voidMat);
+            voidGround.scale.set(qSize, qSize, 1);
+            voidGround.rotation.x = -Math.PI / 2;
+            voidGround.position.set(bx, 0.01, bz);
+            group.add(voidGround);
+            return;
+        }
+
+        const region = MapData.getRegionAt(gx, gz);
+        if (region === 'city') hasAnyCity = true;
+
+        if (region !== 'beach' && region !== 'amusement') {
+            const gMat = (region === 'sea' || region === 'seaport') ? waterMat : (groundMats[region] || groundMats.forest);
+            const ground = new THREE.Mesh(unitPlaneGeo, gMat);
+            ground.scale.set(qSize, qSize, 1);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.set(bx, 0.02, bz);
+            group.add(ground);
+        }
+
+        const hasRoads = !['sea', 'mountains', 'airport', 'seaport', 'amusement'].includes(region);
+        if (hasRoads) {
+            const roadW = 10;
+            const isSea = (r) => r === 'sea' || r === 'seaport';
+
+            [-37.5, 37.5].forEach(offset => {
+                const nZ = MapData.getRegionAt(gx, offset < 0 ? gz - 1 : gz + 1);
+                const skipEW = region === 'beach' && isSea(nZ);
+                if (!skipEW) {
+                    roadTransforms.push({ x: bx, y: 0.16, z: bz + offset, sx: qSize + roadW, sz: roadW });
+                    for (let step = -20; step <= 20; step += 10) {
+                        lineTransforms.push({ x: bx + step, y: 0.18, z: bz + offset, sx: 4.5, sz: 0.32 });
+                    }
+                }
+
+                const nX = MapData.getRegionAt(offset < 0 ? gx - 1 : gx + 1, gz);
+                const skipNS = region === 'beach' && isSea(nX);
+                if (!skipNS) {
+                    roadTransforms.push({ x: bx + offset, y: 0.165, z: bz, sx: roadW, sz: qSize + roadW });
+                    for (let step = -20; step <= 20; step += 10) {
+                        lineTransforms.push({ x: bx + offset, y: 0.18, z: bz + step, sx: 0.32, sz: 4.5 });
+                    }
+                }
+            });
+        }
+
+        if (region === 'orchards') {
+            buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'city') {
+            buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
+        } else if (region === 'forest') {
+            buildForestSlot(group, wx, wz, bx, bz, gx, gz);
+        } else if (region === 'mountains') {
+            buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
+        } else if (region === 'military') {
+            buildMilitarySlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'industry') {
+            buildIndustrySlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'airport') {
+            buildAirportSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'amusement') {
+            buildDeclaredBeachSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'ancient') {
+            buildAncientSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'shopping') {
+            buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'civic') {
+            buildCivicSlot(group, colliders, bx, bz, idx);
+        } else if (region === 'dunes') {
+            buildAmusementSlot(group, wx, wz, bx, bz, cx, cz, gx, gz, idx, colliders, animations);
+        } else if (region === 'rural') {
+            if (idx === 0 || idx === 3) {
+                const field = new THREE.Mesh(unitPlaneGeo, getSharedColorMat(idx === 0 ? 0xa3e635 : 0xd97706));
+                field.scale.set(54, 54, 1);
+                field.rotation.x = -Math.PI / 2; field.position.set(bx, 0.12, bz);
+                group.add(field);
+            } else if (idx === 1) {
+                addVilla(group, colliders, bx - 10, bz - 10, 14, 7.5, 11, 0xb91c1c, 0x334155);
+                addVilla(group, colliders, bx + 12, bz + 12, 11, 5, 9, 0xfef3c7, 0x78350f);
+            } else {
+                const legs = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 3.8, 12, 6), wireMat);
+                legs.position.set(bx, 6, bz);
+                const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 6, 10), getSharedColorMat(0xcbd5e1));
+                tank.position.set(bx, 15, bz);
+                group.add(legs, tank);
+                addFastTree(group, bx + 16, bz - 14, 0, 0.95);
+            }
+        } else if (region === 'villas') {
+            buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx);
+        } else if (region === 'hitech') {
+            buildHitechSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'desert') {
+            buildDesertSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'beach') {
+            buildBeachSlot(group, colliders, bx, bz, gx, gz, idx);
+        }
+    });
 
 }
 
