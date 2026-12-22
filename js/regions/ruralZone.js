@@ -1,4 +1,3 @@
-javascript
 import * as THREE from 'three';
 
 let cachedRuralAssets = null;
