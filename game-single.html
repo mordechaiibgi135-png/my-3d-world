@@ -4755,11 +4755,10 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
             });
         }
 
-        if (region === 'orchards') {
-            const coords = [];
-            for (let x = -22; x <= 22; x += 11) {
-                for (let z = -22; z <= 22; z += 11) coords.push({ x: bx + x, z: bz + z });
-            }
+                if (region === 'orchards') {
+            buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'city') {
+
             const trunks = new THREE.InstancedMesh(pineTrunkGeo, trunkMat, coords.length);
             const crowns = new THREE.InstancedMesh(oakCrownGeo, orchardMat, coords.length);
             coords.forEach((p, i) => {
