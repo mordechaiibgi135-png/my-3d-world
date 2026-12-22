@@ -4804,6 +4804,77 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
             buildBeachSlot(group, colliders, bx, bz, gx, gz, idx);
         }
     });
+    const roadsIM = createPlaneInstancedMesh(roadTransforms, roadMat);
+    if (roadsIM) group.add(roadsIM);
+
+    const linesIM = createPlaneInstancedMesh(lineTransforms, lineMat);
+    if (linesIM) group.add(linesIM);
+
+    if (hasAnyCity) {
+        const zebraTransforms = [];
+        for (let s = -3.6; s <= 3.6; s += 1.8) {
+            zebraTransforms.push({ x: wx + s, y: 0.18, z: wz + 7.2, sx: 0.9, sz: 2.2 });
+            zebraTransforms.push({ x: wx + s, y: 0.18, z: wz - 7.2, sx: 0.9, sz: 2.2 });
+            zebraTransforms.push({ x: wx + 7.2, y: 0.18, z: wz + s, sx: 2.2, sz: 0.9 });
+            zebraTransforms.push({ x: wx - 7.2, y: 0.18, z: wz + s, sx: 2.2, sz: 0.9 });
+        }
+        const zebraIM = createPlaneInstancedMesh(zebraTransforms, zebraMat);
+        if (zebraIM) group.add(zebraIM);
+
+        [[-6.2, -9.0, Math.PI, false], [6.2, 9.0, 0, false], [-9.0, 6.2, -Math.PI / 2, true], [9.0, -6.2, Math.PI / 2, true]].forEach(([tx, tz, rotY, isEW]) => {
+            const tlGroup = new THREE.Group(); tlGroup.position.set(wx + tx, 0.05, wz + tz); tlGroup.rotation.y = rotY;
+            const pole = new THREE.Mesh(tlPoleGeo, poleMat); pole.position.y = 2.2;
+            const box = new THREE.Mesh(unitBoxGeo, boxMat); box.scale.set(0.42, 1.2, 0.36); box.position.y = 4.2;
+            const redMat = new THREE.MeshBasicMaterial({ color: 0x330000 });
+            const yellowMat = new THREE.MeshBasicMaterial({ color: 0x332200 });
+            const greenMat = new THREE.MeshBasicMaterial({ color: 0x003300 });
+            const red = new THREE.Mesh(tlBulbGeo, redMat); red.position.set(0, 4.55, 0.18);
+            const yellow = new THREE.Mesh(tlBulbGeo, yellowMat); yellow.position.set(0, 4.2, 0.18);
+            const green = new THREE.Mesh(tlBulbGeo, greenMat); green.position.set(0, 3.85, 0.18);
+            tlGroup.add(pole, box, red, yellow, green); group.add(tlGroup);
+            trafficLights.push({ redMat, yellowMat, greenMat, isEW });
+        });
+    }
+
+    if (animations.length === 0) {
+        freezeStaticGroup(group);
+    }
+    return { lamps, trafficLights, animations };
+}
+
+function freezeStaticGroup(group) {
+    group.traverse((obj) => {
+        obj.matrixAutoUpdate = false;
+        obj.updateMatrix();
+    });
+}
+
+function addTexturedBuilding(group, colliders, x, z, w, h, d, color) {
+    const tex = getCachedBuildingTex(color);
+    const mesh = new THREE.Mesh(unitBoxGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex }));
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, h / 2, z); group.add(mesh); colliders.push(new THREE.Box3().setFromObject(mesh));
+}
+
+function addVilla(group, colliders, x, z, w, h, d, wallColor, roofColor) {
+    addBox(group, colliders, x, z, w, h, d, wallColor);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, h * 0.55, 4), getSharedColorMat(roofColor));
+    roof.position.set(x, h + h * 0.27, z); roof.rotation.y = Math.PI / 4; group.add(roof);
+}
+
+function addBox(group, colliders, x, z, w, h, d, color) {
+    const mesh = new THREE.Mesh(unitBoxGeo, getSharedColorMat(color));
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, h / 2, z); group.add(mesh); colliders.push(new THREE.Box3().setFromObject(mesh));
+}
+
+function addFastTree(group, x, z, type, scale = 1.0) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.set(scale, scale, scale);
+    const t = new THREE.Mesh(type === 3 ? palmTrunkGeo : pineTrunkGeo, trunkMat); t.position.y = type === 3 ? 2.4 : 1.5;
+    const c = new THREE.Mesh(type === 3 ? palmCrownGeo : (type === 1 ? pineCrownGeo : oakCrownGeo), type === 3 ? palmMat : (type === 1 ? pineMat : oakMat));
+    c.position.y = type === 3 ? 5.0 : (type === 1 ? 5.5 : 4.0);
+    g.add(t, c); group.add(g);
+}
 
 }
 
