@@ -79,3 +79,96 @@ function orchardHash(n) {
     const s = Math.sin(n) * 43758.5453123;
     return s - Math.floor(s);
 }
+export function buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getOrchardAssets();
+
+    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.04, bz);
+    group.add(grass);
+
+    const cellSeed = gx * 47.3 + gz * 91.7;
+    const fruitHex = a.fruitTypes[Math.abs(gx + gz * 2 + idx) % a.fruitTypes.length];
+    const rotateRows90 = (Math.abs(gx + gz) % 2) === 1;
+
+    const trees = [];
+    const offsets = [-22.5, -13.5, -4.5, 4.5, 13.5, 22.5];
+
+    for (let r = 0; r < offsets.length; r++) {
+        for (let c = 0; c < offsets.length; c++) {
+            const tIdx = r * 6 + c;
+            const jitterX = (orchardHash(cellSeed + tIdx * 11.3) - 0.5) * 1.1;
+            const jitterZ = (orchardHash(cellSeed + tIdx * 23.7) - 0.5) * 1.1;
+            const ox = rotateRows90 ? offsets[c] + jitterX : offsets[r] + jitterX;
+            const oz = rotateRows90 ? offsets[r] + jitterZ : offsets[c] + jitterZ;
+            const scale = 0.88 + orchardHash(cellSeed + tIdx * 37.1) * 0.22;
+
+            trees.push({
+                x: bx + ox,
+                z: bz + oz,
+                scale,
+                rotY: orchardHash(cellSeed + tIdx * 5.9) * Math.PI * 2,
+                shadeIdx: tIdx % 3
+            });
+        }
+    }
+
+    const count = trees.length;
+    const fruitsPerTree = 7;
+
+    const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.trunkMat, count);
+    const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.crownMat, count);
+    const fruitsIM = new THREE.InstancedMesh(a.fruitGeo, a.fruitMat, count * fruitsPerTree);
+
+    // פירות משולבים בעדינות על פני הצמרת (חצי שקועים בעלים, לא בולטים החוצה)
+    const fruitOffsets = [
+        [ 1.62, -0.25,  0.45],
+        [-1.60, -0.20,  0.50],
+        [ 0.40, -0.25,  1.64],
+        [-0.45, -0.30, -1.62],
+        [ 1.30,  0.35, -1.05],
+        [-1.25,  0.40, -1.00],
+        [ 1.15,  0.30,  1.15]
+    ];
+
+    let fIdx = 0;
+
+    for (let i = 0; i < count; i++) {
+        const t = trees[i];
+        const s = t.scale;
+
+        _dummy.position.set(t.x, 1.3 * s, t.z);
+        _dummy.rotation.set(0, t.rotY, 0);
+        _dummy.scale.set(s, s, s);
+        _dummy.updateMatrix();
+        trunksIM.setMatrixAt(i, _dummy.matrix);
+
+        const crownY = 3.55 * s;
+        _dummy.position.set(t.x, crownY, t.z);
+        _dummy.rotation.set(0, t.rotY, 0);
+        _dummy.scale.set(s, s, s);
+        _dummy.updateMatrix();
+        crownsIM.setMatrixAt(i, _dummy.matrix);
+        crownsIM.setColorAt(i, _tempColor.setHex(a.leafShades[t.shadeIdx]));
+
+        _tempColor.setHex(fruitHex);
+        const cosR = Math.cos(t.rotY);
+        const sinR = Math.sin(t.rotY);
+        for (let f = 0; f < fruitsPerTree; f++) {
+            const [fx, fy, fz] = fruitOffsets[f];
+            const rx = (fx * cosR - fz * sinR) * s;
+            const rz = (fx * sinR + fz * cosR) * s;
+
+            _dummy.position.set(t.x + rx, crownY + fy * s, t.z + rz);
+            _dummy.rotation.set(0, 0, 0);
+            _dummy.scale.set(s, s, s);
+            _dummy.updateMatrix();
+            fruitsIM.setMatrixAt(fIdx, _dummy.matrix);
+            fruitsIM.setColorAt(fIdx, _tempColor);
+            fIdx++;
+        }
+    }
+
+    group.add(trunksIM, crownsIM, fruitsIM);
+}
