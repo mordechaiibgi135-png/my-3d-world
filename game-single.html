@@ -4717,6 +4717,76 @@ function createDenseRoofTilesTex(baseHex, darkHex) {
     tex.repeat.set(1.2, 1.2);
     return tex;
 }
+function createGableRoofGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
+}
+
+function getRuralAssets() {
+    if (cachedRuralAssets) return cachedRuralAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 12));
+    const gableRoofGeo = markShared(createGableRoofGeo());
+
+    // מנהרת חממה מיושרת בדיוק לאורך ציר Z (במקביל לתלמים ולגידולים)
+    const greenhouseGeo = markShared(new THREE.CylinderGeometry(3.8, 3.8, 22, 12, 1, false, 0, Math.PI));
+    greenhouseGeo.rotateZ(Math.PI / 2);
+    greenhouseGeo.rotateY(Math.PI / 2);
+
+    const hayBaleGeo = markShared(new THREE.CylinderGeometry(1.1, 1.1, 1.65, 10));
+    hayBaleGeo.rotateZ(Math.PI / 2);
+
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.2, 0.34, 2.6, 5));
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.85));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.05, 5.4, 7));
+
+    const meadowMat = markShared(new THREE.MeshLambertMaterial({ map: createRuralMeadowTex() }));
+    const greenFieldMat = markShared(new THREE.MeshLambertMaterial({ map: createFarmBedFieldTex('#3b2310', '#5c3a1e', '#2f6314', '#4d8c24') }));
+    const wheatFieldMat = markShared(new THREE.MeshLambertMaterial({ map: createFarmBedFieldTex('#4a2e16', '#6b4423', '#ca8a04', '#eab308') }));
+    const plowedSoilMat = markShared(new THREE.MeshLambertMaterial({ map: createFarmBedFieldTex('#36200e', '#5c3a1e', '#754b28', '#8c5b32') }));
+
+    const barnRedMat = markShared(new THREE.MeshLambertMaterial({ map: createBarnWoodTex('#991b1b', '#6b1111') }));
+    const barnRoofMat = markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#334155', '#141c26') }));
+    const siloMetalMat = markShared(new THREE.MeshLambertMaterial({ map: createSiloMetalTex() }));
+    const steelLegMat = markShared(new THREE.MeshLambertMaterial({ color: 0x475569 }));
+    const waterTankMat = markShared(new THREE.MeshLambertMaterial({ map: createSiloMetalTex() }));
+    const redStripeMat = markShared(new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+    const hayMat = markShared(new THREE.MeshLambertMaterial({ map: createHayBaleTex() }));
+    const greenhouseMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.58, side: THREE.DoubleSide }));
+    const cropRowMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32 }));
+
+    const houseWallMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createStuccoTex('#faf8f5', 'rgba(210,202,188,0.28)') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createStuccoTex('#f3e9d6', 'rgba(200,184,154,0.32)') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createStuccoTex('#ece4d4', 'rgba(192,178,150,0.32)') }))
+    ];
+    const houseRoofMats = [
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#b91c1c', '#6b0f0f') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#9a3412', '#4a1605') })),
+        markShared(new THREE.MeshLambertMaterial({ map: createDenseRoofTilesTex('#334155', '#141c26') }))
+    ];
+
+    const trunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
+    const oakMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1b5e20, flatShading: true }));
+
+    cachedRuralAssets = {
+        unitBox, unitPlane, cylGeo, gableRoofGeo, greenhouseGeo, hayBaleGeo, trunkGeo, oakCrownGeo, cypressCrownGeo,
+        meadowMat, greenFieldMat, wheatFieldMat, plowedSoilMat, barnRedMat, barnRoofMat,
+        siloMetalMat, steelLegMat, waterTankMat, redStripeMat, hayMat, greenhouseMat, cropRowMat,
+        houseWallMats, houseRoofMats, trunkMat, oakMat, cypressMat
+    };
+    return cachedRuralAssets;
+}
 
 }
 
