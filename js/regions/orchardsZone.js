@@ -300,40 +300,29 @@ export function buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx) {
         addFieldCrate(px + 1.6, 0.06, pz + 0.6, true);
 
         // עוקב מים חקלאי על גלגלים ליד תחנת האריזה
-                // עוקב מים חקלאי ריאליסטי: שלדה, יצול עם רגלית תמיכה, גלגלים עם ג'אנטים, חבקים ופתח מילוי
         const tx = px - 5.2, tz = pz + 1.2;
         darkMetals.push(
-            // מסגרת שלדה + סרן + יצול גרירה + רגלית תמיכה קדמית לקרקע
-            { x: tx, y: 0.62, z: tz, sx: 2.7, sy: 0.14, sz: 1.28 },
-            { x: tx - 0.1, y: 0.44, z: tz, sx: 0.14, sy: 0.14, sz: 1.68 },
-            { x: tx + 1.85, y: 0.62, z: tz, sx: 1.15, sy: 0.1, sz: 0.12 },
-            { x: tx + 2.15, y: 0.34, z: tz, sx: 0.08, sy: 0.56, sz: 0.08 },
-            // ברז ניקוז אחורי
-            { x: tx - 1.42, y: 0.85, z: tz, sx: 0.25, sy: 0.12, sz: 0.12 }
+            { x: tx, y: 0.62, z: tz, sx: 2.6, sy: 0.14, sz: 1.25 },
+            { x: tx + 1.8, y: 0.62, z: tz, sx: 1.1, sy: 0.1, sz: 0.12 }
         );
-
-        // גוף המיכל הראשי + מכסה מילוי עליון
-        cylItems.push(
-            { x: tx - 0.1, y: 1.28, z: tz, rz: Math.PI / 2, sx: 0.6, sy: 2.35, sz: 0.6 },
-            { x: tx - 0.1, y: 1.92, z: tz, rz: 0, sx: 0.22, sy: 0.14, sz: 0.22 }
-        );
-        cylColors.push(new THREE.Color(0xe2e8f0), new THREE.Color(0x334155));
-
-        // 2 חבקי מתכת כהים העוטפים את המיכל ומחזיקים אותו לשלדה
-        [-0.75, 0.55].forEach(hx => {
-            cylItems.push({ x: tx + hx, y: 1.28, z: tz, rz: Math.PI / 2, sx: 0.62, sy: 0.08, sz: 0.62 });
-            cylColors.push(new THREE.Color(0x334155));
+        cylItems.push({ x: tx - 0.1, y: 1.25, z: tz, rz: Math.PI / 2, sx: 0.58, sy: 2.3, sz: 0.58 });
+        cylColors.push(new THREE.Color(0xe2e8f0));
+        [-0.72, 0.72].forEach(wz => {
+            cylItems.push({ x: tx - 0.1, y: 0.42, z: tz + wz, rx: Math.PI / 2, sx: 0.42, sy: 0.22, sz: 0.42 });
+            cylColors.push(new THREE.Color(0x1e293b));
         });
-
-        // צמיגים שחורים + ג'אנטים כסופים במרכז
-        [-0.76, 0.76].forEach(wz => {
-            cylItems.push(
-                { x: tx - 0.1, y: 0.44, z: tz + wz, rx: Math.PI / 2, sx: 0.44, sy: 0.24, sz: 0.44 },
-                { x: tx - 0.1, y: 0.44, z: tz + wz + (wz > 0 ? 0.02 : -0.02), rx: Math.PI / 2, sx: 0.22, sy: 0.23, sz: 0.22 }
-            );
-            cylColors.push(new THREE.Color(0x1e293b), new THREE.Color(0x94a3b8));
-        });
-
+    } else {
+        const trA = trees[4] || trees[0];
+        const trB = trees[Math.min(trees.length - 1, 20)];
+        if (trA) {
+            addFieldCrate(trA.x + 2.1, 0.06, trA.z + 1.2, true);
+            addOrchardLadder(trA.x - 2.3, trA.z + 0.8);
+        }
+        if (trB) {
+            addFieldCrate(trB.x - 2.0, 0.06, trB.z - 1.3, false);
+            addFieldCrate(trB.x - 2.0, 0.58, trB.z - 1.3, true);
+        }
+    }
 
     buildBatchedInstances(group, a.fruitGeo, a.fruitMat, allFruitItems, allFruitColors);
     buildBatchedInstances(group, a.unitBox, a.oakWoodMat, woodItems);
