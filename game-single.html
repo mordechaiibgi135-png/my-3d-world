@@ -4523,12 +4523,6 @@ function createWaterTankTexture() {
         ctx.fillRect(0, y + 3, 128, 2);
     });
 
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(58, 16, 12, 96);
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(58, 16, 12, 96);
-
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     return tex;
