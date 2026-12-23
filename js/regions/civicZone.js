@@ -318,11 +318,6 @@ function addTexturedCivicBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
     ctx.box(x, h + 0.16, z, w + 0.5, 0.32, d + 0.5, a.trimIvoryMat, false);
     ctx.box(x, h + 0.38, z, w * 0.9, 0.16, d * 0.9, roofMat, false);
 }
-השתמש בקוד בזהירות.
-
-חלק 5 מתוך 6 (שורות 351 עד 445 – הדבק מיד מתחת לחלק 4)
-
-javascript
 function addParkBenchAndLamp(ctx, x, z, rotY, a) {
     const g = new THREE.Group();
     g.position.set(x, 0.08, z);
