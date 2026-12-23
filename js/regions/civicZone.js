@@ -509,11 +509,6 @@ function addCleanVehicle(ctx, x, z, rotY, type, a) {
     ctx.slotGroup.add(v);
     ctx.pushRotatedCollider(x, 1.2, z, 2.5, 2.4, 5.2);
 }
-השתמש בקוד בזהירות.
-
-חלק 6 מתוך 7 (הדבק מיד מתחת לחלק 5)
-
-javascript
 function addCivicTree(ctx, x, z, isCypress) {
     ctx.batches.trunks.push({ x, y: 1.25, z, sx: 0.24, sy: 2.5, sz: 0.24 });
     if (isCypress) {
