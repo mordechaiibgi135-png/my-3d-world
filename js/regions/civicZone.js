@@ -664,3 +664,79 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
 
         addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.policeBlueMat, a);
         addCivicTree(ctx, -23, 18, false);
+    } else if (role === 'fire') {
+        addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -10, 29, 9.0, 16, a.fireStationMat, a.roofStoneLightMat, a);
+        [-17.5, -10.5, -3.5, 3.5].forEach(gxDoor => {
+            ctx.box(gxDoor, 2.5, -1.98, 4.6, 5.0, 0.12, a.glassCurtainMat, false);
+        });
+
+        addCleanBuilding(ctx, -24, -12, 4.8, 15.5, 4.8, a.fireStationMat, a.fireRedMat, a);
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.4, a.fireRedMat, a.trimIvoryMat, a);
+
+        addCleanVehicle(ctx, -17.5, 10, 0, 'fireTruck', a);
+        addCleanVehicle(ctx, -10.5, 10, 0, 'ladderTruck', a);
+        addCleanVehicle(ctx,  -3.5, 10, 0, 'ladderTruck', a);
+        addCleanVehicle(ctx,   3.5, 10, 0, 'fireTruck', a);
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, true);
+
+    } else if (role === 'hospital') {
+        addGroundPlane(ctx, -7, 0.08, 12, 28, 15, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -11, 30, 13.5, 16, a.hospitalMat, a.roofStoneLightMat, a);
+        ctx.box(-7, 10.5, -2.96, 1.0, 3.2, 0.12, a.fireRedMat, false);
+        ctx.box(-7, 10.5, -2.96, 3.2, 1.0, 0.12, a.fireRedMat, false);
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.35, a.vehicleWhiteMat, a.fireRedMat, a);
+
+        [-16, -10, -4, 2].forEach(ax => addCleanVehicle(ctx, ax, 12, 0, 'ambulance', a));
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatB, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, true);
+
+    } else {
+        const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+
+        if (instSub === 0) {
+            addGroundPlane(ctx, 0, 0.08, 0, 24, 24, a.grassMat, a);
+
+            addCleanBuilding(ctx, 0, -17, 28, 7.6, 11, a.institutionMatA, a.roofTerracottaMat, a);
+            addCleanBuilding(ctx, -17, 4, 11, 6.6, 22, a.institutionMatB, a.roofStoneLightMat, a);
+            addCleanBuilding(ctx, 17, 4, 11, 6.6, 22, a.institutionMatA, a.roofTerracottaMat, a);
+
+            addParkBenchAndLamp(ctx, -6, -7, 0);
+            addParkBenchAndLamp(ctx,  6, -7, 0);
+            addParkBenchAndLamp(ctx, -6,  7, Math.PI);
+            addParkBenchAndLamp(ctx,  6,  7, Math.PI);
+
+            addCivicTree(ctx, -8, 0, false);
+            addCivicTree(ctx,  8, 0, true);
+        } else {
+            addGroundPlane(ctx, -10, 0.08, 12, 22, 16, a.grassMat, a);
+
+            addCleanBuilding(ctx, -12, -12, 22, 6.6, 12, a.institutionMatB, a.roofTerracottaMat, a);
+            addCleanBuilding(ctx, 14, -10, 14, 5.8, 16, a.institutionMatA, a.roofStoneLightMat, a);
+
+            addParkBenchAndLamp(ctx, -14, 8, 0);
+            addParkBenchAndLamp(ctx, -6, 16, Math.PI);
+
+            addCivicTree(ctx,  8, 14, false);
+            addCivicTree(ctx, 17, 14, true);
+            addCivicTree(ctx, 12, 20, false);
+        }
+    }
+
+    buildBatchedInstances(ctx.slotGroup, a.unitBox, a.trimIvoryMat, ctx.batches.trimBoxes);
+    buildBatchedInstances(ctx.slotGroup, a.unitBox, a.benchWoodMat, ctx.batches.benchWood);
+    buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.tireMat, ctx.batches.darkCyls);
+    buildBatchedInstances(ctx.slotGroup, a.sphereGeo, a.lampGlobeMat, ctx.batches.lampGlobes);
+    buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.trunkMat, ctx.batches.trunks);
+    buildBatchedInstances(ctx.slotGroup, a.oakCrownGeo, a.oakMat, ctx.batches.oaks);
+    buildBatchedInstances(ctx.slotGroup, a.cypressCrownGeo, a.cypressMat, ctx.batches.cypresses);
+}
