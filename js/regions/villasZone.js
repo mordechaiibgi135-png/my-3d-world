@@ -147,6 +147,8 @@ function getVillaAssets() {
     const woodPergolaMat = markShared(new THREE.MeshLambertMaterial({ color: 0x6d4c41 }));
     const poolWaterMat = markShared(new THREE.MeshLambertMaterial({ color: 0x0ea5e9 }));
     const poolBorderMat = markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+    const windowGlassMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e3a5f }));
+    const windowFrameMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
     const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
     const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
 
@@ -172,11 +174,12 @@ function getVillaAssets() {
     cachedVillaAssets = {
         unitBox, unitPlane, gableRoofGeo, trunkGeo, pineTierGeo, oakCrownGeo, cypressCrownGeo,
         poleGeo, bulbGeo, grassMat, flatRoofMat, gardenWallMat, woodPergolaMat,
-        poolWaterMat, poolBorderMat, poleMat, sharedBulbMat,
+        poolWaterMat, poolBorderMat, windowGlassMat, windowFrameMat, poleMat, sharedBulbMat,
         wallMats, roofMats, trunkMat, pineMat, oakMat, cypressMat
     };
     return cachedVillaAssets;
 }
+
 
 function buildBatchedInstances(group, geo, mat, items) {
     if (!items || items.length === 0) return;
