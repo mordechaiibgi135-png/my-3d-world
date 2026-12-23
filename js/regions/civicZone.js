@@ -588,3 +588,36 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         addRealisticHelicopter(group, bx - 9, 13.54, bz - 11, 0.2, a.vehicleWhiteMat, a.fireRedMat, a);
 
         [-16, -10, -4].forEach(ax => {
+addRealisticVehicle(group, colliders, bx + ax, bz + 13, 0, 'ambulance', a);
+});
+addPublicInstitution(group, colliders, bx + 16, bz - 8, 12, 6.8, 17, a.stoneCreamMat, a.roofSlateMat, a);
+addPublicInstitution(group, colliders, bx + 15, bz + 15, 14, 5.4, 10, a.stoneSandMat, a.roofTerracottaMat, a);
+addCivicTree(group, bx - 23, bz + 14, a);
+} else {
+// === 6. שאר המשבצות: מבנים מוסדיים ציבוריים נקיים (קמפוס אוניברסיטה, ספרייה ובית ספר) — ללא בריכות! ===
+const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+if (instSub === 0) {
+const campusLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+campusLawn.scale.set(22, 22, 1);
+campusLawn.rotation.x = -Math.PI / 2;
+campusLawn.position.set(bx, 0.08, bz);
+group.add(campusLawn);
+addPublicInstitution(group, colliders, bx, bz - 17, 28, 7.8, 11, a.stoneCreamMat, a.roofTerracottaMat, a);
+addPublicInstitution(group, colliders, bx - 17, bz + 4, 11, 6.8, 22, a.stoneWhiteMat, a.roofSlateMat, a);
+addPublicInstitution(group, colliders, bx + 17, bz + 4, 11, 6.8, 22, a.stoneSandMat, a.roofTerracottaMat, a);
+addCivicTree(group, bx - 6, bz - 6, a);
+addCivicTree(group, bx + 6, bz + 6, a);
+} else {
+const schoolLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+schoolLawn.scale.set(20, 14, 1);
+schoolLawn.rotation.x = -Math.PI / 2;
+schoolLawn.position.set(bx - 10, 0.08, bz + 12);
+group.add(schoolLawn);
+addPublicInstitution(group, colliders, bx - 12, bz - 12, 22, 6.8, 12, a.stoneCreamMat, a.roofTerracottaMat, a);
+addPublicInstitution(group, colliders, bx + 14, bz - 10, 14, 5.8, 16, a.stoneSandMat, a.roofSlateMat, a);
+addCivicTree(group, bx + 8, bz + 12, a);
+addCivicTree(group, bx + 16, bz + 12, a);
+addCivicTree(group, bx + 12, bz + 19, a);
+}
+}
+}
