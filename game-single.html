@@ -1465,8 +1465,10 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
         topMat = rMats.black;
     }
 
-    ctx.box(x, h + 0.04, z, w, 0.08, d, topMat, false);
+    const roofH = 0.55;
+    ctx.box(x, h + roofH * 0.5, z, w, roofH, d, topMat, false);
 }
+
 
 
 
