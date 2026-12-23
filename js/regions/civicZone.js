@@ -157,11 +157,7 @@ function createHelipadTex() {
 
     return new THREE.CanvasTexture(c);
 }
-השתמש בקוד בזהירות.
 
-חלק 3 מתוך 6 (שורות 171 עד 260 – הדבק מיד מתחת לחלק 2)
-
-javascript
 function createPedimentGeo() {
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
