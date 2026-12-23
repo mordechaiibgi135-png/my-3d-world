@@ -345,10 +345,19 @@ function createSlotContext(group, colliders, bx, bz, rotY, a) {
     return { slotGroup, box, pushRotatedCollider, batches };
 }
 function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
-    const topMat = roofMat === a.policeBlueMat ? a.policeBlueMat : a.trimIvoryMat;
-    const mats = [facadeMat, facadeMat, topMat, facadeMat, facadeMat, facadeMat];
-    ctx.box(x, h * 0.5, z, w, h, d, mats, true);
+    ctx.box(x, h * 0.5, z, w, h, d, facadeMat, true);
+
+    let topMat = a.trimIvoryMat;
+    if (facadeMat === a.policeStationMat) {
+        topMat = a.policeBlueMat;
+    } else if (facadeMat === a.institutionMatA || facadeMat === a.institutionMatB) {
+        const pick = Math.abs(Math.round(x * 3 + z * 7 + w)) % 3;
+        topMat = pick === 0 ? a.tireMat : (pick === 1 ? a.policeBlueMat : a.fireRedMat);
+    }
+
+    ctx.box(x, h + 0.04, z, w, 0.08, d, topMat, false);
 }
+
 
 
 
