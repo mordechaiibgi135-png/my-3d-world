@@ -340,3 +340,164 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
     ctx.box(x, h + 0.14, z, w + 0.3, 0.28, d + 0.3, a.trimIvoryMat, false);
     ctx.box(x, h + 0.34, z, w * 0.92, 0.14, d * 0.92, roofMat, false);
 }
+function addParkBenchAndLamp(ctx, x, z, rotY) {
+    const c = Math.cos(rotY);
+    const s = Math.sin(rotY);
+    const lx = x + 1.45 * c - 0.15 * s;
+    const lz = z - 1.45 * s - 0.15 * c;
+
+    ctx.batches.benchWood.push(
+        { x, y: 0.45, z, ry: rotY, sx: 2.0, sy: 0.08, sz: 0.52 },
+        { x: x - 0.22 * s, y: 0.7, z: z - 0.22 * c, ry: rotY, sx: 2.0, sy: 0.42, sz: 0.08 }
+    );
+    ctx.batches.darkCyls.push({ x: lx, y: 1.85, z: lz, sx: 0.07, sy: 3.6, sz: 0.07 });
+    ctx.batches.lampGlobes.push({ x: lx, y: 3.8, z: lz, sx: 0.26, sy: 0.3, sz: 0.26 });
+}
+
+function addCleanHelicopter(ctx, x, y, z, rotY, mainMat, stripeMat, a) {
+    const h = new THREE.Group();
+    h.position.set(x, y, z);
+    h.rotation.y = rotY;
+
+    const fuselage = new THREE.Mesh(a.sphereGeo, mainMat);
+    fuselage.scale.set(0.95, 0.82, 1.85);
+    fuselage.position.set(0, 1.0, 0.15);
+
+    const cockpit = new THREE.Mesh(a.sphereGeo, a.glassCurtainMat);
+    cockpit.scale.set(0.86, 0.7, 1.25);
+    cockpit.position.set(0, 0.96, 0.95);
+
+    const tailBoom = new THREE.Mesh(a.cylGeo, mainMat);
+    tailBoom.rotation.x = Math.PI / 2;
+    tailBoom.scale.set(0.2, 2.4, 0.2);
+    tailBoom.position.set(0, 1.2, -2.15);
+
+    const tailFin = new THREE.Mesh(a.unitBox, stripeMat);
+    tailFin.scale.set(0.1, 0.9, 0.5);
+    tailFin.position.set(0, 1.5, -3.25);
+
+    [-0.65, 0.65].forEach(sx => {
+        const skid = new THREE.Mesh(a.cylGeo, a.tireMat);
+        skid.rotation.x = Math.PI / 2;
+        skid.scale.set(0.05, 2.8, 0.05);
+        skid.position.set(sx, 0.06, 0.15);
+        h.add(skid);
+    });
+
+    [0.35, 0.35 + Math.PI / 2].forEach(ang => {
+        const blade = new THREE.Mesh(a.unitBox, a.tireMat);
+        blade.scale.set(6.2, 0.04, 0.18);
+        blade.position.set(0, 1.98, 0.1);
+        blade.rotation.y = ang;
+        h.add(blade);
+    });
+
+    h.add(fuselage, cockpit, tailBoom, tailFin);
+    ctx.slotGroup.add(h);
+}
+
+function addCleanVehicle(ctx, x, z, rotY, type, a) {
+    const v = new THREE.Group();
+    v.position.set(x, 0.08, z);
+    v.rotation.y = rotY;
+
+    if (type === 'police') {
+        const body = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        body.scale.set(1.88, 0.62, 4.3);
+        body.position.set(0, 0.58, 0);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.policeBlueMat);
+        stripe.scale.set(1.91, 0.22, 4.32);
+        stripe.position.set(0, 0.58, 0);
+
+        const cabin = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
+        cabin.scale.set(1.62, 0.55, 2.1);
+        cabin.position.set(0, 1.14, -0.2);
+
+        const barB = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        barB.scale.set(0.45, 0.12, 0.2);
+        barB.position.set(-0.3, 1.48, -0.2);
+
+        const barR = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        barR.scale.set(0.45, 0.12, 0.2);
+        barR.position.set(0.3, 1.48, -0.2);
+
+        v.add(body, stripe, cabin, barB, barR);
+    } else if (type === 'ambulance') {
+        const cab = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        cab.scale.set(2.05, 1.45, 1.4);
+        cab.position.set(0, 1.0, 1.55);
+
+        const medBox = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        medBox.scale.set(2.2, 1.78, 3.15);
+        medBox.position.set(0, 1.2, -0.8);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.emsOrangeMat);
+        stripe.scale.set(2.23, 0.32, 3.17);
+        stripe.position.set(0, 1.08, -0.8);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        siren.scale.set(0.95, 0.14, 0.22);
+        siren.position.set(0, 2.14, -0.6);
+
+        v.add(cab, medBox, stripe, siren);
+    } else {
+        const body = new THREE.Mesh(a.unitBox, a.fireRedMat);
+        body.scale.set(2.4, 1.75, 6.4);
+        body.position.set(0, 1.25, 0);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+        stripe.scale.set(2.43, 0.3, 6.42);
+        stripe.position.set(0, 1.05, 0);
+
+        const glass = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
+        glass.scale.set(2.24, 0.72, 1.2);
+        glass.position.set(0, 1.62, 2.62);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        siren.scale.set(1.15, 0.15, 0.24);
+        siren.position.set(0, 2.2, 2.6);
+
+        v.add(body, stripe, glass, siren);
+
+        if (type === 'ladderTruck') {
+            const ladder = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+            ladder.scale.set(0.85, 0.22, 5.4);
+            ladder.position.set(0, 2.24, -0.45);
+            v.add(ladder);
+        }
+    }
+
+    [-1.4, 1.4].forEach(wz => {
+        [-0.95, 0.95].forEach(wx => {
+            ctx.batches.darkCyls.push({
+                x: x + wx * Math.cos(rotY) + wz * Math.sin(rotY),
+                y: 0.48,
+                z: z - wx * Math.sin(rotY) + wz * Math.cos(rotY),
+                rz: Math.PI / 2,
+                ry: rotY,
+                sx: 0.4, sy: 0.24, sz: 0.4
+            });
+        });
+    });
+
+    ctx.slotGroup.add(v);
+    ctx.pushRotatedCollider(x, 1.2, z, 2.5, 2.4, 5.2);
+}
+
+function addCivicTree(ctx, x, z, isCypress) {
+    ctx.batches.trunks.push({ x, y: 1.25, z, sx: 0.24, sy: 2.5, sz: 0.24 });
+    if (isCypress) {
+        ctx.batches.cypresses.push({ x, y: 4.0, z, sx: 1, sy: 1, sz: 1 });
+    } else {
+        ctx.batches.oaks.push({ x, y: 3.5, z, sx: 1, sy: 1, sz: 1 });
+    }
+}
+
+function addGroundPlane(ctx, x, y, z, w, d, mat, a) {
+    const m = new THREE.Mesh(a.unitPlane, mat);
+    m.scale.set(w, d, 1);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    ctx.slotGroup.add(m);
+}
