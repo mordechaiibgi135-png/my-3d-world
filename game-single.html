@@ -5113,10 +5113,7 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
             colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(ghX, 1.65, ghZ), new THREE.Vector3(6.6, 3.3, 19)));
             footprints.push({ minX: ghX - 4.2, maxX: ghX + 4.2, minZ: bz, maxZ: bz + 20 });
 
-            // 5 קשתות מתכת לאורך החממה
-            for (let zOff = -8.5; zOff <= 8.5; zOff += 4.25) {
-                archRibs.push({ x: ghX, y: 0.08, z: ghZ + zOff, sx: 1, sy: 1, sz: 1 });
-            }
+          
 
             // 2 ערוגות אדמה + שורות שיחי ירקות אמיתיים עם פירות אדומים בפנים
             [-1.35, 1.35].forEach(bedX => {
