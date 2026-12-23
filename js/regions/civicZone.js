@@ -253,11 +253,7 @@ function getCivicAssets() {
         }),
         roughness: 0.8
     }));
-השתמש בקוד בזהירות.
 
-חלק 4 מתוך 7 (הדבק מיד מתחת לחלק 3)
-
-javascript
     const institutionMatB = markShared(new THREE.MeshStandardMaterial({
         map: createCivicFacadeTex({
             style: 'stone',
