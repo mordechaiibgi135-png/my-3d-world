@@ -623,3 +623,45 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         addBox(group, colliders, bx - 9, 4.55, bz - 2.4, 12.6, 0.35, 3.4, a.emsOrangeMat, a, false);
 
         // סמל רפואה אדום על קיר בית החולים
+addBox(group, colliders, bx - 9, 9.8, bz - 3.7, 0.9, 2.8, 0.25, a.fireRedMat, a, false);
+addBox(group, colliders, bx - 9, 9.8, bz - 3.7, 2.8, 0.9, 0.25, a.fireRedMat, a, false);
+const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
+pad.scale.set(9.5, 9.5, 1);
+pad.rotation.x = -Math.PI / 2;
+pad.position.set(bx - 9, 13.35, bz - 11);
+group.add(pad);
+addRealisticHelicopter(group, bx - 9, 13.37, bz - 11, 0.2, a.vehicleWhiteMat, a.fireRedMat, a);
+[-16, -10, -4].forEach(ax => {
+addRealisticVehicle(group, colliders, bx + ax, bz + 13, 0, 'ambulance', a);
+});
+addDetailedCivicBuilding(group, colliders, bx + 16, bz - 8, 12, 6.4, 17, a.jerusalemStoneMat, a.roofSlateMat, a);
+addDetailedCivicBuilding(group, colliders, bx + 15, bz + 15, 14, 5.2, 10, a.warmSandstoneMat, a.roofTerracottaMat, a);
+addCivicTree(group, bx - 23, bz + 14, true, a);
+} else {
+// === 6. שאר המשבצות: קמפוס אוניברסיטה ובתי ספר עם עומק אדריכלי וחצרות ירוקות ===
+const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+if (instSub === 0) {
+const campusLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+campusLawn.scale.set(22, 22, 1);
+campusLawn.rotation.x = -Math.PI / 2;
+campusLawn.position.set(bx, 0.08, bz);
+group.add(campusLawn);
+addDetailedCivicBuilding(group, colliders, bx, bz - 17, 28, 7.4, 11, a.jerusalemStoneMat, a.roofTerracottaMat, a);
+addDetailedCivicBuilding(group, colliders, bx - 17, bz + 4, 11, 6.4, 22, a.warmSandstoneMat, a.roofSlateMat, a);
+addDetailedCivicBuilding(group, colliders, bx + 17, bz + 4, 11, 6.4, 22, a.jerusalemStoneMat, a.roofTerracottaMat, a);
+addCivicTree(group, bx - 6, bz - 6, false, a);
+addCivicTree(group, bx + 6, bz + 6, true, a);
+} else {
+const schoolLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+schoolLawn.scale.set(20, 14, 1);
+schoolLawn.rotation.x = -Math.PI / 2;
+schoolLawn.position.set(bx - 10, 0.08, bz + 12);
+group.add(schoolLawn);
+addDetailedCivicBuilding(group, colliders, bx - 12, bz - 12, 22, 6.4, 12, a.warmSandstoneMat, a.roofTerracottaMat, a);
+addDetailedCivicBuilding(group, colliders, bx + 14, bz - 10, 14, 5.6, 16, a.jerusalemStoneMat, a.roofSlateMat, a);
+addCivicTree(group, bx + 8, bz + 12, false, a);
+addCivicTree(group, bx + 16, bz + 12, true, a);
+addCivicTree(group, bx + 12, bz + 19, false, a);
+}
+}
+}
