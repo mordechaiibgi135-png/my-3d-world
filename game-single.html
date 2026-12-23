@@ -2558,7 +2558,7 @@ function createGableRoofGeo() {
     geo.translate(0, 0, -0.5);
     return geo;
 }
-function createSingleVillaWindowTex(baseHex, hasTwoWindows) {
+function createSingleVillaWindowTex(baseHex, styleType) {
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 128;
@@ -2567,14 +2567,30 @@ function createSingleVillaWindowTex(baseHex, hasTwoWindows) {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, 128, 128);
 
-    // חלון קטן ונקי באותה שפה בדיוק של מבני העיר — אחד או שניים בלבד!
-    ctx.fillStyle = '#1e293b';
-    if (hasTwoWindows) {
-        ctx.fillRect(26, 48, 18, 22);
-        ctx.fillRect(84, 48, 18, 22);
-    } else {
-        ctx.fillRect(55, 48, 18, 22);
+    // טקסטורת טיח עדינה מאוד שלא נראית חלקה-פלסטיק ולא מלוכלכת
+    for (let i = 0; i < 220; i++) {
+        const x = (i * 73) % 128;
+        const y = (i * 139) % 128;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(180, 170, 155, 0.08)' : 'rgba(255, 255, 255, 0.18)';
+        ctx.fillRect(x, y, 2, 2);
     }
+
+    if (styleType === 1) {
+        // חלון זכוכית כחול-אפרפר רך ועדין עם מסגרת בהירה
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(52, 46, 24, 26);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(54, 48, 20, 22);
+    } else if (styleType === 2) {
+        // זוג חלונות צרים ועדינים בצבע צפחה רך
+        [34, 78].forEach(wx => {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(wx - 1, 46, 18, 26);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(wx, 48, 16, 22);
+        });
+    }
+    // styleType === 0: קיר טיח בהיר ונקי לגמרי לגיוון טבעי
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -2597,28 +2613,28 @@ function getVillaAssets() {
     const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
 
     const grassMat = markShared(new THREE.MeshStandardMaterial({ map: createMidVillaGrassTexture(), roughness: 0.92 }));
-    const trimStoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf7efe2, roughness: 0.8 }));
-    const patioStoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.88 }));
-    const flatRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.82 }));
-    const woodPergolaMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.85 }));
-    const poolWaterMat = markShared(new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25 }));
-    const poolBorderMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf5ebe0, roughness: 0.75 }));
+    const trimStoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8f5ef, roughness: 0.78 }));
+    const patioStoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe2dcd0, roughness: 0.85 }));
+    const flatRoofMat = markShared(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 }));
+    const woodPergolaMat = markShared(new THREE.MeshStandardMaterial({ color: 0x8d6346, roughness: 0.85 }));
+    const poolWaterMat = markShared(new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.25 }));
+    const poolBorderMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.75 }));
     const poleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
     const sharedBulbMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
 
-    // 4 סגנונות קיר חמים ועשירים: חלקם עם חלון קטן בודד, חלקם עם זוג מרווח, ואחד חלק ונקי
+    // פלטת לבן-שמנת, שנהב ואבן בהירה — ללא גוונים חומים!
     const wallMats = [
-        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#e8d5b7', false), roughness: 0.82 })),
-        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#dfc5a2', true), roughness: 0.82 })),
-        markShared(new THREE.MeshStandardMaterial({ color: 0xd6b892, roughness: 0.82 })),
-        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#ede0cc', false), roughness: 0.82 }))
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#f9f6f0', 1), roughness: 0.8 })),
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#f4efe6', 0), roughness: 0.8 })),
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#efe9dd', 2), roughness: 0.8 })),
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#f1f3f5', 1), roughness: 0.8 }))
     ];
 
     const roofMats = [
         markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#b53d1c', '#731e09', '#d95834'), roughness: 0.78 })),
         markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#9c3214', '#5e1806', '#c24927'), roughness: 0.78 })),
         markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#8c2b12', '#521405', '#b03e21'), roughness: 0.78 })),
-        markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#334155', '#1e293b', '#475569'), roughness: 0.78 }))
+        markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#475569', '#1e293b', '#64748b'), roughness: 0.78 }))
     ];
 
     const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
