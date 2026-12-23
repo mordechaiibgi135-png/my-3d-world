@@ -1266,6 +1266,61 @@ function getCivicAssets() {
         }),
         roughness: 0.78
     }));
+    const policeStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#dce3ec', patchHex: 'rgba(148,163,184,0.22)',
+            plinthHex: '#475569', trimHex: '#f8fafc', accentHex: '#1d4ed8'
+        }),
+        roughness: 0.76
+    }));
+
+    const fireStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#e3d5c1', patchHex: 'rgba(180,158,128,0.22)',
+            plinthHex: '#6b5e50', trimHex: '#faf6ef', accentHex: '#b91c1c'
+        }),
+        roughness: 0.78
+    }));
+
+    const hospitalMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#f1f5f9', patchHex: 'rgba(203,213,225,0.2)',
+            plinthHex: '#64748b', trimHex: '#ffffff', accentHex: '#dc2626',
+            rows: 4, cols: 8, windowHex: '#5d768f'
+        }),
+        roughness: 0.74
+    }));
+
+    const institutionMatA = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#e2d4be', patchHex: 'rgba(176,154,122,0.22)',
+            plinthHex: '#6b5e50', trimHex: '#f7f2e8',
+            rows: 3, cols: 6, windowHex: '#5c7082'
+        }),
+        roughness: 0.8
+    }));
+
+    const institutionMatB = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#d4c1a3', patchHex: 'rgba(166,142,108,0.24)',
+            plinthHex: '#6b5e50', trimHex: '#f5efe6'
+        }),
+        roughness: 0.82
+    }));
+
+    const trimIvoryMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.7 }));
+    const glassCurtainMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b556e, roughness: 0.25, metalness: 0.35 }));
+    const goldDomeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4a038, roughness: 0.38, metalness: 0.55 }));
+    // גגות אבן בהירים ומכובדים — ללא גגות שחורים!
+    const roofStoneLightMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.82 }));
+    const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb34b2e, roughness: 0.8 }));
+    const benchWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.82 }));
+    const lampGlobeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.5 }));
 
 }
 
