@@ -344,10 +344,11 @@ function createSlotContext(group, colliders, bx, bz, rotY, a) {
 
     return { slotGroup, box, pushRotatedCollider, batches };
 }
-function afunction addCleanBuilding(ctx, x, z, w, h, d, facadeMat) {
+function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
     ctx.box(x, h * 0.5, z, w, h, d, facadeMat, true);
+    ctx.box(x, h + 0.14, z, w + 0.3, 0.28, d + 0.3, a.trimIvoryMat, false);
+    ctx.box(x, h + 0.34, z, w * 0.92, 0.14, d * 0.92, roofMat, false);
 }
-
 
 function addParkBenchAndLamp(ctx, x, z, rotY) {
     const c = Math.cos(rotY);
