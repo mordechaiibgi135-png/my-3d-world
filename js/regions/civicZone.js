@@ -8,21 +8,20 @@ function markShared(item) {
     return item;
 }
 
-// ריצוף כיכר עירונית עשיר עם ניגודיות ברורה (ללא חיוורון)
 function createCivicPlazaTex() {
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#9aa3af';
+    ctx.fillStyle = '#969fa8';
     ctx.fillRect(0, 0, size, size);
 
     const tile = 32;
     for (let y = 0; y < size; y += tile) {
         for (let x = 0; x < size; x += tile) {
             const alt = ((x / tile + y / tile) % 2) === 0;
-            ctx.fillStyle = alt ? 'rgba(255, 255, 255, 0.06)' : 'rgba(30, 41, 59, 0.07)';
+            ctx.fillStyle = alt ? 'rgba(255, 255, 255, 0.06)' : 'rgba(30, 41, 59, 0.08)';
             ctx.fillRect(x, y, tile, tile);
         }
     }
@@ -42,7 +41,6 @@ function createCivicPlazaTex() {
     return tex;
 }
 
-// טקסטורת אבן ירושלמית/אדריכלית עמוקה עם סיתות עדין (בלי חלונות מצוירים!)
 function createCarvedStoneTex(baseHex, lineHex, patchHex) {
     const size = 128;
     const c = document.createElement('canvas');
@@ -122,38 +120,37 @@ function getCivicAssets() {
 
     const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.86 }));
     const grassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e2c, roughness: 0.9 }));
-    const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x28313e, roughness: 0.88 }));
+    const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x262f3c, roughness: 0.88 }));
 
-    // פלטת אבן עשירה, חמה ורוויה — ניגודיות חזקה שלא נראית חיוורת!
     const jerusalemStoneMat = markShared(new THREE.MeshStandardMaterial({
         map: createCarvedStoneTex('#d8c3a0', 'rgba(130, 104, 68, 0.25)', 'rgba(186, 158, 118, 0.25)'),
-        roughness: 0.8
+        roughness: 0.78
     }));
     const warmSandstoneMat = markShared(new THREE.MeshStandardMaterial({
         map: createCarvedStoneTex('#cbb28c', 'rgba(116, 90, 56, 0.25)', 'rgba(170, 140, 100, 0.25)'),
-        roughness: 0.82
+        roughness: 0.8
     }));
     const civicConcreteMat = markShared(new THREE.MeshStandardMaterial({
         map: createCarvedStoneTex('#cbd5e1', 'rgba(71, 85, 105, 0.22)', 'rgba(148, 163, 184, 0.22)'),
-        roughness: 0.78
+        roughness: 0.76
     }));
     const plinthDarkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 }));
-    const trimIvoryMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.7 }));
-    const glassCurtainMat = markShared(new THREE.MeshStandardMaterial({ color: 0x16324f, roughness: 0.16, metalness: 0.5 }));
-    const copperDomeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2d6a5e, roughness: 0.42, metalness: 0.45 }));
+    const trimIvoryMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.68 }));
+    const glassCurtainMat = markShared(new THREE.MeshStandardMaterial({ color: 0x16324f, roughness: 0.14, metalness: 0.55 }));
+    const copperDomeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2d6a5e, roughness: 0.4, metalness: 0.45 }));
     const roofSlateMat = markShared(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 }));
     const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0x9e3b20, roughness: 0.78 }));
+    const benchWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.82 }));
 
-    // רכבים ומסוקים
-    const vehicleWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.15 }));
-    const policeBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.32, metalness: 0.25 }));
-    const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.2 }));
+    const vehicleWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 }));
+    const policeBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.3, metalness: 0.25 }));
+    const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.3, metalness: 0.2 }));
     const emsOrangeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 }));
-    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 }));
-    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.55 }));
-    const headlightMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 0.4 }));
+    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.6 }));
+    const headlightMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 0.45 }));
     const tireMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
-    const rimSilverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.6 }));
+    const rimSilverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.32, metalness: 0.65 }));
 
     const helipadMat = markShared(new THREE.MeshStandardMaterial({ map: createHelipadTex(), roughness: 0.8 }));
     const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
@@ -164,504 +161,9 @@ function getCivicAssets() {
         unitBox, unitPlane, cylGeo, sphereGeo, domeGeo, pedimentGeo,
         plazaMat, grassMat, asphaltMat,
         jerusalemStoneMat, warmSandstoneMat, civicConcreteMat, plinthDarkMat, trimIvoryMat,
-        glassCurtainMat, copperDomeMat, roofSlateMat, roofTerracottaMat,
+        glassCurtainMat, copperDomeMat, roofSlateMat, roofTerracottaMat, benchWoodMat,
         vehicleWhiteMat, policeBlueMat, fireRedMat, emsOrangeMat, sirenBlueMat, sirenRedMat,
         headlightMat, tireMat, rimSilverMat, helipadMat, trunkMat, oakMat, cypressMat
     };
     return cachedCivicAssets;
-}
-function addBox(group, colliders, x, y, z, w, h, d, mat, a, collide = true) {
-    const m = new THREE.Mesh(a.unitBox, mat);
-    m.scale.set(w, h, d);
-    m.position.set(x, y, z);
-    group.add(m);
-    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
-    return m;
-}
-
-// מבנה אדריכלי עם עומק תלת-ממדי אמיתי (צוקל כהה, עמודי חזית בולטים, קורות קומה וכרכוב גג)
-function addDetailedCivicBuilding(group, colliders, x, z, w, h, d, wallMat, roofMat, a) {
-    // צוקל אבן כהה בבסיס המבנה
-    addBox(group, colliders, x, 0.35, z, w + 0.3, 0.7, d + 0.3, a.plinthDarkMat, a, false);
-    // גוף המבנה
-    addBox(group, colliders, x, 0.7 + h * 0.5, z, w, h, d, wallMat, a, true);
-
-    // קורת הפרדה אופקית באמצע הגובה + כרכוב עליון בולט
-    if (h > 5.5) {
-        addBox(group, colliders, x, 0.7 + h * 0.52, z, w + 0.36, 0.28, d + 0.36, a.trimIvoryMat, a, false);
-    }
-    addBox(group, colliders, x, 0.7 + h + 0.18, z, w + 0.6, 0.36, d + 0.6, a.trimIvoryMat, a, false);
-    addBox(group, colliders, x, 0.7 + h + 0.44, z, w * 0.88, 0.22, d * 0.88, roofMat, a, false);
-
-    // עמודי חזית בולטים (Pilasters) לאורך הקירות הקדמי והאחורי לשבירת מראה ה"קובייה"
-    const cols = Math.max(3, Math.floor(w / 4.2));
-    for (let i = 0; i <= cols; i++) {
-        const px = x - w * 0.46 + (w * 0.92 * (i / cols));
-        addBox(group, colliders, px, 0.7 + h * 0.5, z + d * 0.5 + 0.08, 0.42, h, 0.22, a.trimIvoryMat, a, false);
-        addBox(group, colliders, px, 0.7 + h * 0.5, z - d * 0.5 - 0.08, 0.42, h, 0.22, a.trimIvoryMat, a, false);
-    }
-}
-
-function addRealisticHelicopter(group, x, y, z, rotY, mainMat, stripeMat, a) {
-    const h = new THREE.Group();
-    h.position.set(x, y, z);
-    h.rotation.y = rotY;
-
-    const fuselage = new THREE.Mesh(a.sphereGeo, mainMat);
-    fuselage.scale.set(0.95, 0.82, 1.85);
-    fuselage.position.set(0, 1.05, 0.15);
-
-    const cockpit = new THREE.Mesh(a.sphereGeo, a.glassCurtainMat);
-    cockpit.scale.set(0.86, 0.7, 1.25);
-    cockpit.position.set(0, 1.0, 0.95);
-
-    const stripe = new THREE.Mesh(a.cylGeo, stripeMat);
-    stripe.rotation.x = Math.PI / 2;
-    stripe.scale.set(0.96, 1.6, 0.25);
-    stripe.position.set(0, 0.92, 0.1);
-
-    const tailBoom = new THREE.Mesh(a.cylGeo, mainMat);
-    tailBoom.rotation.x = Math.PI / 2;
-    tailBoom.scale.set(0.22, 2.5, 0.22);
-    tailBoom.position.set(0, 1.25, -2.2);
-
-    const tailFin = new THREE.Mesh(a.unitBox, stripeMat);
-    tailFin.scale.set(0.1, 0.95, 0.55);
-    tailFin.position.set(0, 1.55, -3.35);
-    tailFin.rotation.x = -0.25;
-
-    const tailRotor = new THREE.Mesh(a.unitBox, a.tireMat);
-    tailRotor.scale.set(0.05, 0.95, 0.12);
-    tailRotor.position.set(0.12, 1.55, -3.35);
-
-    [-0.68, 0.68].forEach(sx => {
-        const skid = new THREE.Mesh(a.cylGeo, a.tireMat);
-        skid.rotation.x = Math.PI / 2;
-        skid.scale.set(0.05, 2.9, 0.05);
-        skid.position.set(sx, 0.06, 0.15);
-        h.add(skid);
-
-        [-0.65, 0.85].forEach(sz => {
-            const strut = new THREE.Mesh(a.cylGeo, a.tireMat);
-            strut.scale.set(0.04, 0.55, 0.04);
-            strut.position.set(sx * 0.85, 0.32, sz);
-            strut.rotation.z = sx > 0 ? 0.28 : -0.28;
-            h.add(strut);
-        });
-    });
-
-    const mast = new THREE.Mesh(a.cylGeo, a.tireMat);
-    mast.scale.set(0.12, 0.35, 0.12);
-    mast.position.set(0, 1.92, 0.1);
-
-    [0.35, 0.35 + Math.PI / 2].forEach(ang => {
-        const blade = new THREE.Mesh(a.unitBox, a.tireMat);
-        blade.scale.set(6.4, 0.04, 0.18);
-        blade.position.set(0, 2.1, 0.1);
-        blade.rotation.y = ang;
-        h.add(blade);
-    });
-
-    h.add(fuselage, cockpit, stripe, tailBoom, tailFin, tailRotor, mast);
-    group.add(h);
-}
-
-function addRealisticVehicle(group, colliders, x, z, rotY, type, a) {
-    const v = new THREE.Group();
-    v.position.set(x, 0.08, z);
-    v.rotation.y = rotY;
-
-    const addWheel = (wx, wz, r = 0.38, w = 0.24) => {
-        const tire = new THREE.Mesh(a.cylGeo, a.tireMat);
-        tire.rotation.z = Math.PI / 2;
-        tire.scale.set(r, w, r);
-        tire.position.set(wx, r, wz);
-
-        const rim = new THREE.Mesh(a.cylGeo, a.rimSilverMat);
-        rim.rotation.z = Math.PI / 2;
-        rim.scale.set(r * 0.55, w + 0.02, r * 0.55);
-        rim.position.set(wx, r, wz);
-        v.add(tire, rim);
-    };
-
-    if (type === 'police') {
-        const chassis = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
-        chassis.scale.set(1.88, 0.56, 4.35);
-        chassis.position.set(0, 0.56, 0);
-
-        const stripe = new THREE.Mesh(a.unitBox, a.policeBlueMat);
-        stripe.scale.set(1.91, 0.2, 4.37);
-        stripe.position.set(0, 0.56, 0);
-
-        const cabin = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
-        cabin.scale.set(1.62, 0.52, 2.15);
-        cabin.position.set(0, 1.08, -0.2);
-
-        const roof = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
-        roof.scale.set(1.58, 0.1, 1.85);
-        roof.position.set(0, 1.36, -0.22);
-
-        const barB = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
-        barB.scale.set(0.45, 0.12, 0.2);
-        barB.position.set(-0.3, 1.46, -0.2);
-
-        const barR = new THREE.Mesh(a.unitBox, a.sirenRedMat);
-        barR.scale.set(0.45, 0.12, 0.2);
-        barR.position.set(0.3, 1.46, -0.2);
-
-        [-0.65, 0.65].forEach(hx => {
-            const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
-            hl.scale.set(0.32, 0.16, 0.08);
-            hl.position.set(hx, 0.62, 2.18);
-            v.add(hl);
-        });
-
-        v.add(chassis, stripe, cabin, roof, barB, barR);
-        [-0.92, 0.92].forEach(wx => { addWheel(wx, 1.35, 0.36, 0.22); addWheel(wx, -1.35, 0.36, 0.22); });
-
-    } else if (type === 'ambulance') {
-        const hood = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
-        hood.scale.set(2.05, 0.85, 1.1);
-        hood.position.set(0, 0.72, 1.75);
-
-        const cab = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
-        cab.scale.set(2.05, 1.45, 1.0);
-        cab.position.set(0, 1.05, 1.05);
-
-        const windshield = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
-        windshield.scale.set(1.88, 0.65, 0.12);
-        windshield.position.set(0, 1.32, 1.54);
-
-        const medBox = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
-        medBox.scale.set(2.22, 1.78, 3.15);
-        medBox.position.set(0, 1.22, -0.95);
-
-        const stripe = new THREE.Mesh(a.unitBox, a.emsOrangeMat);
-        stripe.scale.set(2.25, 0.32, 3.17);
-        stripe.position.set(0, 1.1, -0.95);
-
-        const siren = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
-        siren.scale.set(1.0, 0.14, 0.22);
-        siren.position.set(0, 2.16, -0.75);
-
-        [-0.72, 0.72].forEach(hx => {
-            const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
-            hl.scale.set(0.34, 0.18, 0.08);
-            hl.position.set(hx, 0.72, 2.31);
-            v.add(hl);
-        });
-
-        v.add(hood, cab, windshield, medBox, stripe, siren);
-        [-1.02, 1.02].forEach(wx => { addWheel(wx, 1.45, 0.4, 0.25); addWheel(wx, -1.55, 0.4, 0.25); });
-
-    } else {
-        const chassis = new THREE.Mesh(a.unitBox, a.tireMat);
-        chassis.scale.set(2.3, 0.35, 6.6);
-        chassis.position.set(0, 0.52, 0);
-
-        const cab = new THREE.Mesh(a.unitBox, a.fireRedMat);
-        cab.scale.set(2.42, 1.75, 1.85);
-        cab.position.set(0, 1.45, 2.25);
-
-        const windshield = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
-        windshield.scale.set(2.24, 0.78, 0.12);
-        windshield.position.set(0, 1.65, 3.16);
-
-        const rearBody = new THREE.Mesh(a.unitBox, a.fireRedMat);
-        rearBody.scale.set(2.42, 1.65, 4.55);
-        rearBody.position.set(0, 1.4, -0.95);
-
-        [-1.22, 1.22].forEach(sx => {
-            const shutter = new THREE.Mesh(a.unitBox, a.rimSilverMat);
-            shutter.scale.set(0.06, 1.15, 3.8);
-            shutter.position.set(sx, 1.35, -0.95);
-            v.add(shutter);
-        });
-
-        const siren = new THREE.Mesh(a.unitBox, a.sirenRedMat);
-        siren.scale.set(1.2, 0.15, 0.24);
-        siren.position.set(0, 2.38, 2.75);
-
-        [-0.82, 0.82].forEach(hx => {
-            const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
-            hl.scale.set(0.36, 0.18, 0.08);
-            hl.position.set(hx, 0.85, 3.18);
-            v.add(hl);
-        });
-
-        v.add(chassis, cab, windshield, rearBody, siren);
-
-        if (type === 'ladderTruck') {
-            [-0.36, 0.36].forEach(lx => {
-                const rail = new THREE.Mesh(a.unitBox, a.rimSilverMat);
-                rail.scale.set(0.08, 0.16, 5.6);
-                rail.position.set(lx, 2.34, -0.45);
-                v.add(rail);
-            });
-            for (let lz = -3.0; lz <= 2.1; lz += 0.55) {
-                const rung = new THREE.Mesh(a.unitBox, a.rimSilverMat);
-                rung.scale.set(0.72, 0.06, 0.08);
-                rung.position.set(0, 2.34, lz);
-                v.add(rung);
-            }
-        }
-
-        [-1.12, 1.12].forEach(wx => {
-            addWheel(wx, 2.25, 0.48, 0.28);
-            addWheel(wx, -1.25, 0.48, 0.28);
-            addWheel(wx, -2.35, 0.48, 0.28);
-        });
-    }
-
-    group.add(v);
-    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(2.5, 2.4, 5.2)));
-}
-
-function addCivicTree(group, x, z, isCypress, a) {
-    const trunk = new THREE.Mesh(a.cylGeo, a.trunkMat);
-    trunk.scale.set(0.24, 2.5, 0.24);
-    trunk.position.set(x, 1.25, z);
-    const crown = new THREE.Mesh(
-        isCypress ? new THREE.ConeGeometry(1.0, 5.2, 8) : new THREE.DodecahedronGeometry(1.85, 0),
-        isCypress ? a.cypressMat : a.oakMat
-    );
-    crown.position.set(x, isCypress ? 4.0 : 3.5, z);
-    group.add(trunk, crown);
-}
-function getCivicRole(gx, gz) {
-    let minGx = gx;
-    while (minGx > -23 && MapData.getRegionAt(minGx - 1, gz) === 'civic') {
-        minGx--;
-    }
-    let minGz = gz;
-    while (minGz > -23 && MapData.getRegionAt(gx, minGz - 1) === 'civic') {
-        minGz--;
-    }
-
-    const dx = gx - minGx;
-    const dz = gz - minGz;
-
-    if (dx === 1 && dz === 1) return 'cityHall';
-    if (dx === 1 && dz === 2) return 'courthouse';
-    if (dx === 0 && dz === 1) return 'police';
-    if (dx === 2 && dz === 1) return 'fire';
-    if (dx === 1 && dz === 0) return 'hospital';
-    return 'institution';
-}
-
-export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
-    const a = getCivicAssets();
-
-    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-    plaza.scale.set(75, 75, 1);
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(bx, 0.06, bz);
-    group.add(plaza);
-
-    const role = getCivicRole(gx, gz);
-
-    if (role === 'cityHall') {
-        // === 1. העירייה — ארכיטקטורה ממשלתית מודרנית וייחודית (שונה לחלוטין מבית המשפט!) ===
-        // מדשאה גיאומטרית רחבה בחזית הכיכר
-        const lawnL = new THREE.Mesh(a.unitPlane, a.grassMat);
-        lawnL.scale.set(16, 16, 1); lawnL.rotation.x = -Math.PI / 2; lawnL.position.set(bx - 12, 0.08, bz + 15);
-        const lawnR = lawnL.clone(); lawnR.position.set(bx + 12, 0.08, bz + 15);
-        group.add(lawnL, lawnR);
-
-        // מבנה ראשי מדורג באבן אדריכלית + חזית זכוכית שקועה + רשת סנפירי אבן אנכיים (Brise-soleil)
-        addBox(group, colliders, bx, 0.4, bz - 6, 30, 0.8, 15, a.plinthDarkMat, a, false);
-        addBox(group, colliders, bx, 6.8, bz - 6, 28, 12.0, 13, a.civicConcreteMat, a, true);
-        addBox(group, colliders, bx, 6.8, bz + 0.52, 24, 10.6, 0.25, a.glassCurtainMat, a, false);
-
-        // סנפירי אבן אנכיים לאורך כל חזית העירייה (יוצרים עומק ואופי מודרני מרשים)
-        for (let fx = -11.5; fx <= 11.5; fx += 2.3) {
-            addBox(group, colliders, bx + fx, 6.8, bz + 0.85, 0.45, 12.0, 0.75, a.trimIvoryMat, a, false);
-        }
-        // גגון מרחף רחב בראש העירייה
-        addBox(group, colliders, bx, 13.1, bz - 5.5, 30.5, 0.65, 15.2, a.trimIvoryMat, a, false);
-
-        // אגף מועצת העיר — רוטונדה עגולה מזכוכית ואבן בצד ימין
-        const councilGlass = new THREE.Mesh(a.cylGeo, a.glassCurtainMat);
-        councilGlass.scale.set(5.2, 6.2, 5.2);
-        councilGlass.position.set(bx + 16, 3.8, bz + 2);
-        const councilRoof = new THREE.Mesh(a.cylGeo, a.trimIvoryMat);
-        councilRoof.scale.set(5.7, 0.55, 5.7);
-        councilRoof.position.set(bx + 16, 7.1, bz + 2);
-        group.add(councilGlass, councilRoof);
-        colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx + 16, 3.5, bz + 2), new THREE.Vector3(10.5, 7, 10.5)));
-
-        // 3 תרני דגלים גבוהים בכיכר העירייה
-        [-4, 0, 4].forEach((dx, fIdx) => {
-            const pole = new THREE.Mesh(a.cylGeo, a.rimSilverMat);
-            pole.scale.set(0.08, 7.5, 0.08);
-            pole.position.set(bx + dx, 3.8, bz + 9);
-            const flag = new THREE.Mesh(a.unitBox, fIdx === 1 ? a.policeBlueMat : a.trimIvoryMat);
-            flag.scale.set(1.6, 0.95, 0.06);
-            flag.position.set(bx + dx + 0.8, 6.9, bz + 9);
-            group.add(pole, flag);
-        });
-
-        [[-22, 12], [-22, 20], [22, 14], [22, 21]].forEach(([tx, tz], i) => addCivicTree(group, bx + tx, bz + tz, i % 2 === 0, a));
-
-    } else if (role === 'courthouse') {
-        // === 2. היכל בית המשפט — ארכיטקטורה ניאו-קלאסית באבן ירושלמית חמה, גמלון וכיפת נחושת ===
-        const courtLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-        courtLawn.scale.set(36, 13, 1);
-        courtLawn.rotation.x = -Math.PI / 2;
-        courtLawn.position.set(bx, 0.08, bz + 17);
-        group.add(courtLawn);
-
-        // גרם מדרגות מונומנטלי תלת-שלבי
-        addBox(group, colliders, bx, 0.2, bz + 3.5, 28, 0.4, 7.0, a.plinthDarkMat, a, false);
-        addBox(group, colliders, bx, 0.55, bz + 2.0, 26, 0.4, 5.5, a.warmSandstoneMat, a, false);
-        addBox(group, colliders, bx, 0.9, bz + 0.5, 24, 0.4, 4.0, a.jerusalemStoneMat, a, false);
-
-        // היכל אולמות המשפט המרכזי באבן ירושלמית עמוקה + שני אגפים
-        addBox(group, colliders, bx, 5.6, bz - 6.5, 23, 9.2, 13, a.jerusalemStoneMat, a, true);
-        addBox(group, colliders, bx - 16, 4.4, bz - 5.5, 8.5, 6.8, 11, a.warmSandstoneMat, a, true);
-        addBox(group, colliders, bx + 16, 4.4, bz - 5.5, 8.5, 6.8, 11, a.warmSandstoneMat, a, true);
-
-        addBox(group, colliders, bx, 10.45, bz - 6.5, 24.2, 0.5, 14.0, a.trimIvoryMat, a, false);
-        addBox(group, colliders, bx - 16, 8.0, bz - 5.5, 9.2, 0.4, 11.6, a.trimIvoryMat, a, false);
-        addBox(group, colliders, bx + 16, 8.0, bz - 5.5, 9.2, 0.4, 11.6, a.trimIvoryMat, a, false);
-
-        // גמלון משולש קלאסי + 6 עמודים עגולים בעלי כותרת
-        const pediment = new THREE.Mesh(a.pedimentGeo, a.jerusalemStoneMat);
-        pediment.scale.set(21.5, 2.5, 2.2);
-        pediment.position.set(bx, 10.7, bz + 1.0);
-        group.add(pediment);
-
-        [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5].forEach(ox => {
-            const col = new THREE.Mesh(a.cylGeo, a.trimIvoryMat);
-            col.scale.set(0.46, 8.6, 0.46);
-            col.position.set(bx + ox, 5.5, bz + 1.0);
-            group.add(col);
-        });
-
-        // כיפת נחושת-ירקרקה מרכזית בראש בית המשפט
-        const drum = new THREE.Mesh(a.cylGeo, a.warmSandstoneMat);
-        drum.scale.set(3.6, 2.2, 3.6);
-        drum.position.set(bx, 11.8, bz - 6.5);
-        const dome = new THREE.Mesh(a.domeGeo, a.copperDomeMat);
-        dome.scale.set(3.5, 2.6, 3.5);
-        dome.position.set(bx, 12.9, bz - 6.5);
-        group.add(drum, dome);
-
-        [[-22, 13], [-22, 20], [22, 13], [22, 20]].forEach(([tx, tz], i) => addCivicTree(group, bx + tx, bz + tz, i % 2 === 1, a));
-
-    } else if (role === 'police') {
-        // === 3. תחנת משטרה מפוארת + ניידות + מסוק משטרתי ===
-        const lot = new THREE.Mesh(a.unitPlane, a.asphaltMat);
-        lot.scale.set(24, 15, 1);
-        lot.rotation.x = -Math.PI / 2;
-        lot.position.set(bx - 10, 0.08, bz + 13);
-        group.add(lot);
-
-        addDetailedCivicBuilding(group, colliders, bx - 9, bz - 10, 22, 8.6, 14, a.civicConcreteMat, a.roofSlateMat, a);
-        addBox(group, colliders, bx - 9, 9.5, bz - 10, 22.8, 0.45, 14.8, a.policeBlueMat, a, false);
-        addBox(group, colliders, bx - 9, 2.5, bz - 2.6, 8.8, 4.4, 1.6, a.glassCurtainMat, a, false);
-
-        const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
-        pad.scale.set(9.5, 9.5, 1);
-        pad.rotation.x = -Math.PI / 2;
-        pad.position.set(bx - 9, 9.95, bz - 10);
-        group.add(pad);
-        addRealisticHelicopter(group, bx - 9, 9.97, bz - 10, 0.35, a.policeBlueMat, a.trimIvoryMat, a);
-
-        [-16, -10, -4].forEach(nx => {
-            addRealisticVehicle(group, colliders, bx + nx, bz + 13, 0, 'police', a);
-        });
-
-        addDetailedCivicBuilding(group, colliders, bx + 16, bz - 8, 12, 6.0, 16, a.jerusalemStoneMat, a.roofSlateMat, a);
-        addDetailedCivicBuilding(group, colliders, bx + 15, bz + 14, 14, 5.2, 10, a.warmSandstoneMat, a.roofTerracottaMat, a);
-        addCivicTree(group, bx - 23, bz + 13, false, a);
-
-    } else if (role === 'fire') {
-        // === 4. תחנת כיבוי אש מרשימה + כבאיות עם סולם + מגדל אימונים + מסוק כיבוי ===
-        const apron = new THREE.Mesh(a.unitPlane, a.asphaltMat);
-        apron.scale.set(26, 16, 1);
-        apron.rotation.x = -Math.PI / 2;
-        apron.position.set(bx - 9, 0.08, bz + 11);
-        group.add(apron);
-
-        addDetailedCivicBuilding(group, colliders, bx - 9, bz - 10, 23, 8.0, 14, a.warmSandstoneMat, a.roofSlateMat, a);
-        addBox(group, colliders, bx - 9, 8.9, bz - 10, 23.8, 0.45, 14.8, a.fireRedMat, a, false);
-        [-16.5, -9, -1.5].forEach(gxDoor => {
-            addBox(group, colliders, bx + gxDoor, 2.6, bz - 2.85, 4.5, 4.8, 0.3, a.glassCurtainMat, a, false);
-            addBox(group, colliders, bx + gxDoor, 5.15, bz - 2.8, 4.8, 0.25, 0.4, a.trimIvoryMat, a, false);
-        });
-
-        // מגדל אימונים לכבאים
-        addDetailedCivicBuilding(group, colliders, bx - 23, bz - 12, 4.8, 14.5, 4.8, a.jerusalemStoneMat, a.fireRedMat, a);
-
-        const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
-        pad.scale.set(9.5, 9.5, 1);
-        pad.rotation.x = -Math.PI / 2;
-        pad.position.set(bx - 8, 9.35, bz - 10);
-        group.add(pad);
-        addRealisticHelicopter(group, bx - 8, 9.37, bz - 10, -0.4, a.fireRedMat, a.trimIvoryMat, a);
-
-        addRealisticVehicle(group, colliders, bx - 16.5, bz + 10, 0, 'fireTruck', a);
-        addRealisticVehicle(group, colliders, bx - 9.0,  bz + 10, 0, 'ladderTruck', a);
-        addRealisticVehicle(group, colliders, bx - 1.5,  bz + 10, 0, 'fireTruck', a);
-
-        addDetailedCivicBuilding(group, colliders, bx + 16, bz - 9, 12, 6.4, 17, a.jerusalemStoneMat, a.roofSlateMat, a);
-        addDetailedCivicBuilding(group, colliders, bx + 15, bz + 15, 14, 5.2, 10, a.warmSandstoneMat, a.roofTerracottaMat, a);
-
-    } else if (role === 'hospital') {
-        // === 5. בית חולים מרכזי + אמבולנסים + מסוק פינוי רפואי ===
-        const ambBay = new THREE.Mesh(a.unitPlane, a.asphaltMat);
-        ambBay.scale.set(22, 14, 1);
-        ambBay.rotation.x = -Math.PI / 2;
-        ambBay.position.set(bx - 10, 0.08, bz + 13);
-        group.add(ambBay);
-
-        addDetailedCivicBuilding(group, colliders, bx - 9, bz - 11, 24, 12.2, 14, a.civicConcreteMat, a.roofSlateMat, a);
-        // חזית זכוכית מרכזית + גגון מיון
-        addBox(group, colliders, bx - 9, 6.8, bz - 3.9, 6.0, 11.2, 0.25, a.glassCurtainMat, a, false);
-        addBox(group, colliders, bx - 9, 2.3, bz - 2.4, 12, 4.2, 3.0, a.trimIvoryMat, a, true);
-        addBox(group, colliders, bx - 9, 4.55, bz - 2.4, 12.6, 0.35, 3.4, a.emsOrangeMat, a, false);
-
-        // סמל רפואה אדום על קיר בית החולים
-addBox(group, colliders, bx - 9, 9.8, bz - 3.7, 0.9, 2.8, 0.25, a.fireRedMat, a, false);
-addBox(group, colliders, bx - 9, 9.8, bz - 3.7, 2.8, 0.9, 0.25, a.fireRedMat, a, false);
-const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
-pad.scale.set(9.5, 9.5, 1);
-pad.rotation.x = -Math.PI / 2;
-pad.position.set(bx - 9, 13.35, bz - 11);
-group.add(pad);
-addRealisticHelicopter(group, bx - 9, 13.37, bz - 11, 0.2, a.vehicleWhiteMat, a.fireRedMat, a);
-[-16, -10, -4].forEach(ax => {
-addRealisticVehicle(group, colliders, bx + ax, bz + 13, 0, 'ambulance', a);
-});
-addDetailedCivicBuilding(group, colliders, bx + 16, bz - 8, 12, 6.4, 17, a.jerusalemStoneMat, a.roofSlateMat, a);
-addDetailedCivicBuilding(group, colliders, bx + 15, bz + 15, 14, 5.2, 10, a.warmSandstoneMat, a.roofTerracottaMat, a);
-addCivicTree(group, bx - 23, bz + 14, true, a);
-} else {
-// === 6. שאר המשבצות: קמפוס אוניברסיטה ובתי ספר עם עומק אדריכלי וחצרות ירוקות ===
-const instSub = Math.abs(gx + gz * 2 + idx) % 2;
-if (instSub === 0) {
-const campusLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-campusLawn.scale.set(22, 22, 1);
-campusLawn.rotation.x = -Math.PI / 2;
-campusLawn.position.set(bx, 0.08, bz);
-group.add(campusLawn);
-addDetailedCivicBuilding(group, colliders, bx, bz - 17, 28, 7.4, 11, a.jerusalemStoneMat, a.roofTerracottaMat, a);
-addDetailedCivicBuilding(group, colliders, bx - 17, bz + 4, 11, 6.4, 22, a.warmSandstoneMat, a.roofSlateMat, a);
-addDetailedCivicBuilding(group, colliders, bx + 17, bz + 4, 11, 6.4, 22, a.jerusalemStoneMat, a.roofTerracottaMat, a);
-addCivicTree(group, bx - 6, bz - 6, false, a);
-addCivicTree(group, bx + 6, bz + 6, true, a);
-} else {
-const schoolLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-schoolLawn.scale.set(20, 14, 1);
-schoolLawn.rotation.x = -Math.PI / 2;
-schoolLawn.position.set(bx - 10, 0.08, bz + 12);
-group.add(schoolLawn);
-addDetailedCivicBuilding(group, colliders, bx - 12, bz - 12, 22, 6.4, 12, a.warmSandstoneMat, a.roofTerracottaMat, a);
-addDetailedCivicBuilding(group, colliders, bx + 14, bz - 10, 14, 5.6, 16, a.jerusalemStoneMat, a.roofSlateMat, a);
-addCivicTree(group, bx + 8, bz + 12, false, a);
-addCivicTree(group, bx + 16, bz + 12, true, a);
-addCivicTree(group, bx + 12, bz + 19, false, a);
-}
-}
 }
