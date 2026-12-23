@@ -4385,7 +4385,7 @@ function markShared(item) {
     return item;
 }
 
-// פלטת קרקע ירוקה-טבעית, רגועה והרמונית לפרדס
+// פלטת קרקע הרמונית שמשתלבת חלק בגבול שבין הווילות (#487a38) לכפר החקלאי (#567a3a)
 function createOrchardGroundTexture() {
     const size = 256;
     const c = document.createElement('canvas');
@@ -4393,16 +4393,16 @@ function createOrchardGroundTexture() {
     c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#527836';
+    ctx.fillStyle = '#4d7a36';
     ctx.fillRect(0, 0, size, size);
 
     for (let i = 0; i < 16; i++) {
         const px = (i * 97 + 23) % size;
         const py = (i * 151 + 41) % size;
-        const rad = 32 + (i % 4) * 14;
+        const rad = 34 + (i % 4) * 14;
         const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
-        grad.addColorStop(0, i % 2 === 0 ? 'rgba(69, 102, 44, 0.42)' : 'rgba(102, 143, 68, 0.35)');
-        grad.addColorStop(1, 'rgba(82, 120, 54, 0)');
+        grad.addColorStop(0, i % 2 === 0 ? 'rgba(60, 99, 42, 0.42)' : 'rgba(94, 142, 68, 0.35)');
+        grad.addColorStop(1, 'rgba(77, 122, 54, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(px, py, rad, 0, Math.PI * 2);
@@ -4413,10 +4413,10 @@ function createOrchardGroundTexture() {
         const x = (i * 137 + Math.sin(i * 0.8) * 30 + size) % size;
         const y = (i * 251 + Math.cos(i * 1.2) * 30 + size) % size;
         const t = i % 3;
-        if (t === 0) ctx.fillStyle = 'rgba(62, 92, 38, 0.5)';
-        else if (t === 1) ctx.fillStyle = 'rgba(112, 154, 76, 0.42)';
-        else ctx.fillStyle = 'rgba(88, 128, 56, 0.45)';
-        ctx.fillRect(x, y, 2, 2);
+        if (t === 0) ctx.fillStyle = 'rgba(54, 90, 38, 0.52)';
+        else if (t === 1) ctx.fillStyle = 'rgba(104, 152, 76, 0.42)';
+        else ctx.fillStyle = 'rgba(82, 126, 56, 0.46)';
+        ctx.fillRect(x, y, 1.5, 3.0);
     }
 
     const mapTex = new THREE.CanvasTexture(c);
@@ -4483,16 +4483,16 @@ function getOrchardAssets() {
 
     const groundMat = markShared(new THREE.MeshStandardMaterial({
         map: createOrchardGroundTexture(),
-        roughness: 0.94
+        roughness: 0.92
     }));
 
     const trunkGeo = markShared(new THREE.CylinderGeometry(0.2, 0.34, 2.5, 6));
     const crownGeo = markShared(new THREE.DodecahedronGeometry(2.05, 0));
     const fruitGeo = markShared(new THREE.SphereGeometry(0.23, 7, 6));
 
-    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x634836, roughness: 0.9 }));
-    const crownMat = markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, flatShading: true }));
-    const fruitMat = markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48 }));
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+    const crownMat = markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, flatShading: true }));
+    const fruitMat = markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 }));
 
     const oakWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa3784e, roughness: 0.82 }));
     const aluminumMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd1d8e0, roughness: 0.42, metalness: 0.45 }));
@@ -4501,9 +4501,10 @@ function getOrchardAssets() {
     const tankSilverMat = markShared(new THREE.MeshStandardMaterial({ map: createWaterTankTexture(), roughness: 0.45, metalness: 0.2 }));
     const shadeFabricMat = markShared(new THREE.MeshStandardMaterial({ map: createShadeFabricTexture(), roughness: 0.9 }));
 
-    // פלטת צבעי הדרים מאוזנת ונעימה לעין (לא כהה מדי ולא ניאון)
-    const leafShades = [0x366b28, 0x417a30, 0x2e5c22];
-    const fruitTypes = [0xea6a1a, 0xeab308, 0xc9382b];
+    // גווני עלווה שמתמזגים ב-100% עם עצי האלון והברוש של שאר העולם
+    const leafShades = [0x3d6e29, 0x2e5e24, 0x467830];
+    // גווני פרי טבעיים ומאופקים (ללא רוויה צועקת)
+    const fruitTypes = [0xd96b27, 0xd4a024, 0xb83b2e];
 
     cachedOrchardAssets = {
         unitPlane, unitBox, cylGeo, groundMat, trunkGeo, crownGeo, fruitGeo,
@@ -4512,6 +4513,7 @@ function getOrchardAssets() {
     };
     return cachedOrchardAssets;
 }
+
 function orchardHash(n) {
     const s = Math.sin(n) * 43758.5453123;
     return s - Math.floor(s);
