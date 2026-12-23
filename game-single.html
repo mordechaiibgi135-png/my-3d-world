@@ -1461,6 +1461,280 @@ function addCleanHelicopter(ctx, x, y, z, rotY, mainMat, stripeMat, a) {
     h.add(fuselage, cockpit, tailBoom, tailFin);
     ctx.slotGroup.add(h);
 }
+function addCleanVehicle(ctx, x, z, rotY, type, a) {
+    const v = new THREE.Group();
+    v.position.set(x, 0.08, z);
+    v.rotation.y = rotY;
+
+    if (type === 'police') {
+        const body = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        body.scale.set(1.88, 0.62, 4.3);
+        body.position.set(0, 0.58, 0);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.policeBlueMat);
+        stripe.scale.set(1.91, 0.22, 4.32);
+        stripe.position.set(0, 0.58, 0);
+
+        const cabin = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
+        cabin.scale.set(1.62, 0.55, 2.1);
+        cabin.position.set(0, 1.14, -0.2);
+
+        const barB = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        barB.scale.set(0.45, 0.12, 0.2);
+        barB.position.set(-0.3, 1.48, -0.2);
+
+        const barR = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        barR.scale.set(0.45, 0.12, 0.2);
+        barR.position.set(0.3, 1.48, -0.2);
+
+        v.add(body, stripe, cabin, barB, barR);
+    } else if (type === 'ambulance') {
+        const cab = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        cab.scale.set(2.05, 1.45, 1.4);
+        cab.position.set(0, 1.0, 1.55);
+
+        const medBox = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        medBox.scale.set(2.2, 1.78, 3.15);
+        medBox.position.set(0, 1.2, -0.8);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.emsOrangeMat);
+        stripe.scale.set(2.23, 0.32, 3.17);
+        stripe.position.set(0, 1.08, -0.8);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        siren.scale.set(0.95, 0.14, 0.22);
+        siren.position.set(0, 2.14, -0.6);
+
+        v.add(cab, medBox, stripe, siren);
+    } else {
+        const body = new THREE.Mesh(a.unitBox, a.fireRedMat);
+        body.scale.set(2.4, 1.75, 6.4);
+        body.position.set(0, 1.25, 0);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+        stripe.scale.set(2.43, 0.3, 6.42);
+        stripe.position.set(0, 1.05, 0);
+
+        const glass = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
+        glass.scale.set(2.24, 0.72, 1.2);
+        glass.position.set(0, 1.62, 2.62);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        siren.scale.set(1.15, 0.15, 0.24);
+        siren.position.set(0, 2.2, 2.6);
+
+        v.add(body, stripe, glass, siren);
+
+        if (type === 'ladderTruck') {
+            const ladder = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+            ladder.scale.set(0.85, 0.22, 5.4);
+            ladder.position.set(0, 2.24, -0.45);
+            v.add(ladder);
+        }
+    }
+
+    [-1.4, 1.4].forEach(wz => {
+        [-0.95, 0.95].forEach(wx => {
+            ctx.batches.darkCyls.push({
+                x: x + wx * Math.cos(rotY) + wz * Math.sin(rotY),
+                y: 0.48,
+                z: z - wx * Math.sin(rotY) + wz * Math.cos(rotY),
+                rz: Math.PI / 2,
+                ry: rotY,
+                sx: 0.4, sy: 0.24, sz: 0.4
+            });
+        });
+    });
+
+    ctx.slotGroup.add(v);
+    ctx.pushRotatedCollider(x, 1.2, z, 2.5, 2.4, 5.2);
+}
+
+function addCivicTree(ctx, x, z, isCypress) {
+    ctx.batches.trunks.push({ x, y: 1.25, z, sx: 0.24, sy: 2.5, sz: 0.24 });
+    if (isCypress) {
+        ctx.batches.cypresses.push({ x, y: 4.0, z, sx: 1, sy: 1, sz: 1 });
+    } else {
+        ctx.batches.oaks.push({ x, y: 3.5, z, sx: 1, sy: 1, sz: 1 });
+    }
+}
+
+function addGroundPlane(ctx, x, y, z, w, d, mat, a) {
+    const m = new THREE.Mesh(a.unitPlane, mat);
+    m.scale.set(w, d, 1);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    ctx.slotGroup.add(m);
+}
+function getCivicRole(gx, gz) {
+    let minGx = gx;
+    while (minGx > -23 && MapData.getRegionAt(minGx - 1, gz) === 'civic') minGx--;
+    let minGz = gz;
+    while (minGz > -23 && MapData.getRegionAt(gx, minGz - 1) === 'civic') minGz--;
+
+    const dx = gx - minGx;
+    const dz = gz - minGz;
+
+    if (dx === 1 && dz === 1) return 'cityHall';
+    if (dx === 1 && dz === 2) return 'courthouse';
+    if (dx === 0 && dz === 1) return 'police';
+    if (dx === 2 && dz === 1) return 'fire';
+    if (dx === 1 && dz === 0) return 'hospital';
+    return 'institution';
+}
+
+var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getCivicAssets();
+    const rotSteps = Math.abs(gx * 5 + gz * 3 + idx) % 4;
+    const rotY = rotSteps * (Math.PI / 2);
+    const ctx = createSlotContext(group, colliders, bx, bz, rotY, a);
+
+    addGroundPlane(ctx, 0, 0.06, 0, 75, 75, a.plazaMat, a);
+
+    const role = getCivicRole(gx, gz);
+
+    if (role === 'cityHall') {
+        addGroundPlane(ctx, 0, 0.08, 17, 38, 14, a.grassMat, a);
+
+        ctx.box(0, 0.25, 2.5, 28, 0.5, 6.5, a.trimIvoryMat, false);
+        addCleanBuilding(ctx, 0, -6, 22, 10.2, 13, a.cityHallMat, a.roofStoneLightMat, a);
+        addCleanBuilding(ctx, -15.5, -5, 9.0, 7.6, 11.5, a.cityHallMat, a.roofStoneLightMat, a);
+        addCleanBuilding(ctx,  15.5, -5, 9.0, 7.6, 11.5, a.cityHallMat, a.roofStoneLightMat, a);
+
+        const pediment = new THREE.Mesh(a.pedimentGeo, a.trimIvoryMat);
+        pediment.scale.set(20.5, 2.5, 2.0);
+        pediment.position.set(0, 10.5, 1.0);
+        ctx.slotGroup.add(pediment);
+
+        // 8 עמודי העירייה עם בסיס למטה וכותרת קלאסית למעלה!
+        [-8.75, -6.25, -3.75, -1.25, 1.25, 3.75, 6.25, 8.75].forEach(ox => {
+            ctx.box(ox, 0.72, 1.0, 1.15, 0.44, 1.15, a.trimIvoryMat, false);
+            const col = new THREE.Mesh(a.cylGeo, a.trimIvoryMat);
+            col.scale.set(0.44, 8.9, 0.44);
+            col.position.set(ox, 5.4, 1.0);
+            ctx.slotGroup.add(col);
+            ctx.box(ox, 10.05, 1.0, 1.32, 0.42, 1.32, a.trimIvoryMat, false);
+            ctx.box(ox, 9.75, 1.0, 1.1, 0.22, 1.1, a.trimIvoryMat, false);
+        });
+
+        const drum = new THREE.Mesh(a.cylGeo, a.trimIvoryMat);
+        drum.scale.set(3.5, 2.4, 3.5);
+        drum.position.set(0, 11.6, -6);
+        const dome = new THREE.Mesh(a.domeGeo, a.goldDomeMat);
+        dome.scale.set(3.4, 2.8, 3.4);
+        dome.position.set(0, 12.8, -6);
+        ctx.slotGroup.add(drum, dome);
+
+        // ספסלים ופנסים אך ורק בתוך שטח הדשא (z = 17, רוחב 38, עומק 14)
+        addParkBenchAndLamp(ctx, -11, 16, 0);
+        addParkBenchAndLamp(ctx,  11, 16, 0);
+        [[-22, 13], [-22, 20], [22, 13], [22, 20]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 1));
+
+    } else if (role === 'courthouse') {
+        // בית המשפט — ללא שלושת הדגלים בכניסה, עם גג אבן בהיר (לא שחור) וספסלים בתוך הדשא
+        addGroundPlane(ctx, -13, 0.08, 15, 17, 17, a.grassMat, a);
+        addGroundPlane(ctx,  13, 0.08, 15, 17, 17, a.grassMat, a);
+
+        addCleanBuilding(ctx, 0, -6, 30, 11.5, 14, a.courthouseMat, a.roofStoneLightMat, a);
+
+        addParkBenchAndLamp(ctx, -13, 15, 0);
+        addParkBenchAndLamp(ctx,  13, 15, 0);
+        [[-22, 12], [-22, 20], [22, 14], [22, 21]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 0));
+
+    } else if (role === 'police') {
+        addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -10, 29, 9.2, 16, a.policeStationMat, a.roofStoneLightMat, a);
+        [-17.5, -10.5, -3.5, 3.5].forEach(gxDoor => {
+            ctx.box(gxDoor, 2.5, -1.98, 4.6, 5.0, 0.12, a.glassCurtainMat, false);
+        });
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.4, a.policeBlueMat, a.trimIvoryMat, a);
+
+        [-17.5, -10.5, -3.5, 3.5].forEach(nx => addCleanVehicle(ctx, nx, 10, 0, 'police', a));
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, false);
+
+    } else if (role === 'fire') {
+        addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -10, 29, 9.0, 16, a.fireStationMat, a.roofStoneLightMat, a);
+        [-17.5, -10.5, -3.5, 3.5].forEach(gxDoor => {
+            ctx.box(gxDoor, 2.5, -1.98, 4.6, 5.0, 0.12, a.glassCurtainMat, false);
+        });
+
+        addCleanBuilding(ctx, -24, -12, 4.8, 15.5, 4.8, a.fireStationMat, a.fireRedMat, a);
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.4, a.fireRedMat, a.trimIvoryMat, a);
+
+        addCleanVehicle(ctx, -17.5, 10, 0, 'fireTruck', a);
+        addCleanVehicle(ctx, -10.5, 10, 0, 'ladderTruck', a);
+        addCleanVehicle(ctx,  -3.5, 10, 0, 'ladderTruck', a);
+        addCleanVehicle(ctx,   3.5, 10, 0, 'fireTruck', a);
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, true);
+
+    } else if (role === 'hospital') {
+        addGroundPlane(ctx, -7, 0.08, 12, 28, 15, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -11, 30, 13.5, 16, a.hospitalMat, a.roofStoneLightMat, a);
+        ctx.box(-7, 10.5, -2.96, 1.0, 3.2, 0.12, a.fireRedMat, false);
+        ctx.box(-7, 10.5, -2.96, 3.2, 1.0, 0.12, a.fireRedMat, false);
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.35, a.vehicleWhiteMat, a.fireRedMat, a);
+
+        [-16, -10, -4, 2].forEach(ax => addCleanVehicle(ctx, ax, 12, 0, 'ambulance', a));
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatB, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, true);
+
+    } else {
+        const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+
+        if (instSub === 0) {
+            addGroundPlane(ctx, 0, 0.08, 0, 24, 24, a.grassMat, a);
+
+            addCleanBuilding(ctx, 0, -17, 28, 7.6, 11, a.institutionMatA, a.roofTerracottaMat, a);
+            addCleanBuilding(ctx, -17, 4, 11, 6.6, 22, a.institutionMatB, a.roofStoneLightMat, a);
+            addCleanBuilding(ctx, 17, 4, 11, 6.6, 22, a.institutionMatA, a.roofTerracottaMat, a);
+
+            // ספסלים ופנסים אך ורק בתוך מדשאת הקמפוס (24x24 סביב 0,0)
+            addParkBenchAndLamp(ctx, -6, -7, 0);
+            addParkBenchAndLamp(ctx,  6, -7, 0);
+            addParkBenchAndLamp(ctx, -6,  7, Math.PI);
+            addParkBenchAndLamp(ctx,  6,  7, Math.PI);
+
+            addCivicTree(ctx, -8, 0, false);
+            addCivicTree(ctx,  8, 0, true);
+        } else {
+            addGroundPlane(ctx, -10, 0.08, 12, 22, 16, a.grassMat, a);
+
+            addCleanBuilding(ctx, -12, -12, 22, 6.6, 12, a.institutionMatB, a.roofTerracottaMat, a);
+            addCleanBuilding(ctx, 14, -10, 14, 5.8, 16, a.institutionMatA, a.roofStoneLightMat, a);
+
+            // ספסלים ופנסים אך ורק בתוך מדשאת בית הספר (x=-10, z=12, רוחב 22, עומק 16)
+            addParkBenchAndLamp(ctx, -14, 8, 0);
+            addParkBenchAndLamp(ctx, -6, 16, Math.PI);
+
+            addCivicTree(ctx,  8, 14, false);
+            addCivicTree(ctx, 17, 14, true);
+            addCivicTree(ctx, 12, 20, false);
+        }
+    }
+
+    buildBatchedInstances(ctx.slotGroup, a.unitBox, a.trimIvoryMat, ctx.batches.trimBoxes);
+    buildBatchedInstances(ctx.slotGroup, a.unitBox, a.benchWoodMat, ctx.batches.benchWood);
+    buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.tireMat, ctx.batches.darkCyls);
+    buildBatchedInstances(ctx.slotGroup, a.sphereGeo, a.lampGlobeMat, ctx.batches.lampGlobes);
+    buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.trunkMat, ctx.batches.trunks);
+    buildBatchedInstances(ctx.slotGroup, a.oakCrownGeo, a.oakMat, ctx.batches.oaks);
+    buildBatchedInstances(ctx.slotGroup, a.cypressCrownGeo, a.cypressMat, ctx.batches.cypresses);
+}
 
 }
 
