@@ -1575,7 +1575,16 @@ function addCivicTree(ctx, x, z, isCypress, a) {
         isCypress ? new THREE.ConeGeometry(1.0, 5.2, 8) : new THREE.DodecahedronGeometry(1.85, 0),
         isCypress ? a.cypressMat : a.oakMat
     );
-
+crown.position.set(x, isCypress ? 4.0 : 3.5, z);
+ctx.slotGroup.add(trunk, crown);
+}
+function addGroundPlane(ctx, x, y, z, w, d, mat, a) {
+const m = new THREE.Mesh(a.unitPlane, mat);
+m.scale.set(w, d, 1);
+m.rotation.x = -Math.PI / 2;
+m.position.set(x, y, z);
+ctx.slotGroup.add(m);
+}
 }
 
 
