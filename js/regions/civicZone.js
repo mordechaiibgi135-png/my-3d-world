@@ -403,3 +403,203 @@ function addCivicTree(group, x, z, a) {
     crown.position.set(x, 3.3, z);
     group.add(trunk, crown);
 }
+function getCivicRole(gx, gz) {
+    let minGx = gx;
+    while (minGx > -23 && MapData.getRegionAt(minGx - 1, gz) === 'civic') {
+        minGx--;
+    }
+    let minGz = gz;
+    while (minGz > -23 && MapData.getRegionAt(gx, minGz - 1) === 'civic') {
+        minGz--;
+    }
+
+    const dx = gx - minGx;
+    const dz = gz - minGz;
+
+    if (dx === 1 && dz === 1) return 'cityHall';
+    if (dx === 0 && dz === 1) return 'police';
+    if (dx === 2 && dz === 1) return 'fire';
+    if (dx === 1 && dz === 0) return 'hospital';
+    return 'institution';
+}
+
+export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getCivicAssets();
+
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(75, 75, 1);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.06, bz);
+    group.add(plaza);
+
+    const role = getCivicRole(gx, gz);
+
+    if (role === 'cityHall') {
+        // === 1. היכל העירייה המפואר (אחד בלבד בכל אזור ציבורי) ===
+        const frontLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+        frontLawn.scale.set(36, 15, 1);
+        frontLawn.rotation.x = -Math.PI / 2;
+        frontLawn.position.set(bx, 0.08, bz + 16);
+        group.add(frontLawn);
+
+        // מדרגות כניסה מדורגות
+        addBox(group, colliders, bx, 0.18, bz + 3.5, 24, 0.36, 6, a.trimMat, a, false);
+        addBox(group, colliders, bx, 0.45, bz + 1.5, 22, 0.45, 5, a.stoneWhiteMat, a, false);
+
+        // גוף העירייה המרכזי + שני אגפים מעוטרים בחלונות אדריכליים
+        addBox(group, colliders, bx, 5.6, bz - 5, 22, 10.4, 13, a.stoneWhiteMat, a, true);
+        addBox(group, colliders, bx - 15.5, 4.3, bz - 4, 9.5, 7.8, 11.5, a.instCreamWinMat, a, true);
+        addBox(group, colliders, bx + 15.5, 4.3, bz - 4, 9.5, 7.8, 11.5, a.instCreamWinMat, a, true);
+
+        // כרכובי גג + גמלון קלאסי משולש מעל שדרת העמודים
+        addBox(group, colliders, bx, 11.05, bz - 5, 23.0, 0.5, 14.0, a.trimMat, a, false);
+        addBox(group, colliders, bx - 15.5, 8.4, bz - 4, 10.2, 0.4, 12.2, a.trimMat, a, false);
+        addBox(group, colliders, bx + 15.5, 8.4, bz - 4, 10.2, 0.4, 12.2, a.trimMat, a, false);
+
+        const pediment = new THREE.Mesh(a.pedimentGeo, a.trimMat);
+        pediment.scale.set(20.5, 2.6, 2.2);
+        pediment.position.set(bx, 11.3, bz + 2.2);
+        group.add(pediment);
+
+        // שדרת 8 עמודים לבנים מרשימים עם בסיס וכותרת
+        [-8.75, -6.25, -3.75, -1.25, 1.25, 3.75, 6.25, 8.75].forEach(ox => {
+            addBox(group, colliders, bx + ox, 0.9, bz + 2.2, 1.1, 0.45, 1.1, a.trimMat, a, false);
+            const col = new THREE.Mesh(a.cylGeo, a.trimMat);
+            col.scale.set(0.42, 9.5, 0.42);
+            col.position.set(bx + ox, 5.85, bz + 2.2);
+            group.add(col);
+            addBox(group, colliders, bx + ox, 10.8, bz + 2.2, 1.2, 0.45, 1.2, a.trimMat, a, false);
+        });
+
+        // תוף כיפה מרכזי + כיפת זהב-אבן
+        const drum = new THREE.Mesh(a.cylGeo, a.stoneWhiteMat);
+        drum.scale.set(3.4, 2.6, 3.4);
+        drum.position.set(bx, 12.6, bz - 5);
+        const dome = new THREE.Mesh(a.domeGeo, a.goldDomeMat);
+        dome.scale.set(3.3, 2.8, 3.3);
+        dome.position.set(bx, 13.9, bz - 5);
+        group.add(drum, dome);
+
+        // מוסד ציבורי סמוך + שדרת עצים
+        addPublicInstitution(group, colliders, bx - 16, bz + 17, 15, 5.8, 9.5, a.instStoneWinMat, a.roofTerracottaMat, a);
+        addCivicTree(group, bx + 20, bz + 13, a);
+        addCivicTree(group, bx + 20, bz + 20, a);
+
+    } else if (role === 'police') {
+        // === 2. תחנת משטרה מפוארת + ניידות + מסוק משטרתי ===
+        const lot = new THREE.Mesh(a.unitPlane, a.asphaltMat);
+        lot.scale.set(24, 15, 1);
+        lot.rotation.x = -Math.PI / 2;
+        lot.position.set(bx - 10, 0.08, bz + 13);
+        group.add(lot);
+
+        addBox(group, colliders, bx - 9, 4.6, bz - 10, 22, 9.2, 14, a.policeWinMat, a, true);
+        addBox(group, colliders, bx - 9, 9.45, bz - 10, 22.8, 0.5, 14.8, a.policeBlueMat, a, false);
+        addBox(group, colliders, bx - 9, 2.3, bz - 2.6, 8.8, 4.6, 1.6, a.glassMat, a, false);
+        addBox(group, colliders, bx - 9, 4.75, bz - 2.6, 9.4, 0.35, 2.0, a.trimMat, a, false);
+
+        const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
+        pad.scale.set(9.5, 9.5, 1);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(bx - 9, 9.72, bz - 10);
+        group.add(pad);
+        addRealisticHelicopter(group, bx - 9, 9.74, bz - 10, 0.35, a.policeBlueMat, a.trimMat, a);
+
+        [-16, -10, -4].forEach(nx => {
+            addRealisticVehicle(group, colliders, bx + nx, bz + 13, 0, 'police', a);
+        });
+
+        addPublicInstitution(group, colliders, bx + 16, bz - 8, 12, 6.4, 16, a.instCreamWinMat, a.roofSlateMat, a);
+        addPublicInstitution(group, colliders, bx + 15, bz + 14, 14, 5.4, 10, a.instStoneWinMat, a.roofTerracottaMat, a);
+        addCivicTree(group, bx - 23, bz + 13, a);
+
+    } else if (role === 'fire') {
+        // === 3. תחנת כיבוי אש מרשימה + כבאיות עם סולם + מגדל אימונים + מסוק כיבוי ===
+        const apron = new THREE.Mesh(a.unitPlane, a.asphaltMat);
+        apron.scale.set(26, 16, 1);
+        apron.rotation.x = -Math.PI / 2;
+        apron.position.set(bx - 9, 0.08, bz + 11);
+        group.add(apron);
+
+        addBox(group, colliders, bx - 9, 4.3, bz - 10, 23, 8.6, 14, a.stoneCreamMat, a, true);
+        addBox(group, colliders, bx - 9, 8.85, bz - 10, 23.8, 0.5, 14.8, a.fireRedMat, a, false);
+        [-16.5, -9, -1.5].forEach(gxDoor => {
+            addBox(group, colliders, bx + gxDoor, 2.5, bz - 2.9, 4.5, 5.0, 0.3, a.glassMat, a, false);
+            addBox(group, colliders, bx + gxDoor, 5.15, bz - 2.85, 4.8, 0.25, 0.4, a.trimMat, a, false);
+        });
+
+        // מגדל אימונים לכבאים עם חלונות
+        addBox(group, colliders, bx - 23, 7.6, bz - 12, 5.0, 15.2, 5.0, a.instStoneWinMat, a, true);
+        addBox(group, colliders, bx - 23, 15.4, bz - 12, 5.5, 0.45, 5.5, a.fireRedMat, a, false);
+
+        const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
+        pad.scale.set(9.5, 9.5, 1);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(bx - 8, 9.12, bz - 10);
+        group.add(pad);
+        addRealisticHelicopter(group, bx - 8, 9.14, bz - 10, -0.4, a.fireRedMat, a.trimMat, a);
+
+        addRealisticVehicle(group, colliders, bx - 16.5, bz + 10, 0, 'fireTruck', a);
+        addRealisticVehicle(group, colliders, bx - 9.0,  bz + 10, 0, 'ladderTruck', a);
+        addRealisticVehicle(group, colliders, bx - 1.5,  bz + 10, 0, 'fireTruck', a);
+
+        addPublicInstitution(group, colliders, bx + 16, bz - 9, 12, 6.8, 17, a.instStoneWinMat, a.roofSlateMat, a);
+        addPublicInstitution(group, colliders, bx + 15, bz + 15, 14, 5.4, 10, a.instCreamWinMat, a.roofTerracottaMat, a);
+
+    } else if (role === 'hospital') {
+        // === 4. בית חולים מרכזי + אמבולנסים + מסוק פינוי רפואי ===
+        const ambBay = new THREE.Mesh(a.unitPlane, a.asphaltMat);
+        ambBay.scale.set(22, 14, 1);
+        ambBay.rotation.x = -Math.PI / 2;
+        ambBay.position.set(bx - 10, 0.08, bz + 13);
+        group.add(ambBay);
+
+        // מגדל אשפוז רב-קומות עם חלונות אדריכליים + אגף מיון קדמי
+        addBox(group, colliders, bx - 9, 6.5, bz - 11, 24, 13.0, 14, a.hospitalWinMat, a, true);
+        addBox(group, colliders, bx - 9, 13.25, bz - 11, 24.8, 0.5, 14.8, a.trimMat, a, false);
+        addBox(group, colliders, bx - 9, 2.2, bz - 2.6, 12, 4.4, 3.2, a.trimMat, a, true);
+        addBox(group, colliders, bx - 9, 4.55, bz - 2.6, 12.6, 0.35, 3.6, a.emsOrangeMat, a, false);
+
+        // סמל רפואה אדום על קיר בית החולים
+        addBox(group, colliders, bx - 9, 9.5, bz - 3.9, 0.9, 2.8, 0.25, a.fireRedMat, a, false);
+        addBox(group, colliders, bx - 9, 9.5, bz - 3.9, 2.8, 0.9, 0.25, a.fireRedMat, a, false);
+
+        const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
+        pad.scale.set(9.5, 9.5, 1);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(bx - 9, 13.52, bz - 11);
+        group.add(pad);
+        addRealisticHelicopter(group, bx - 9, 13.54, bz - 11, 0.2, a.vehicleWhiteMat, a.fireRedMat, a);
+
+        [-16, -10, -4].forEach(ax => {
+            addRealisticVehicle(group, colliders, bx + ax, bz + 13, 0, 'ambulance', a);
+        });
+
+        addPublicInstitution(group, colliders, bx + 16, bz - 8, 12, 6.8, 17, a.instCreamWinMat, a.roofSlateMat, a);
+        addPublicInstitution(group, colliders, bx + 15, bz + 15, 14, 5.4, 10, a.instStoneWinMat, a.roofTerracottaMat, a);
+        addCivicTree(group, bx - 23, bz + 14, a);
+
+    } else {
+        // === 5. שאר המשבצות: קמפוס אוניברסיטה ובתי ספר עם חלונות אדריכליים וחצרות ===
+        const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+
+        if (instSub === 0) {
+            const campusLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+            campusLawn.scale.set(22, 22, 1);
+            campusLawn.rotation.x = -Math.PI / 2;
+            campusLawn.position.set(bx, 0.08, bz);
+            group.add(campusLawn);
+
+            addPublicInstitution(group, colliders, bx, bz - 17, 28, 8.2, 11, a.instCreamWinMat, a.roofTerracottaMat, a);
+            addPublicInstitution(group, colliders, bx - 17, bz + 4, 11, 7.0, 22, a.instStoneWinMat, a.roofSlateMat, a);
+            addPublicInstitution(group, colliders, bx + 17, bz + 4, 11, 7.0, 22, a.instCreamWinMat, a.roofTerracottaMat, a);
+
+            addCivicTree(group, bx - 6, bz - 6, a);
+            addCivicTree(group, bx + 6, bz + 6, a);
+        } else {
+            addPublicInstitution(group, colliders, bx - 12, bz - 12, 22, 7.2, 12, a.instCreamWinMat, a.roofTerracottaMat, a);
+            addPublicInstitution(group, colliders, bx + 14, bz - 10, 14, 6.0, 16, a.instStoneWinMat, a.roofSlateMat, a);
+
+            const court = new THREE.Mesh(a.unitPlane, a.courtMat);
+            court.scale.set(20, 13, 1);
+            court.rotation.x = -Math.PI / 2;
