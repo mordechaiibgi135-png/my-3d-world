@@ -427,3 +427,52 @@ function addRealisticVehicle(group, colliders, x, z, rotY, type, a) {
             v.add(shutter);
         });
 
+const siren = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+siren.scale.set(1.2, 0.15, 0.24);
+siren.position.set(0, 2.38, 2.75);
+// תותח מים כסוף על גג הכבאית
+const cannon = new THREE.Mesh(a.cylGeo, a.rimSilverMat);
+cannon.rotation.x = Math.PI / 4;
+cannon.scale.set(0.12, 0.75, 0.12);
+cannon.position.set(0, 2.48, 1.65);
+[-0.82, 0.82].forEach(hx => {
+const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
+hl.scale.set(0.36, 0.18, 0.08);
+hl.position.set(hx, 0.85, 3.18);
+v.add(hl);
+});
+v.add(chassis, bumper, cab, windshield, rearBody, siren, cannon);
+if (type === 'ladderTruck') {
+[-0.36, 0.36].forEach(lx => {
+const rail = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+rail.scale.set(0.08, 0.16, 5.6);
+rail.position.set(lx, 2.34, -0.45);
+v.add(rail);
+});
+for (let lz = -3.0; lz <= 2.1; lz += 0.55) {
+const rung = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+rung.scale.set(0.72, 0.06, 0.08);
+rung.position.set(0, 2.34, lz);
+v.add(rung);
+}
+}
+[-1.12, 1.12].forEach(wx => {
+addWheel(wx, 2.25, 0.48, 0.28);
+addWheel(wx, -1.25, 0.48, 0.28);
+addWheel(wx, -2.35, 0.48, 0.28);
+});
+}
+group.add(v);
+colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(2.5, 2.4, 5.2)));
+}
+function addCivicTree(group, x, z, isCypress, a) {
+const trunk = new THREE.Mesh(a.cylGeo, a.trunkMat);
+trunk.scale.set(0.24, 2.5, 0.24);
+trunk.position.set(x, 1.25, z);
+const crown = new THREE.Mesh(
+isCypress ? new THREE.ConeGeometry(1.0, 5.2, 8) : new THREE.DodecahedronGeometry(1.85, 0),
+isCypress ? a.cypressMat : a.oakMat
+);
+crown.position.set(x, isCypress ? 4.0 : 3.5, z);
+group.add(trunk, crown);
+}
