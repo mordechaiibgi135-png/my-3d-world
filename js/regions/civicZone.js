@@ -265,3 +265,82 @@ function getCivicAssets() {
     const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb34b2e, roughness: 0.8 }));
     const benchWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.82 }));
     const lampGlobeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.5 }));
+    const vehicleWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.15 }));
+    const policeBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.32, metalness: 0.2 }));
+    const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.2 }));
+    const emsOrangeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 }));
+    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 }));
+    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.55 }));
+    const tireMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+    const rimSilverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.35, metalness: 0.6 }));
+
+    const helipadMat = markShared(new THREE.MeshStandardMaterial({ map: createHelipadTex(), roughness: 0.8 }));
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+    const oakMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e29, roughness: 0.78, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshStandardMaterial({ color: 0x225424, roughness: 0.78, flatShading: true }));
+
+    cachedCivicAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, domeGeo, pedimentGeo, oakCrownGeo, cypressCrownGeo,
+        plazaMat, grassMat, asphaltMat,
+        cityHallMat, courthouseMat, policeStationMat, fireStationMat, hospitalMat,
+        institutionMatA, institutionMatB, trimIvoryMat, glassCurtainMat, goldDomeMat,
+        roofStoneLightMat, roofTerracottaMat, benchWoodMat, lampGlobeMat,
+        vehicleWhiteMat, policeBlueMat, fireRedMat, emsOrangeMat, sirenBlueMat, sirenRedMat,
+        tireMat, rimSilverMat, helipadMat, trunkMat, oakMat, cypressMat
+    };
+    return cachedCivicAssets;
+}
+
+function buildBatchedInstances(parent, geo, mat, items) {
+    if (!items || items.length === 0) return;
+    const im = new THREE.InstancedMesh(geo, mat, items.length);
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        _dummy.position.set(it.x, it.y, it.z);
+        _dummy.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0);
+        _dummy.scale.set(it.sx, it.sy, it.sz);
+        _dummy.updateMatrix();
+        im.setMatrixAt(i, _dummy.matrix);
+    }
+    parent.add(im);
+}
+
+function createSlotContext(group, colliders, bx, bz, rotY, a) {
+    const slotGroup = new THREE.Group();
+    slotGroup.position.set(bx, 0, bz);
+    slotGroup.rotation.y = rotY;
+    group.add(slotGroup);
+
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
+
+    const pushRotatedCollider = (lx, ly, lz, w, h, d) => {
+        const wx = bx + lx * cos + lz * sin;
+        const wz = bz - lx * sin + lz * cos;
+        const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+        colliders.push(new THREE.Box3().setFromCenterAndSize(
+            new THREE.Vector3(wx, ly, wz),
+            new THREE.Vector3(swap ? d : w, h, swap ? w : d)
+        ));
+    };
+
+    const batches = {
+        trimBoxes: [], benchWood: [], darkCyls: [],
+        lampGlobes: [], trunks: [], oaks: [], cypresses: []
+    };
+
+    const box = (x, y, z, w, h, d, mat, collide = true) => {
+        if (mat === a.trimIvoryMat && !collide) {
+            batches.trimBoxes.push({ x, y, z, sx: w, sy: h, sz: d });
+            return null;
+        }
+        const m = new THREE.Mesh(a.unitBox, mat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        slotGroup.add(m);
+        if (collide) pushRotatedCollider(x, y, z, w, h, d);
+        return m;
+    };
+
+    return { slotGroup, box, pushRotatedCollider, batches };
+}
