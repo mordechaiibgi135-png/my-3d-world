@@ -647,5 +647,3 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         }
     }
 }
-השתמש בקוד בזהירות.
-הדבק את 6 החלקים הקצרים ברצף לתוך js/regions/civicZone.js, שמור והרץ את deploy.bat. שלח לי את הקובץ הבא שתרצה שנשדרג (אמשיך לשמור על בלוקים של עד 100 שורות תמיד!).
