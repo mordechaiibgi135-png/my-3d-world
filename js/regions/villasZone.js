@@ -446,3 +446,10 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
     buildBatchedInstances(group, a.unitPlane, a.poolBorderMat, poolBorders);
     buildBatchedInstances(group, a.unitPlane, a.poolWaterMat, poolWaters);
 
+wallBuckets.forEach((items, i) => buildBatchedInstances(group, a.unitBox, a.wallMats[i], items));
+roofBuckets.forEach((items, i) => buildBatchedInstances(group, a.gableRoofGeo, a.roofMats[i], items));
+buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
+buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
+buildBatchedInstances(group, a.pineTierGeo, a.pineMat, pines);
+buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
+}
