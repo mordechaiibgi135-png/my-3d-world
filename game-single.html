@@ -2558,6 +2558,29 @@ function createGableRoofGeo() {
     geo.translate(0, 0, -0.5);
     return geo;
 }
+function createSingleVillaWindowTex(baseHex, hasTwoWindows) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 128, 128);
+
+    // חלון קטן ונקי באותה שפה בדיוק של מבני העיר — אחד או שניים בלבד!
+    ctx.fillStyle = '#1e293b';
+    if (hasTwoWindows) {
+        ctx.fillRect(26, 48, 18, 22);
+        ctx.fillRect(84, 48, 18, 22);
+    } else {
+        ctx.fillRect(55, 48, 18, 22);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
 function getVillaAssets() {
     if (cachedVillaAssets) return cachedVillaAssets;
 
@@ -2583,18 +2606,13 @@ function getVillaAssets() {
     const poleMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
     const sharedBulbMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
 
-    // טקסטורת החלונות המקורית והאהובה שלך (TextureGenerator.createBuildingTexture) בגוונים חמים של וילות!
-    const wallColors = ['#e8d5b7', '#dfc5a2', '#d6b892', '#ede0cc'];
-    const wallMats = wallColors.map(hex => {
-        const tex = TextureGenerator.createBuildingTexture(hex);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(1, 0.35);
-        return markShared(new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: tex,
-            roughness: 0.75
-        }));
-    });
+    // 4 סגנונות קיר חמים ועשירים: חלקם עם חלון קטן בודד, חלקם עם זוג מרווח, ואחד חלק ונקי
+    const wallMats = [
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#e8d5b7', false), roughness: 0.82 })),
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#dfc5a2', true), roughness: 0.82 })),
+        markShared(new THREE.MeshStandardMaterial({ color: 0xd6b892, roughness: 0.82 })),
+        markShared(new THREE.MeshStandardMaterial({ map: createSingleVillaWindowTex('#ede0cc', false), roughness: 0.82 }))
+    ];
 
     const roofMats = [
         markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#b53d1c', '#731e09', '#d95834'), roughness: 0.78 })),
@@ -2616,6 +2634,7 @@ function getVillaAssets() {
     };
     return cachedVillaAssets;
 }
+
 
 function buildBatchedInstances(group, geo, mat, items) {
     if (!items || items.length === 0) return;
