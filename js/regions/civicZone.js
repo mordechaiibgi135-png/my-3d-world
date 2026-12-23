@@ -611,7 +611,7 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
 
         const pediment = new THREE.Mesh(a.pedimentGeo, a.trimIvoryMat);
         pediment.scale.set(20.5, 2.5, 2.0);
-        pediment.position.set(0, 10.5, 1.0);
+        pediment.position.set(0, 10.22, 1.0);
         ctx.slotGroup.add(pediment);
 
         [-8.75, -6.25, -3.75, -1.25, 1.25, 3.75, 6.25, 8.75].forEach(ox => {
