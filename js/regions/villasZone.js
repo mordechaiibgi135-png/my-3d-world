@@ -215,3 +215,136 @@ function getVillaAssets() {
     };
     return cachedVillaAssets;
 }
+function addBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
+}
+
+function addSafeVariedTree(group, x, z, treeType, footprints, a) {
+    const pad = 2.4;
+    for (let i = 0; i < footprints.length; i++) {
+        const fp = footprints[i];
+        if (x > fp.minX - pad && x < fp.maxX + pad && z > fp.minZ - pad && z < fp.maxZ + pad) {
+            return;
+        }
+    }
+
+    const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
+    trunk.position.set(x, 1.25, z);
+    group.add(trunk);
+
+    if (treeType === 0) {
+        const crown = new THREE.Mesh(a.oakCrownGeo, a.oakMat);
+        crown.position.set(x, 3.35, z);
+        group.add(crown);
+    } else if (treeType === 1) {
+        [
+            { y: 2.8, r: 1.8, h: 2.1 },
+            { y: 4.1, r: 1.35, h: 1.9 },
+            { y: 5.3, r: 0.9, h: 1.6 }
+        ].forEach(tier => {
+            const cone = new THREE.Mesh(a.pineTierGeo, a.pineMat);
+            cone.scale.set(tier.r, tier.h, tier.r);
+            cone.position.set(x, tier.y, z);
+            group.add(cone);
+        });
+    } else {
+        const cypress = new THREE.Mesh(a.cypressCrownGeo, a.cypressMat);
+        cypress.position.set(x, 3.9, z);
+        group.add(cypress);
+    }
+}
+
+// וילה מרווחת ומהודרת בתוך חצר מגודרת עם שביל אבן, פרגולת עץ ובריכת שחייה אופציונלית!
+function addLuxuryVillaEstate(group, colliders, footprints, cx, cz, cfg, a) {
+    const { w, h, d, wallMat, roofMat, isFlat, rot90, is2S, hasPool, facingZ } = cfg;
+
+    // 1. חומת חצר נמוכה ומסודרת סביב המגרש (24x24 מטר) עם פתח כניסה
+    const plotR = 12.2;
+    const wallH = 1.05;
+    const doorDir = facingZ; // +1 פונה דרומה (+Z), -1 פונה צפונה (-Z)
+
+    addBox(group, colliders, a.unitBox, cx - plotR, wallH * 0.5, cz, 0.35, wallH, plotR * 2, a.gardenWallMat, true);
+    addBox(group, colliders, a.unitBox, cx + plotR, wallH * 0.5, cz, 0.35, wallH, plotR * 2, a.gardenWallMat, true);
+    addBox(group, colliders, a.unitBox, cx, wallH * 0.5, cz - doorDir * plotR, plotR * 2, wallH, 0.35, a.gardenWallMat, true);
+
+    // חזית החומה עם פתח לשביל הכניסה ברוחב 4 מטר
+    addBox(group, colliders, a.unitBox, cx - 7.1, wallH * 0.5, cz + doorDir * plotR, 10.2, wallH, 0.35, a.gardenWallMat, true);
+    addBox(group, colliders, a.unitBox, cx + 7.1, wallH * 0.5, cz + doorDir * plotR, 10.2, wallH, 0.35, a.gardenWallMat, true);
+
+    // 2. שביל אבן מרוצף מהרחוב אל דלת הכניסה של הווילה
+    const pathLen = 8.5;
+    const path = new THREE.Mesh(a.unitPlane, a.pavingMat);
+    path.scale.set(3.4, pathLen, 1);
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(cx, 0.09, cz + doorDir * (plotR - pathLen * 0.5));
+    group.add(path);
+
+    // 3. מבנה הווילה עצמו (מוזז מעט לאחור כדי להשאיר חצר קדמית יפה)
+    const hx = cx - (hasPool ? 2.2 : 0);
+    const hz = cz - doorDir * 2.5;
+
+    addBox(group, colliders, a.unitBox, hx, h * 0.5, hz, w, h, d, wallMat, true);
+    footprints.push({
+        minX: hx - w * 0.5 - 1.5,
+        maxX: hx + w * 0.5 + 1.5,
+        minZ: hz - d * 0.5 - 1.5,
+        maxZ: hz + d * 0.5 + 1.5
+    });
+
+    // פרגולת עץ מעל מרפסת הכניסה
+    const pergZ = hz + doorDir * (d * 0.5 + 1.2);
+    [-w * 0.32, w * 0.32].forEach(ox => {
+        addBox(group, colliders, a.unitBox, hx + ox, 1.4, pergZ, 0.24, 2.8, 0.24, a.woodPergolaMat, false);
+    });
+    addBox(group, colliders, a.unitBox, hx, 2.85, pergZ - doorDir * 0.5, w * 0.72, 0.22, 2.4, a.woodPergolaMat, false);
+
+    // קומה שנייה + גג רעפים או גג שטוח מודרני
+    let topY = h;
+    let topW = w;
+    let topD = d;
+
+    if (is2S) {
+        const h2 = 2.8;
+        topW = w * 0.74;
+        topD = d * 0.76;
+        addBox(group, colliders, a.unitBox, hx, h + h2 * 0.5, hz, topW, h2, topD, wallMat, false);
+        topY = h + h2;
+    }
+
+    if (isFlat) {
+        addBox(group, colliders, a.unitBox, hx, topY + 0.2, hz, topW + 0.6, 0.4, topD + 0.6, a.flatRoofMat, false);
+    } else {
+        const roof = new THREE.Mesh(a.gableRoofGeo, roofMat);
+        const roofH = Math.min(topW, topD) * 0.34;
+        if (rot90) {
+            roof.scale.set(topD + 0.7, roofH, topW + 0.7);
+            roof.rotation.y = Math.PI / 2;
+        } else {
+            roof.scale.set(topW + 0.7, roofH, topD + 0.7);
+        }
+        roof.position.set(hx, topY, hz);
+        group.add(roof);
+    }
+
+    // 4. בריכת שחייה פרטית בחצר הצדדית
+    if (hasPool) {
+        const px = cx + 6.8;
+        const pz = cz - doorDir * 1.5;
+        const border = new THREE.Mesh(a.unitPlane, a.poolBorderMat);
+        border.scale.set(5.4, 8.2, 1);
+        border.rotation.x = -Math.PI / 2;
+        border.position.set(px, 0.08, pz);
+
+        const water = new THREE.Mesh(a.unitPlane, a.poolWaterMat);
+        water.scale.set(4.4, 7.2, 1);
+        water.rotation.x = -Math.PI / 2;
+        water.position.set(px, 0.1, pz);
+
+        group.add(border, water);
+        footprints.push({ minX: px - 3.2, maxX: px + 3.2, minZ: pz - 4.6, maxZ: pz + 4.6 });
+    }
+}
