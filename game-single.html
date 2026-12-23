@@ -2783,6 +2783,49 @@ var buildVillasSlot = function buildVillasSlot(group, colliders, lamps, bx, bz, 
                 poolWaters.push({ x: px, y: 0.11, z: pz, rx: -Math.PI / 2, sx: 3.6, sy: 6.0, sz: 1 });
                 footprints.push({ minX: px - 2.8, maxX: px + 2.8, minZ: pz - 4.0, maxZ: pz + 4.0 });
             }
+}
+});
+// פיזור טבעי וחופשי של עצים (ללא שורות ישרות)
+const trunks = [], oaks = [], pines = [], cypresses = [];
+const treeSpots = [
+[-23, -22], [-7, -23], [8, -21], [23, -22],
+[-24,  -2], [-8,  -6], [9,   5], [24,  -3],
+[-22,  22], [-6,  23], [8,  22], [23,  21]
+];
+treeSpots.forEach(([ox, oz], i) => {
+const jx = Math.sin(gx * 13.7 + i * 2.1) * 2.1;
+const jz = Math.cos(gz * 17.3 + i * 1.9) * 2.1;
+const tx = bx + ox + jx;
+const tz = bz + oz + jz;
+const pad = 2.6;
+for (let f = 0; f < footprints.length; f++) {
+const fp = footprints[f];
+if (tx > fp.minX - pad && tx < fp.maxX + pad && tz > fp.minZ - pad && tz < fp.maxZ + pad) return;
+}
+trunks.push({ x: tx, y: 1.25, z: tz, sx: 1, sy: 1, sz: 1 });
+const treeType = (idx + i * 2) % 3;
+if (treeType === 0) {
+oaks.push({ x: tx, y: 3.35, z: tz, sx: 1, sy: 1, sz: 1 });
+} else if (treeType === 1) {
+pines.push(
+{ x: tx, y: 2.8, z: tz, sx: 1.8, sy: 2.1, sz: 1.8 },
+{ x: tx, y: 4.1, z: tz, sx: 1.35, sy: 1.9, sz: 1.35 },
+{ x: tx, y: 5.3, z: tz, sx: 0.9, sy: 1.6, sz: 0.9 }
+);
+} else {
+cypresses.push({ x: tx, y: 3.9, z: tz, sx: 1, sy: 1, sz: 1 });
+}
+});
+buildBatchedInstances(group, a.unitBox, a.trimStoneMat, trimCornices);
+buildBatchedInstances(group, a.unitBox, a.flatRoofMat, flatRoofs);
+buildBatchedInstances(group, a.unitPlane, a.poolBorderMat, poolBorders);
+buildBatchedInstances(group, a.unitPlane, a.poolWaterMat, poolWaters);
+wallBuckets.forEach((items, i) => buildBatchedInstances(group, a.unitBox, a.wallMats[i], items));
+roofBuckets.forEach((items, i) => buildBatchedInstances(group, a.gableRoofGeo, a.roofMats[i], items));
+buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
+buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
+buildBatchedInstances(group, a.pineTierGeo, a.pineMat, pines);
+buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 }
 
