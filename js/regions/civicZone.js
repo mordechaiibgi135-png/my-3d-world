@@ -344,3 +344,64 @@ function createSlotContext(group, colliders, bx, bz, rotY, a) {
 
     return { slotGroup, box, pushRotatedCollider, batches };
 }
+function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
+    ctx.box(x, h * 0.5, z, w, h, d, facadeMat, true);
+    ctx.box(x, h + 0.14, z, w + 0.3, 0.28, d + 0.3, a.trimIvoryMat, false);
+    ctx.box(x, h + 0.34, z, w * 0.92, 0.14, d * 0.92, roofMat, false);
+}
+
+function addParkBenchAndLamp(ctx, x, z, rotY) {
+    const c = Math.cos(rotY);
+    const s = Math.sin(rotY);
+    const lx = x + 1.45 * c - 0.15 * s;
+    const lz = z - 1.45 * s - 0.15 * c;
+
+    ctx.batches.benchWood.push(
+        { x, y: 0.45, z, ry: rotY, sx: 2.0, sy: 0.08, sz: 0.52 },
+        { x: x - 0.22 * s, y: 0.7, z: z - 0.22 * c, ry: rotY, sx: 2.0, sy: 0.42, sz: 0.08 }
+    );
+    ctx.batches.darkCyls.push({ x: lx, y: 1.85, z: lz, sx: 0.07, sy: 3.6, sz: 0.07 });
+    ctx.batches.lampGlobes.push({ x: lx, y: 3.8, z: lz, sx: 0.26, sy: 0.3, sz: 0.26 });
+}
+
+function addCleanHelicopter(ctx, x, y, z, rotY, mainMat, stripeMat, a) {
+    const h = new THREE.Group();
+    h.position.set(x, y, z);
+    h.rotation.y = rotY;
+
+    const fuselage = new THREE.Mesh(a.sphereGeo, mainMat);
+    fuselage.scale.set(0.95, 0.82, 1.85);
+    fuselage.position.set(0, 1.0, 0.15);
+
+    const cockpit = new THREE.Mesh(a.sphereGeo, a.glassCurtainMat);
+    cockpit.scale.set(0.86, 0.7, 1.25);
+    cockpit.position.set(0, 0.96, 0.95);
+
+    const tailBoom = new THREE.Mesh(a.cylGeo, mainMat);
+    tailBoom.rotation.x = Math.PI / 2;
+    tailBoom.scale.set(0.2, 2.4, 0.2);
+    tailBoom.position.set(0, 1.2, -2.15);
+
+    const tailFin = new THREE.Mesh(a.unitBox, stripeMat);
+    tailFin.scale.set(0.1, 0.9, 0.5);
+    tailFin.position.set(0, 1.5, -3.25);
+
+    [-0.65, 0.65].forEach(sx => {
+        const skid = new THREE.Mesh(a.cylGeo, a.tireMat);
+        skid.rotation.x = Math.PI / 2;
+        skid.scale.set(0.05, 2.8, 0.05);
+        skid.position.set(sx, 0.06, 0.15);
+        h.add(skid);
+    });
+
+    [0.35, 0.35 + Math.PI / 2].forEach(ang => {
+        const blade = new THREE.Mesh(a.unitBox, a.tireMat);
+        blade.scale.set(6.2, 0.04, 0.18);
+        blade.position.set(0, 1.98, 0.1);
+        blade.rotation.y = ang;
+        h.add(blade);
+    });
+
+    h.add(fuselage, cockpit, tailBoom, tailFin);
+    ctx.slotGroup.add(h);
+}
