@@ -213,3 +213,169 @@ function addVillaStreetLamps(group, lamps, bx, bz, a) {
     buildBatchedInstances(group, a.bulbGeo, a.sharedBulbMat, bulbs);
     if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 }
+export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const wCount = a.wallMats.length;
+    const footprints = [];
+
+    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.06, bz);
+    group.add(grass);
+
+    addVillaStreetLamps(group, lamps, bx, bz, a);
+
+    const gardenWalls = [];
+    const pergolas = [];
+    const flatRoofs = [];
+    const poolBorders = [];
+    const poolWaters = [];
+    const wallBuckets = a.wallMats.map(() => []);
+    const roofBuckets = a.roofMats.map(() => []);
+
+    // 3 אחוזות וילה מרווחות וריאליסטיות (בלי עומס יתר ובלי שבילי אבן)
+    const estates = [
+        { ox: -16.5, oz: -16.0, facingZ: -1, w: 10.6, h: 3.7, d: 8.4, plotW: 12.2, plotD: 12.0 },
+        { ox:  16.5, oz: -16.0, facingZ: -1, w: 10.2, h: 3.7, d: 8.0, plotW: 12.2, plotD: 12.0 },
+        { ox:   0.0, oz:  16.0, facingZ:  1, w: 11.4, h: 3.8, d: 8.6, plotW: 25.0, plotD: 12.0 }
+    ];
+
+    const wallH = 0.95;
+
+    estates.forEach((est, eIdx) => {
+        const hash = Math.abs(gx * 7 + gz * 13 + idx + eIdx * 5);
+        const cx = bx + est.ox;
+        const cz = bz + est.oz;
+        const doorDir = est.facingZ;
+        const pW = est.plotW;
+        const pD = est.plotD;
+        const wIdx = hash % wCount;
+        const rIdx = (hash + eIdx) % 4;
+        const isFlat = (hash % 3) === 0;
+        const rot90 = (hash % 2) === 1;
+        const is2S = (hash % 2) === 0;
+        const hasPool = (eIdx === 2) || ((hash + eIdx) % 3 === 0);
+
+        // חומת אבן נמוכה ונקייה סביב הגינה עם פתח כניסה
+        const sideSeg = (pW * 2 - 4.4) * 0.5;
+        gardenWalls.push(
+            { x: cx - pW, y: wallH * 0.5, z: cz, sx: 0.32, sy: wallH, sz: pD * 2 },
+            { x: cx + pW, y: wallH * 0.5, z: cz, sx: 0.32, sy: wallH, sz: pD * 2 },
+            { x: cx, y: wallH * 0.5, z: cz - doorDir * pD, sx: pW * 2, sy: wallH, sz: 0.32 },
+            { x: cx - (pW - sideSeg * 0.5), y: wallH * 0.5, z: cz + doorDir * pD, sx: sideSeg, sy: wallH, sz: 0.32 },
+            { x: cx + (pW - sideSeg * 0.5), y: wallH * 0.5, z: cz + doorDir * pD, sx: sideSeg, sy: wallH, sz: 0.32 }
+        );
+
+        // מבנה הווילה הראשי + אגף צדדי מדורג למראה אדריכלי אמיתי
+        const hx = cx - (hasPool ? 2.4 : 0);
+        const hz = cz - doorDir * 1.8;
+        wallBuckets[wIdx].push({ x: hx, y: est.h * 0.5, z: hz, sx: est.w, sy: est.h, sz: est.d });
+
+        // אגף צדדי נמוך (חדר משפחה/חניה מקורה)
+        const wingW = 4.4;
+        const wingH = 3.0;
+        const wingD = est.d * 0.72;
+        const wingX = hx - est.w * 0.5 - wingW * 0.5 + 0.1;
+        wallBuckets[wIdx].push({ x: wingX, y: wingH * 0.5, z: hz, sx: wingW, sy: wingH, sz: wingD });
+        flatRoofs.push({ x: wingX, y: wingH + 0.16, z: hz, sx: wingW + 0.4, sy: 0.32, sz: wingD + 0.4 });
+
+        colliders.push(new THREE.Box3().setFromCenterAndSize(
+            new THREE.Vector3(hx - wingW * 0.25, est.h * 0.5, hz),
+            new THREE.Vector3(est.w + wingW * 0.5, est.h, est.d)
+        ));
+        footprints.push({
+            minX: wingX - wingW * 0.5 - 1.5,
+            maxX: hx + est.w * 0.5 + 1.5,
+            minZ: hz - est.d * 0.5 - 1.5,
+            maxZ: hz + est.d * 0.5 + 1.5
+        });
+
+        // פרגולת עץ עדינה מעל מרפסת הגינה
+        const pergZ = hz + doorDir * (est.d * 0.5 + 1.1);
+        pergolas.push(
+            { x: hx - est.w * 0.3, y: 1.35, z: pergZ, sx: 0.22, sy: 2.7, sz: 0.22 },
+            { x: hx + est.w * 0.3, y: 1.35, z: pergZ, sx: 0.22, sy: 2.7, sz: 0.22 },
+            { x: hx, y: 2.75, z: pergZ - doorDir * 0.45, sx: est.w * 0.68, sy: 0.2, sz: 2.2 }
+        );
+
+        // קומה שנייה מדורגת + גג
+        let topY = est.h;
+        let topW = est.w;
+        let topD = est.d;
+        if (is2S) {
+            const h2 = 2.7;
+            topW = est.w * 0.68;
+            topD = est.d * 0.74;
+            wallBuckets[wIdx].push({ x: hx + 0.6, y: est.h + h2 * 0.5, z: hz, sx: topW, sy: h2, sz: topD });
+            topY = est.h + h2;
+        }
+
+        if (isFlat) {
+            flatRoofs.push({ x: hx + (is2S ? 0.6 : 0), y: topY + 0.18, z: hz, sx: topW + 0.5, sy: 0.36, sz: topD + 0.5 });
+        } else {
+            const roofH = Math.min(topW, topD) * 0.32;
+            roofBuckets[rIdx].push({
+                x: hx + (is2S ? 0.6 : 0), y: topY, z: hz,
+                ry: rot90 ? Math.PI / 2 : 0,
+                sx: (rot90 ? topD : topW) + 0.6,
+                sy: roofH,
+                sz: (rot90 ? topW : topD) + 0.6
+            });
+        }
+
+        // בריכת שחייה פרטית
+        if (hasPool) {
+            const px = cx + (eIdx === 2 ? 12.5 : 7.0);
+            const pz = cz - doorDir * 1.2;
+            poolBorders.push({ x: px, y: 0.08, z: pz, rx: -Math.PI / 2, sx: 5.2, sy: 8.0, sz: 1 });
+            poolWaters.push({ x: px, y: 0.1, z: pz, rx: -Math.PI / 2, sx: 4.3, sy: 7.1, sz: 1 });
+            footprints.push({ minX: px - 3.2, maxX: px + 3.2, minZ: pz - 4.6, maxZ: pz + 4.6 });
+        }
+    });
+
+    // עצים מגוונים בגינות ללא חפיפה
+    const trunks = [], oaks = [], pines = [], cypresses = [];
+    const treeSpots = [
+        [-24, -22], [-7, -22], [7, -22], [24, -22],
+        [-20,  22], [-8,  22], [20,  22],
+        [-22,  -6], [22,  -6], [-18,  8], [18,  8]
+    ];
+
+    treeSpots.forEach(([ox, oz], i) => {
+        const tx = bx + ox;
+        const tz = bz + oz;
+        const pad = 2.4;
+        for (let f = 0; f < footprints.length; f++) {
+            const fp = footprints[f];
+            if (tx > fp.minX - pad && tx < fp.maxX + pad && tz > fp.minZ - pad && tz < fp.maxZ + pad) return;
+        }
+        trunks.push({ x: tx, y: 1.25, z: tz, sx: 1, sy: 1, sz: 1 });
+        const treeType = (idx + i) % 3;
+        if (treeType === 0) {
+            oaks.push({ x: tx, y: 3.35, z: tz, sx: 1, sy: 1, sz: 1 });
+        } else if (treeType === 1) {
+            pines.push(
+                { x: tx, y: 2.8, z: tz, sx: 1.8, sy: 2.1, sz: 1.8 },
+                { x: tx, y: 4.1, z: tz, sx: 1.35, sy: 1.9, sz: 1.35 },
+                { x: tx, y: 5.3, z: tz, sx: 0.9, sy: 1.6, sz: 0.9 }
+            );
+        } else {
+            cypresses.push({ x: tx, y: 3.9, z: tz, sx: 1, sy: 1, sz: 1 });
+        }
+    });
+
+    buildBatchedInstances(group, a.unitBox, a.gardenWallMat, gardenWalls);
+    buildBatchedInstances(group, a.unitBox, a.woodPergolaMat, pergolas);
+    buildBatchedInstances(group, a.unitBox, a.flatRoofMat, flatRoofs);
+    buildBatchedInstances(group, a.unitPlane, a.poolBorderMat, poolBorders);
+    buildBatchedInstances(group, a.unitPlane, a.poolWaterMat, poolWaters);
+
+    wallBuckets.forEach((items, i) => buildBatchedInstances(group, a.unitBox, a.wallMats[i], items));
+    roofBuckets.forEach((items, i) => buildBatchedInstances(group, a.gableRoofGeo, a.roofMats[i], items));
+
+    buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
+    buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
+    buildBatchedInstances(group, a.pineTierGeo, a.pineMat, pines);
+    buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
+}
