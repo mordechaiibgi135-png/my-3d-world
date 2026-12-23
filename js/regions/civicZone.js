@@ -609,11 +609,7 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         addParkBenchAndLamp(ctx, -10, 14, 0);
         addParkBenchAndLamp(ctx,  10, 14, 0);
         [[-22, 12], [-22, 20], [22, 14], [22, 21]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 0));
-השתמש בקוד בזהירות.
 
-חלק 7 מתוך 7 (הדבק מיד מתחת לחלק 6)
-
-javascript
     } else if (role === 'police') {
         addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
 
