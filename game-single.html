@@ -1659,7 +1659,14 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
             const court = new THREE.Mesh(a.unitPlane, a.courtMat);
             court.scale.set(20, 13, 1);
             court.rotation.x = -Math.PI / 2;
-
+court.position.set(bx - 10, 0.08, bz + 12);
+group.add(court);
+addCivicTree(group, bx + 8, bz + 12, a);
+addCivicTree(group, bx + 16, bz + 12, a);
+addCivicTree(group, bx + 12, bz + 19, a);
+}
+}
+}
 }
 
 
