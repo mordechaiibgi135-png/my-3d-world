@@ -226,7 +226,7 @@ function getCivicAssets() {
     const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.0, 5.2, 7));
 
     const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.88 }));
-    const grassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3f702f, roughness: 0.9 }));
+    const grassMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicGrassTex(), roughness: 0.92 }));
     const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.88 }));
 
     const courthouseMat = markShared(new THREE.MeshStandardMaterial({
