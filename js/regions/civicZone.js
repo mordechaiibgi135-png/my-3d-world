@@ -397,7 +397,7 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
     const rMats = a._paletteRoofMats;
     let topMat = a.trimIvoryMat;
 
-    if (facadeMat === a.policeStationMat) {
+    if (facadeMat === a.policeStationMat || (x === 18 && z === -9 && roofMat === a.policeBlueMat)) {
         topMat = rMats.blue;
     } else if (x === 18 && z === -9) {
         topMat = rMats.red;
@@ -411,7 +411,6 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
 
     ctx.box(x, h + 0.04, z, w, 0.08, d, topMat, false);
 }
-
 
 
 
