@@ -160,3 +160,95 @@ function createTerracottaTileTex(baseHex, darkHex, lightHex) {
     tex.repeat.set(1.5, 1.5);
     return tex;
 }
+function createGableRoofGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
+}
+
+function getRuralAssets() {
+    if (cachedRuralAssets) return cachedRuralAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 16));
+    const coneGeo = markShared(new THREE.ConeGeometry(1, 1, 16));
+    const gableRoofGeo = markShared(createGableRoofGeo());
+
+    const greenhouseGeo = markShared(new THREE.CylinderGeometry(3.4, 3.4, 19, 14, 1, false, 0, Math.PI));
+    greenhouseGeo.rotateZ(Math.PI / 2);
+    greenhouseGeo.rotateY(Math.PI / 2);
+
+    const hayBaleGeo = markShared(new THREE.CylinderGeometry(1.0, 1.0, 1.5, 12));
+    hayBaleGeo.rotateZ(Math.PI / 2);
+
+    const plantBushGeo = markShared(new THREE.DodecahedronGeometry(0.4, 0));
+    const veggieFruitGeo = markShared(new THREE.SphereGeometry(0.11, 6, 5));
+    const fieldCabbageGeo = markShared(new THREE.DodecahedronGeometry(0.36, 0));
+    const wheatClumpGeo = markShared(new THREE.ConeGeometry(0.32, 0.95, 5));
+
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.22, 0.36, 2.6, 6));
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.9, 0));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.05, 5.4, 8));
+
+    const meadowMat = markShared(new THREE.MeshStandardMaterial({ map: createRuralMeadowTex(), roughness: 0.94 }));
+    const plowedFieldMat = markShared(new THREE.MeshStandardMaterial({ map: createNaturalFieldTex('#7a5c43', '#5c432e', null), roughness: 0.94 }));
+    const wheatFieldMat = markShared(new THREE.MeshStandardMaterial({ map: createNaturalFieldTex('#9c7d48', '#785e32', '#cfa44c'), roughness: 0.9 }));
+    const greenFieldMat = markShared(new THREE.MeshStandardMaterial({ map: createNaturalFieldTex('#69503b', '#523c2a', '#487334'), roughness: 0.92 }));
+
+    const patioStoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdfd5c5, roughness: 0.88 }));
+    const trimStoneMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf6efe4, roughness: 0.8 }));
+    const concreteTowerMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.86 }));
+    const barnWoodMat = markShared(new THREE.MeshStandardMaterial({ map: createBarnWoodTex(), roughness: 0.86 }));
+    const farmHouseMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf3eadc, roughness: 0.84 }));
+    const siloMetalMat = markShared(new THREE.MeshStandardMaterial({ map: createSiloMetalTex(), roughness: 0.45, metalness: 0.35 }));
+    const steelMat = markShared(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.4 }));
+    const hayMat = markShared(new THREE.MeshStandardMaterial({ map: createHayBaleTex(), roughness: 0.9 }));
+    const greenhouseMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.42, roughness: 0.25, side: THREE.DoubleSide }));
+    const soilBedMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.95 }));
+    const plantBushMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.78, flatShading: true }));
+    const fieldCabbageMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4d8c3a, roughness: 0.78, flatShading: true }));
+    const veggieFruitMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+    const wheatStalkMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdca842, roughness: 0.85, flatShading: true }));
+
+    // חומרי טרקטור חקלאי
+    const tractorRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5, metalness: 0.25 }));
+    const tireRubberMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+
+    const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#b34b2e', '#752713', '#cf6648'), roughness: 0.78 }));
+    const roofSlateMat = markShared(new THREE.MeshStandardMaterial({ map: createTerracottaTileTex('#475569', '#1e293b', '#64748b'), roughness: 0.78 }));
+
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+    const oakMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3d6e29, roughness: 0.78, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshStandardMaterial({ color: 0x265425, roughness: 0.78, flatShading: true }));
+
+    cachedRuralAssets = {
+        unitBox, unitPlane, cylGeo, coneGeo, gableRoofGeo, greenhouseGeo, hayBaleGeo,
+        plantBushGeo, veggieFruitGeo, fieldCabbageGeo, wheatClumpGeo, trunkGeo, oakCrownGeo, cypressCrownGeo,
+        meadowMat, plowedFieldMat, wheatFieldMat, greenFieldMat, patioStoneMat, trimStoneMat,
+        concreteTowerMat, barnWoodMat, farmHouseMat, siloMetalMat, steelMat, hayMat,
+        greenhouseMat, soilBedMat, plantBushMat, fieldCabbageMat, veggieFruitMat, wheatStalkMat,
+        tractorRedMat, tireRubberMat, roofTerracottaMat, roofSlateMat, trunkMat, oakMat, cypressMat
+    };
+    return cachedRuralAssets;
+}
+
+function buildBatchedInstances(group, geo, mat, items) {
+    if (!items || items.length === 0) return;
+    const im = new THREE.InstancedMesh(geo, mat, items.length);
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        _dummy.position.set(it.x, it.y, it.z);
+        _dummy.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0);
+        _dummy.scale.set(it.sx, it.sy, it.sz);
+        _dummy.updateMatrix();
+        im.setMatrixAt(i, _dummy.matrix);
+    }
+    group.add(im);
+}
