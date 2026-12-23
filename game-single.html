@@ -3881,6 +3881,55 @@ function createShopContext(group, colliders, bx, bz, rotY, a) {
 
     return { slotGroup, b, addStoreBuilding, addGround, addParkedCar, addLawnBenchAndTree };
 }
+var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getShopAssets();
+    const rotSteps = Math.abs(gx * 3 + gz * 5 + idx) % 4;
+    const rotY = rotSteps * (Math.PI / 2);
+    const ctx = createShopContext(group, colliders, bx, bz, rotY, a);
+
+    // ריצוף טיילת קניות בסיסי
+    ctx.addGround(0, 0.06, 0, 75, 75, a.promenadeMat);
+
+    const layoutType = Math.abs(gx + gz * 2 + idx) % 3;
+
+    if (layoutType === 0) {
+        // === סגנון 1: קניון מרכזי דו-קומתי + חניון חזיתי מסודר עם מכוניות ===
+        ctx.addStoreBuilding(0, -14, 34, 10.5, 18, a.mallTwoStoryMat, a.roofIvoryMat);
+        ctx.addStoreBuilding(-21, -8, 8, 6.2, 14, a.stripSingleMat, a.roofTerracottaMat);
+        ctx.addStoreBuilding( 21, -8, 8, 6.2, 14, a.stripWarmMat, a.roofSlateMat);
+
+        // חניון חזיתי מסודר + מכוניות חונות
+        ctx.addGround(0, 0.08, 13, 44, 18, a.parkingMat);
+        [-16, -11, -6, 6, 11, 16].forEach((cx, i) => {
+            ctx.addParkedCar(cx, 7.5, 0, a.carPalette[(i + idx) % a.carPalette.length]);
+            if (i % 2 === 0) {
+                ctx.addParkedCar(cx, 18.5, Math.PI, a.carPalette[(i + 2) % a.carPalette.length]);
+            }
+        });
+
+        // איי ירק וספסלים משני צדי הכניסה לקניון
+        ctx.addGround(-17, 0.08, 0, 12, 6, a.grassMat);
+        ctx.addGround( 17, 0.08, 0, 12, 6, a.grassMat);
+        ctx.addLawnBenchAndTree(-17, 0, 0);
+        ctx.addLawnBenchAndTree( 17, 0, 0);
+
+    } else if (layoutType === 1) {
+        // === סגנון 2: מתחם קניות פתוח בצורת ר' ("ביג") עם חניון מרכזי ===
+        ctx.addStoreBuilding(0, -18, 38, 6.4, 13, a.stripSingleMat, a.roofTerracottaMat);
+        ctx.addStoreBuilding(-19, -2, 12, 6.4, 24, a.stripWarmMat, a.roofSlateMat);
+
+        ctx.addGround(6, 0.08, 8, 28, 22, a.parkingMat);
+        [-4, 1, 6, 11, 16].forEach((cx, i) => {
+            ctx.addParkedCar(cx, 1.5, 0, a.carPalette[(i + idx + 1) % a.carPalette.length]);
+            if (i !== 2) {
+                ctx.addParkedCar(cx, 14.5, Math.PI, a.carPalette[(i + 3) % a.carPalette.length]);
+            }
+        });
+
+        // מדשאת ישיבה מרכזית עם ספסלים ופנסים
+        ctx.addGround(-17, 0.08, 17, 14, 12, a.grassMat);
+        ctx.addLawnBenchAndTree(-17, 15, 0);
+        ctx.addLawnBenchAndTree(-17, 19, Math.PI);
 
 }
 
