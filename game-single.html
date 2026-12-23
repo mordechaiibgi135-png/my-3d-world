@@ -1444,9 +1444,9 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
 
     if (!a._paletteRoofMats) {
         a._paletteRoofMats = {
-            blue: new THREE.MeshStandardMaterial({ color: 0x2c5282, roughness: 0.78 }),
-            black: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }),
-            red: new THREE.MeshStandardMaterial({ color: 0xb34b2e, roughness: 0.78 })
+            blue: new THREE.MeshLambertMaterial({ color: 0x2c5282 }),
+            black: new THREE.MeshLambertMaterial({ color: 0x334155 }),
+            red: new THREE.MeshLambertMaterial({ color: 0xb34b2e })
         };
     }
 
@@ -1457,17 +1457,13 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
         topMat = rMats.blue;
     } else if (x === 18 && z === -9) {
         topMat = rMats.red;
-    } else if (
-        facadeMat === a.courthouseMat ||
-        facadeMat === a.institutionMatA ||
-        facadeMat === a.institutionMatB
-    ) {
+    } else if (facadeMat === a.institutionMatA || facadeMat === a.institutionMatB) {
         topMat = rMats.black;
     }
 
-    const roofH = 0.55;
-    ctx.box(x, h + roofH * 0.5, z, w, roofH, d, topMat, false);
+    ctx.box(x, h + 0.25, z, w + 0.3, 0.5, d + 0.3, topMat, false);
 }
+
 
 
 
