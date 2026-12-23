@@ -71,7 +71,7 @@ function createCivicFacadeTex(opts) {
         ctx.fill();
     }
 
-javascript
+
     if (style === 'stone') {
         ctx.fillStyle = 'rgba(95, 76, 52, 0.18)';
         const rowH = 16;
