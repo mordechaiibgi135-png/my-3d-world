@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { TextureGenerator } from '../textures.js';
 import { MapData } from '../mapData.js';
-import {
-    buildCivicSlot, buildSeaportChunk
-} from './specialZones.js';
+import { buildSeaportChunk } from './specialZones.js';
+import { buildCivicSlot } from './civicZone.js';
 import { buildHitechSlot } from './hitechZone.js';
 import { buildCitySlot } from './cityZone.js';
 import { buildForestSlot } from './forestZone.js';
