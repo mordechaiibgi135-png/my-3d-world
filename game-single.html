@@ -1194,6 +1194,78 @@ function createCivicFacadeTex(opts) {
 
     return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
+function createHelipadTex() {
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#293548';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(18, 18, size - 36, size - 36);
+
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(256, 256, 195, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(168, 136, 40, 240);
+    ctx.fillRect(304, 136, 40, 240);
+    ctx.fillRect(168, 236, 176, 40);
+
+    return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
+}
+
+function createPedimentGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
+}
+
+function getCivicAssets() {
+    if (cachedCivicAssets) return cachedCivicAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 12));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 12, 10));
+    const domeGeo = markShared(new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5));
+    const pedimentGeo = markShared(createPedimentGeo());
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.85, 0));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.0, 5.2, 7));
+
+    const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.88 }));
+    const grassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3f702f, roughness: 0.9 }));
+    const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.88 }));
+
+    const courthouseMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'curtain',
+            wallHex: '#e6dccb', patchHex: 'rgba(186,168,140,0.2)',
+            plinthHex: '#64748b', trimHex: '#faf6ef', accentHex: '#1e40af',
+            windowHex: '#4c6885'
+        }),
+        roughness: 0.72
+    }));
+
+    const cityHallMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#ebe3d5', patchHex: 'rgba(186,170,144,0.22)',
+            plinthHex: '#64748b', trimHex: '#fcfaf5'
+        }),
+        roughness: 0.78
+    }));
 
 }
 
