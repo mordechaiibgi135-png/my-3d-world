@@ -1,8 +1,4 @@
-הנה הקובץ המלא js/regions/civicZone.js מתחילתו ועד סופו, מחולק ל-7 חלקים קצרים (כל חלק מתחת ל-90 שורות) מוכן להעתקה והדבקה רצופה:
 
-חלק 1 מתוך 7
-
-javascript
 import * as THREE from 'three';
 import { MapData } from '../mapData.js';
 
