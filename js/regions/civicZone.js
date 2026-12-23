@@ -53,32 +53,34 @@ function createCivicPlazaTex() {
 function createCivicGrassTex() {
     const size = 256;
     const c = document.createElement('canvas');
-    c.width = size; c.height = size;
+    c.width = size;
+    c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#487a38';
+    ctx.fillStyle = '#173322';
     ctx.fillRect(0, 0, size, size);
 
     for (let i = 0; i < 16; i++) {
-        const px = (i * 89 + 17) % size;
-        const py = (i * 149 + 31) % size;
-        const rad = 34 + (i % 4) * 14;
+        const px = (i * 89) % size;
+        const py = (i * 149) % size;
+        const rad = 32 + (i % 4) * 14;
         const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
-        grad.addColorStop(0, i % 2 === 0 ? 'rgba(56, 98, 42, 0.42)' : 'rgba(92, 142, 68, 0.35)');
-        grad.addColorStop(1, 'rgba(72, 122, 56, 0)');
+        grad.addColorStop(0, i % 2 === 0 ? 'rgba(12, 28, 18, 0.55)' : 'rgba(32, 68, 46, 0.40)');
+        grad.addColorStop(1, 'rgba(23, 51, 34, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(px, py, rad, 0, Math.PI * 2);
         ctx.fill();
     }
 
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < 2000; i++) {
         const x = (i * 131 + Math.sin(i * 0.7) * 35 + size) % size;
         const y = (i * 257 + Math.cos(i * 1.1) * 35 + size) % size;
-        const t = i % 3;
-        if (t === 0) ctx.fillStyle = 'rgba(52, 90, 38, 0.5)';
-        else if (t === 1) ctx.fillStyle = 'rgba(104, 152, 76, 0.42)';
-        else ctx.fillStyle = 'rgba(82, 128, 58, 0.45)';
+        const t = i % 4;
+        if (t === 0) ctx.fillStyle = 'rgba(10, 22, 14, 0.75)';
+        else if (t === 1) ctx.fillStyle = 'rgba(36, 76, 51, 0.55)';
+        else if (t === 2) ctx.fillStyle = 'rgba(28, 60, 40, 0.65)';
+        else ctx.fillStyle = 'rgba(16, 36, 24, 0.65)';
         ctx.fillRect(x, y, 1.5, 3.0);
     }
 
