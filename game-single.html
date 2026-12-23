@@ -2797,7 +2797,30 @@ var buildVillasSlot = function buildVillasSlot(group, colliders, lamps, bx, bz, 
             const fp = footprints[f];
             if (tx > fp.minX - pad && tx < fp.maxX + pad && tz > fp.minZ - pad && tz < fp.maxZ + pad) return;
         }
-
+trunks.push({ x: tx, y: 1.25, z: tz, sx: 1, sy: 1, sz: 1 });
+const treeType = (idx + i * 2) % 3;
+if (treeType === 0) {
+oaks.push({ x: tx, y: 3.35, z: tz, sx: 1, sy: 1, sz: 1 });
+} else if (treeType === 1) {
+pines.push(
+{ x: tx, y: 2.8, z: tz, sx: 1.8, sy: 2.1, sz: 1.8 },
+{ x: tx, y: 4.1, z: tz, sx: 1.35, sy: 1.9, sz: 1.35 },
+{ x: tx, y: 5.3, z: tz, sx: 0.9, sy: 1.6, sz: 0.9 }
+);
+} else {
+cypresses.push({ x: tx, y: 3.9, z: tz, sx: 1, sy: 1, sz: 1 });
+}
+});
+buildBatchedInstances(group, a.unitBox, a.patioStoneMat, patios);
+buildBatchedInstances(group, a.unitBox, a.trimStoneMat, trimCornices);
+buildBatchedInstances(group, a.unitBox, a.flatRoofMat, flatRoofs);
+wallBuckets.forEach((items, i) => buildBatchedInstances(group, a.unitBox, a.wallMats[i], items));
+roofBuckets.forEach((items, i) => buildBatchedInstances(group, a.gableRoofGeo, a.roofMats[i], items));
+buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
+buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
+buildBatchedInstances(group, a.pineTierGeo, a.pineMat, pines);
+buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
+}
 }
 
 // --- shoppingZone.js ---
