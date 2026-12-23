@@ -1733,7 +1733,54 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
 
         // סמל רפואה אדום בולט על חזית בית החולים
         addBox(group, colliders, bx - 7, 10.6, bz - 2.75, 1.0, 3.2, 0.25, a.fireRedMat, a, false);
-
+addBox(group, colliders, bx - 7, 10.6, bz - 2.75, 3.2, 1.0, 0.25, a.fireRedMat, a, false);
+const pad = new THREE.Mesh(a.unitPlane, a.helipadMat);
+pad.scale.set(10.5, 10.5, 1);
+pad.rotation.x = -Math.PI / 2;
+pad.position.set(bx - 7, 14.65, bz - 11);
+group.add(pad);
+addRealisticHelicopter(group, bx - 7, 14.67, bz - 11, 0.2, a.vehicleWhiteMat, a.fireRedMat, a);
+[-16, -10, -4, 2].forEach(ax => {
+addRealisticVehicle(group, colliders, bx + ax, bz + 13, 0, 'ambulance', a);
+});
+addDetailedCivicBuilding(group, colliders, bx + 18, bz - 8, 11, 6.4, 17, a.jerusalemStoneMat, a.roofSlateMat, a);
+addParkBenchAndLamp(group, bx + 16, bz + 13, 0, true, a);
+addCivicTree(group, bx - 23, bz + 14, true, a);
+} else {
+// === 6. שאר המשבצות: קמפוסים ובתי ספר עם גינות ירוקות, ספסלים ופנסי רחוב ===
+const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+if (instSub === 0) {
+const campusLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+campusLawn.scale.set(24, 24, 1);
+campusLawn.rotation.x = -Math.PI / 2;
+campusLawn.position.set(bx, 0.08, bz);
+group.add(campusLawn);
+addDetailedCivicBuilding(group, colliders, bx, bz - 17, 28, 7.6, 11, a.jerusalemStoneMat, a.roofTerracottaMat, a);
+addDetailedCivicBuilding(group, colliders, bx - 17, bz + 4, 11, 6.6, 22, a.warmSandstoneMat, a.roofSlateMat, a);
+addDetailedCivicBuilding(group, colliders, bx + 17, bz + 4, 11, 6.6, 22, a.jerusalemStoneMat, a.roofTerracottaMat, a);
+addParkBenchAndLamp(group, bx - 6, bz - 7, 0, true, a);
+addParkBenchAndLamp(group, bx + 6, bz - 7, 0, true, a);
+addParkBenchAndLamp(group, bx - 6, bz + 8, Math.PI, true, a);
+addParkBenchAndLamp(group, bx + 6, bz + 8, Math.PI, true, a);
+addCivicTree(group, bx - 8, bz + 1, false, a);
+addCivicTree(group, bx + 8, bz + 1, true, a);
+} else {
+const schoolLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+schoolLawn.scale.set(22, 16, 1);
+schoolLawn.rotation.x = -Math.PI / 2;
+schoolLawn.position.set(bx - 10, 0.08, bz + 12);
+group.add(schoolLawn);
+addDetailedCivicBuilding(group, colliders, bx - 12, bz - 12, 22, 6.6, 12, a.warmSandstoneMat, a.roofTerracottaMat, a);
+addDetailedCivicBuilding(group, colliders, bx + 14, bz - 10, 14, 5.8, 16, a.jerusalemStoneMat, a.roofSlateMat, a);
+addParkBenchAndLamp(group, bx - 14, bz + 7, 0, true, a);
+addParkBenchAndLamp(group, bx - 5, bz + 16, Math.PI, true, a);
+addParkBenchAndLamp(group, bx + 14, bz + 8, 0, true, a);
+addCivicTree(group, bx + 8, bz + 14, false, a);
+addCivicTree(group, bx + 17, bz + 14, true, a);
+addCivicTree(group, bx + 12, bz + 20, false, a);
+}
+}
+}
 }
 
 
