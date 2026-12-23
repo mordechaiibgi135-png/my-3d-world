@@ -1211,6 +1211,89 @@ function createHelipadTex() {
 
     return new THREE.CanvasTexture(c);
 }
+function createPedimentGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
+}
+
+function getCivicAssets() {
+    if (cachedCivicAssets) return cachedCivicAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 12));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 12, 10));
+    const domeGeo = markShared(new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5));
+    const pedimentGeo = markShared(createPedimentGeo());
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.85, 0));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.0, 5.2, 7));
+
+    const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.88 }));
+    const grassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3f702f, roughness: 0.9 }));
+    const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.88 }));
+
+    const courthouseMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'curtain',
+            wallHex: '#e6dccb', patchHex: 'rgba(186,168,140,0.2)',
+            plinthHex: '#475569', trimHex: '#faf6ef', accentHex: '#1e40af',
+            windowHex: '#4c6885'
+        }),
+        roughness: 0.72
+    }));
+
+    const cityHallMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#d8c29e', patchHex: 'rgba(170,140,98,0.24)',
+            plinthHex: '#57534e', trimHex: '#f7f2e8'
+        }),
+        roughness: 0.82
+    }));
+
+    const policeStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#dce3ec', patchHex: 'rgba(148,163,184,0.22)',
+            plinthHex: '#334155', trimHex: '#f8fafc', accentHex: '#1d4ed8'
+        }),
+        roughness: 0.76
+    }));
+
+    const fireStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#e3d5c1', patchHex: 'rgba(180,158,128,0.22)',
+            plinthHex: '#57534e', trimHex: '#faf6ef', accentHex: '#b91c1c'
+        }),
+        roughness: 0.78
+    }));
+
+    const hospitalMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#f1f5f9', patchHex: 'rgba(203,213,225,0.2)',
+            plinthHex: '#64748b', trimHex: '#ffffff', accentHex: '#dc2626',
+            rows: 4, cols: 8, windowHex: '#5d768f'
+        }),
+        roughness: 0.74
+    }));
+
+    const institutionMatA = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#e2d4be', patchHex: 'rgba(176,154,122,0.22)',
+            plinthHex: '#57534e', trimHex: '#f7f2e8',
+            rows: 3, cols: 6, windowHex: '#5c7082'
+        }),
+        roughness: 0.8
+    }));
 
 }
 

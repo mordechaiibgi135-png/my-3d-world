@@ -155,3 +155,188 @@ function createHelipadTex() {
 
     return new THREE.CanvasTexture(c);
 }
+function createPedimentGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
+}
+
+function getCivicAssets() {
+    if (cachedCivicAssets) return cachedCivicAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 12));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 12, 10));
+    const domeGeo = markShared(new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5));
+    const pedimentGeo = markShared(createPedimentGeo());
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.85, 0));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.0, 5.2, 7));
+
+    const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.88 }));
+    const grassMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3f702f, roughness: 0.9 }));
+    const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.88 }));
+
+    const courthouseMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'curtain',
+            wallHex: '#e6dccb', patchHex: 'rgba(186,168,140,0.2)',
+            plinthHex: '#475569', trimHex: '#faf6ef', accentHex: '#1e40af',
+            windowHex: '#4c6885'
+        }),
+        roughness: 0.72
+    }));
+
+    const cityHallMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#d8c29e', patchHex: 'rgba(170,140,98,0.24)',
+            plinthHex: '#57534e', trimHex: '#f7f2e8'
+        }),
+        roughness: 0.82
+    }));
+
+    const policeStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#dce3ec', patchHex: 'rgba(148,163,184,0.22)',
+            plinthHex: '#334155', trimHex: '#f8fafc', accentHex: '#1d4ed8'
+        }),
+        roughness: 0.76
+    }));
+
+    const fireStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#e3d5c1', patchHex: 'rgba(180,158,128,0.22)',
+            plinthHex: '#57534e', trimHex: '#faf6ef', accentHex: '#b91c1c'
+        }),
+        roughness: 0.78
+    }));
+
+    const hospitalMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#f1f5f9', patchHex: 'rgba(203,213,225,0.2)',
+            plinthHex: '#64748b', trimHex: '#ffffff', accentHex: '#dc2626',
+            rows: 4, cols: 8, windowHex: '#5d768f'
+        }),
+        roughness: 0.74
+    }));
+
+    const institutionMatA = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#e2d4be', patchHex: 'rgba(176,154,122,0.22)',
+            plinthHex: '#57534e', trimHex: '#f7f2e8',
+            rows: 3, cols: 6, windowHex: '#5c7082'
+        }),
+        roughness: 0.8
+    }));
+    const institutionMatB = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#d4c1a3', patchHex: 'rgba(166,142,108,0.24)',
+            plinthHex: '#57534e', trimHex: '#f5efe6'
+        }),
+        roughness: 0.82
+    }));
+
+    const trimIvoryMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.7 }));
+    const glassCurtainMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b556e, roughness: 0.25, metalness: 0.35 }));
+    const copperDomeMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b7a6c, roughness: 0.45, metalness: 0.35 }));
+    const roofSlateMat = markShared(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 }));
+    const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xa64429, roughness: 0.8 }));
+    const benchWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.82 }));
+    const lampGlobeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.5 }));
+
+    const vehicleWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.15 }));
+    const policeBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.32, metalness: 0.2 }));
+    const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.2 }));
+    const emsOrangeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 }));
+    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 }));
+    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.55 }));
+    const tireMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+    const rimSilverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.35, metalness: 0.6 }));
+
+    const helipadMat = markShared(new THREE.MeshStandardMaterial({ map: createHelipadTex(), roughness: 0.8 }));
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+    const oakMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e29, roughness: 0.78, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshStandardMaterial({ color: 0x225424, roughness: 0.78, flatShading: true }));
+
+    cachedCivicAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, domeGeo, pedimentGeo, oakCrownGeo, cypressCrownGeo,
+        plazaMat, grassMat, asphaltMat,
+        cityHallMat, courthouseMat, policeStationMat, fireStationMat, hospitalMat,
+        institutionMatA, institutionMatB, trimIvoryMat, glassCurtainMat, copperDomeMat,
+        roofSlateMat, roofTerracottaMat, benchWoodMat, lampGlobeMat,
+        vehicleWhiteMat, policeBlueMat, fireRedMat, emsOrangeMat, sirenBlueMat, sirenRedMat,
+        tireMat, rimSilverMat, helipadMat, trunkMat, oakMat, cypressMat
+    };
+    return cachedCivicAssets;
+}
+
+function buildBatchedInstances(parent, geo, mat, items) {
+    if (!items || items.length === 0) return;
+    const im = new THREE.InstancedMesh(geo, mat, items.length);
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        _dummy.position.set(it.x, it.y, it.z);
+        _dummy.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0);
+        _dummy.scale.set(it.sx, it.sy, it.sz);
+        _dummy.updateMatrix();
+        im.setMatrixAt(i, _dummy.matrix);
+    }
+    parent.add(im);
+}
+
+function createSlotContext(group, colliders, bx, bz, rotY, a) {
+    const slotGroup = new THREE.Group();
+    slotGroup.position.set(bx, 0, bz);
+    slotGroup.rotation.y = rotY;
+    group.add(slotGroup);
+
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
+
+    const pushRotatedCollider = (lx, ly, lz, w, h, d) => {
+        const wx = bx + lx * cos + lz * sin;
+        const wz = bz - lx * sin + lz * cos;
+        const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+        colliders.push(new THREE.Box3().setFromCenterAndSize(
+            new THREE.Vector3(wx, ly, wz),
+            new THREE.Vector3(swap ? d : w, h, swap ? w : d)
+        ));
+    };
+
+    const batches = {
+        trimBoxes: [], benchWood: [], darkBoxes: [], darkCyls: [],
+        lampGlobes: [], trunks: [], oaks: [], cypresses: []
+    };
+
+    const box = (x, y, z, w, h, d, mat, collide = true) => {
+        if (mat === a.trimIvoryMat && !collide) {
+            batches.trimBoxes.push({ x, y, z, sx: w, sy: h, sz: d });
+            return null;
+        }
+        const m = new THREE.Mesh(a.unitBox, mat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        slotGroup.add(m);
+        if (collide) pushRotatedCollider(x, y, z, w, h, d);
+        return m;
+    };
+
+    return { slotGroup, box, pushRotatedCollider, batches };
+}
+
+function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
+    ctx.box(x, h * 0.5, z, w, h, d, facadeMat, true);
+    ctx.box(x, h + 0.14, z, w + 0.3, 0.28, d + 0.3, a.trimIvoryMat, false);
+    ctx.box(x, h + 0.34, z, w * 0.92, 0.14, d * 0.92, roofMat, false);
+}
