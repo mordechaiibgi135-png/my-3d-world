@@ -5125,11 +5125,11 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
 
     const concreteCyls = [];
     const concreteCones = [];
+    const steelLegs = [];
     const silos = [];
     const siloCaps = [];
     const hayBales = [];
     const soilBeds = [];
-    const archRibs = [];
     const ghBushes = [];
     const ghVeggies = [];
     const wheatStalks = [];
@@ -5156,7 +5156,7 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
         });
 
     } else if (variant === 1) {
-        // 2. מגדל מים כפרי מבטון בצורת פטרייה + שדה מעובד + בית חווה
+        // 2. מגדל מים (מתחלף בין מגדל בטון למגדל על עמודים!) + שדה מעובד + בית חווה
         const field = new THREE.Mesh(a.unitPlane, a.greenFieldMat);
         field.scale.set(26, 46, 1);
         field.rotation.x = -Math.PI / 2;
@@ -5164,21 +5164,33 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
         group.add(field);
         footprints.push({ minX: bx - 2, maxX: bx + 26, minZ: bz - 24, maxZ: bz + 24 });
 
-        // מגדל מים כפרי מבטון: בסיס מדורג, גזע בטון מרכזי ומיכל עגול רחב בראש
         const wx = bx - 13, wz = bz - 11;
-        concreteCyls.push(
-            { x: wx, y: 0.35, z: wz, sx: 3.2, sy: 0.7, sz: 3.2 },
-            { x: wx, y: 5.5, z: wz, sx: 2.1, sy: 10.0, sz: 2.1 },
-            { x: wx, y: 12.6, z: wz, sx: 4.5, sy: 4.2, sz: 4.5 }
-        );
-        concreteCones.push({ x: wx, y: 15.4, z: wz, sx: 4.7, sy: 1.4, sz: 4.7 });
+        const isStiltTower = (Math.abs(gx + gz) % 2) === 0;
+
+        if (isStiltTower) {
+            // מגדל מים על 4 עמודים
+            [[-2.0, -2.0], [2.0, -2.0], [-2.0, 2.0], [2.0, 2.0]].forEach(([ox, oz]) => {
+                steelLegs.push({ x: wx + ox, y: 5.5, z: wz + oz, sx: 0.4, sy: 11.0, sz: 0.4 });
+            });
+            silos.push({ x: wx, y: 13.3, z: wz, sx: 3.9, sy: 4.8, sz: 3.9 });
+            siloCaps.push({ x: wx, y: 16.7, z: wz, sx: 4.15, sy: 2.0, sz: 4.15 });
+        } else {
+            // מגדל מים מבטון
+            concreteCyls.push(
+                { x: wx, y: 0.35, z: wz, sx: 3.2, sy: 0.7, sz: 3.2 },
+                { x: wx, y: 5.5, z: wz, sx: 2.1, sy: 10.0, sz: 2.1 },
+                { x: wx, y: 12.6, z: wz, sx: 4.5, sy: 4.2, sz: 4.5 }
+            );
+            concreteCones.push({ x: wx, y: 15.4, z: wz, sx: 4.7, sy: 1.4, sz: 4.7 });
+        }
+
         colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(wx, 7.5, wz), new THREE.Vector3(4.6, 15, 4.6)));
         footprints.push({ minX: wx - 4.0, maxX: wx + 4.0, minZ: wz - 4.0, maxZ: wz + 4.0 });
 
         addFarmStructure(group, colliders, footprints, bx - 13, bz + 12, 9.8, 3.8, 8.0, a.farmHouseMat, a.roofTerracottaMat, true, a);
 
     } else if (variant === 2) {
-        // 3. חממות עם קשתות מתכת ושיחי ירקות עמוסי פירות בפנים!
+        // 3. חממות נקיות (ללא קשתות שחורות) עם שיחי ירקות עמוסי פירות בפנים
         addFarmStructure(group, colliders, footprints, bx - 12, bz - 13, 10.2, 3.9, 8.2, a.farmHouseMat, a.roofTerracottaMat, false, a);
 
         [-8, 8].forEach(ox => {
@@ -5190,12 +5202,6 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
             colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(ghX, 1.65, ghZ), new THREE.Vector3(6.6, 3.3, 19)));
             footprints.push({ minX: ghX - 4.2, maxX: ghX + 4.2, minZ: bz, maxZ: bz + 20 });
 
-            // 5 קשתות מתכת לאורך החממה
-            for (let zOff = -8.5; zOff <= 8.5; zOff += 4.25) {
-                archRibs.push({ x: ghX, y: 0.08, z: ghZ + zOff, sx: 1, sy: 1, sz: 1 });
-            }
-
-            // 2 ערוגות אדמה + שורות שיחי ירקות אמיתיים עם פירות אדומים בפנים
             [-1.35, 1.35].forEach(bedX => {
                 soilBeds.push({ x: ghX + bedX, y: 0.16, z: ghZ, sx: 1.2, sy: 0.16, sz: 17.2 });
                 for (let pz = -7.6; pz <= 7.6; pz += 1.52) {
@@ -5211,7 +5217,7 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
         });
 
     } else {
-        // 4. שדה חיטה רחב עם חיטה עומדת בשורות + חבילות חציר ובית חווה
+        // 4. שדה חיטה צפוף ומלא בחיטה עומדת + חבילות חציר ובית חווה
         const wheatField = new THREE.Mesh(a.unitPlane, a.wheatFieldMat);
         wheatField.scale.set(34, 46, 1);
         wheatField.rotation.x = -Math.PI / 2;
@@ -5219,19 +5225,20 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
         group.add(wheatField);
         footprints.push({ minX: bx - 26, maxX: bx + 10, minZ: bz - 24, maxZ: bz + 24 });
 
-        // אלומות חיטה זהובות עומדות לאורך תלמי השדה
-        for (let wx = -23; wx <= 7; wx += 2.5) {
-            for (let wz = -20.5; wz <= 20.5; wz += 1.65) {
-                const jx = Math.sin(wx * 3.1 + wz * 1.7) * 0.25;
-                const hScale = 0.85 + Math.abs(Math.cos(wx + wz)) * 0.3;
+        // חיטה זהובה צפופה מאוד לאורך השדה
+        for (let wx = -23.5; wx <= 7.5; wx += 1.45) {
+            for (let wz = -21.2; wz <= 21.2; wz += 0.85) {
+                const jx = Math.sin(wx * 3.1 + wz * 1.7) * 0.22;
+                const jz = Math.cos(wx * 2.3 + wz * 2.9) * 0.18;
+                const hScale = 0.9 + Math.abs(Math.cos(wx + wz)) * 0.35;
                 wheatStalks.push({
                     x: bx + wx + jx,
-                    y: 0.45 * hScale,
-                    z: bz + wz,
+                    y: 0.48 * hScale,
+                    z: bz + wz + jz,
                     ry: (wx + wz) * 0.9,
-                    sx: 1.1,
+                    sx: 1.45,
                     sy: hScale,
-                    sz: 1.1
+                    sz: 1.45
                 });
             }
         }
@@ -5244,7 +5251,6 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
         });
     }
 
-    // פיזור טבעי של עצי אלון וברוש בשולי השדות
     const trunks = [], oaks = [], cypresses = [];
     const treeSpots = [
         [-23, -21], [2, -22], [23, -21],
@@ -5270,13 +5276,13 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
         }
     });
 
+    buildBatchedInstances(group, a.unitBox, a.steelMat, steelLegs);
     buildBatchedInstances(group, a.cylGeo, a.concreteTowerMat, concreteCyls);
     buildBatchedInstances(group, a.coneGeo, a.concreteTowerMat, concreteCones);
     buildBatchedInstances(group, a.cylGeo, a.siloMetalMat, silos);
     buildBatchedInstances(group, a.coneGeo, a.roofSlateMat, siloCaps);
     buildBatchedInstances(group, a.hayBaleGeo, a.hayMat, hayBales);
     buildBatchedInstances(group, a.unitBox, a.soilBedMat, soilBeds);
-    buildBatchedInstances(group, a.archRibGeo, a.steelMat, archRibs);
     buildBatchedInstances(group, a.plantBushGeo, a.plantBushMat, ghBushes);
     buildBatchedInstances(group, a.veggieFruitGeo, a.veggieFruitMat, ghVeggies);
     buildBatchedInstances(group, a.wheatClumpGeo, a.wheatStalkMat, wheatStalks);
@@ -5285,7 +5291,6 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
     buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
     buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 }
-
 }
 
 // --- chunkGrid.js ---
