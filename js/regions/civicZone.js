@@ -49,3 +49,92 @@ function createCivicPlazaTex() {
 
     return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
+function createCivicFacadeTex(opts) {
+    const {
+        style = 'windows',
+        wallHex, patchHex, plinthHex, trimHex,
+        accentHex = null, rows = 3, cols = 6,
+        windowHex = '#52687d'
+    } = opts;
+
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = wallHex;
+    ctx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 16; i++) {
+        const px = (i * 142 + 34) % size;
+        const py = (i * 238 + 58) % size;
+        const rad = 56 + (i % 4) * 20;
+        const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
+        grad.addColorStop(0, patchHex);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (style === 'stone') {
+        ctx.fillStyle = 'rgba(95, 76, 52, 0.2)';
+        const rowH = 32;
+        for (let y = 32; y < size - 44; y += rowH) {
+            ctx.fillRect(0, y, size, 2);
+            const offset = ((y / rowH) % 2) * 36;
+            for (let x = offset; x < size; x += 72) {
+                ctx.fillRect(x, y, 2, rowH);
+            }
+        }
+    } else if (style === 'curtain') {
+        const bayW = size / 8;
+        for (let x = 0; x < size; x += bayW) {
+            ctx.fillStyle = windowHex;
+            ctx.fillRect(x + 12, 44, bayW - 24, size - 88);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            for (let y = 96; y < size - 60; y += 72) {
+                ctx.fillRect(x + 12, y, bayW - 24, 4);
+            }
+        }
+    } else if (style === 'windows') {
+        ctx.fillStyle = 'rgba(90, 75, 55, 0.12)';
+        for (let y = 48; y < size - 48; y += 32) ctx.fillRect(0, y, size, 2);
+
+        const topMargin = 64;
+        const bottomMargin = 68;
+        const usableH = size - topMargin - bottomMargin;
+        const rowStep = usableH / rows;
+        const colStep = size / cols;
+
+        for (let r = 0; r < rows; r++) {
+            const wy = topMargin + r * rowStep + rowStep * 0.18;
+            const wh = rowStep * 0.56;
+            for (let col = 0; col < cols; col++) {
+                const wx = col * colStep + colStep * 0.26;
+                const ww = colStep * 0.48;
+
+                ctx.fillStyle = trimHex;
+                ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+                ctx.fillStyle = windowHex;
+                ctx.fillRect(wx, wy, ww, wh);
+                ctx.fillStyle = trimHex;
+                ctx.fillRect(wx + ww * 0.48, wy, 3, wh);
+                ctx.fillRect(wx, wy + wh * 0.45, ww, 3);
+            }
+        }
+    }
+
+    ctx.fillStyle = plinthHex;
+    ctx.fillRect(0, size - 44, size, 44);
+
+    ctx.fillStyle = trimHex;
+    ctx.fillRect(0, 0, size, 28);
+    if (accentHex) {
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(0, 28, size, 16);
+    }
+
+    return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
+}
