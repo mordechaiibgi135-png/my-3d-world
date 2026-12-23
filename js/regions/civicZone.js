@@ -144,3 +144,242 @@ function getCivicAssets() {
     };
     return cachedCivicAssets;
 }
+function addBox(group, colliders, x, y, z, w, h, d, mat, a, collide = true) {
+    const m = new THREE.Mesh(a.unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
+    return m;
+}
+
+function addRealisticHelicopter(group, x, y, z, rotY, mainMat, stripeMat, a) {
+    const h = new THREE.Group();
+    h.position.set(x, y, z);
+    h.rotation.y = rotY;
+
+    const fuselage = new THREE.Mesh(a.sphereGeo, mainMat);
+    fuselage.scale.set(0.95, 0.82, 1.85);
+    fuselage.position.set(0, 1.05, 0.15);
+
+    const cockpit = new THREE.Mesh(a.sphereGeo, a.glassMat);
+    cockpit.scale.set(0.86, 0.7, 1.25);
+    cockpit.position.set(0, 1.0, 0.95);
+
+    const stripe = new THREE.Mesh(a.cylGeo, stripeMat);
+    stripe.rotation.x = Math.PI / 2;
+    stripe.scale.set(0.96, 1.6, 0.25);
+    stripe.position.set(0, 0.92, 0.1);
+
+    const tailBoom = new THREE.Mesh(a.cylGeo, mainMat);
+    tailBoom.rotation.x = Math.PI / 2;
+    tailBoom.scale.set(0.22, 2.5, 0.22);
+    tailBoom.position.set(0, 1.25, -2.2);
+
+    const tailFin = new THREE.Mesh(a.unitBox, stripeMat);
+    tailFin.scale.set(0.1, 0.95, 0.55);
+    tailFin.position.set(0, 1.55, -3.35);
+    tailFin.rotation.x = -0.25;
+
+    const tailRotor = new THREE.Mesh(a.unitBox, a.tireMat);
+    tailRotor.scale.set(0.05, 0.95, 0.12);
+    tailRotor.position.set(0.12, 1.55, -3.35);
+
+    [-0.68, 0.68].forEach(sx => {
+        const skid = new THREE.Mesh(a.cylGeo, a.tireMat);
+        skid.rotation.x = Math.PI / 2;
+        skid.scale.set(0.05, 2.9, 0.05);
+        skid.position.set(sx, 0.06, 0.15);
+        h.add(skid);
+
+        [-0.65, 0.85].forEach(sz => {
+            const strut = new THREE.Mesh(a.cylGeo, a.tireMat);
+            strut.scale.set(0.04, 0.55, 0.04);
+            strut.position.set(sx * 0.85, 0.32, sz);
+            strut.rotation.z = sx > 0 ? 0.28 : -0.28;
+            h.add(strut);
+        });
+    });
+
+    const mast = new THREE.Mesh(a.cylGeo, a.tireMat);
+    mast.scale.set(0.12, 0.35, 0.12);
+    mast.position.set(0, 1.92, 0.1);
+
+    [0.35, 0.35 + Math.PI / 2].forEach(ang => {
+        const blade = new THREE.Mesh(a.unitBox, a.tireMat);
+        blade.scale.set(6.4, 0.04, 0.18);
+        blade.position.set(0, 2.1, 0.1);
+        blade.rotation.y = ang;
+        h.add(blade);
+    });
+
+    h.add(fuselage, cockpit, stripe, tailBoom, tailFin, tailRotor, mast);
+    group.add(h);
+}
+
+function addRealisticVehicle(group, colliders, x, z, rotY, type, a) {
+    const v = new THREE.Group();
+    v.position.set(x, 0.08, z);
+    v.rotation.y = rotY;
+
+    const addWheel = (wx, wz, r = 0.38, w = 0.24) => {
+        const tire = new THREE.Mesh(a.cylGeo, a.tireMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.scale.set(r, w, r);
+        tire.position.set(wx, r, wz);
+
+        const rim = new THREE.Mesh(a.cylGeo, a.rimSilverMat);
+        rim.rotation.z = Math.PI / 2;
+        rim.scale.set(r * 0.55, w + 0.02, r * 0.55);
+        rim.position.set(wx, r, wz);
+        v.add(tire, rim);
+    };
+
+    if (type === 'police') {
+        const chassis = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        chassis.scale.set(1.88, 0.56, 4.35);
+        chassis.position.set(0, 0.56, 0);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.policeBlueMat);
+        stripe.scale.set(1.91, 0.2, 4.37);
+        stripe.position.set(0, 0.56, 0);
+
+        const cabin = new THREE.Mesh(a.unitBox, a.glassMat);
+        cabin.scale.set(1.62, 0.52, 2.15);
+        cabin.position.set(0, 1.08, -0.2);
+
+        const roof = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        roof.scale.set(1.58, 0.1, 1.85);
+        roof.position.set(0, 1.36, -0.22);
+
+        const barB = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        barB.scale.set(0.45, 0.12, 0.2);
+        barB.position.set(-0.3, 1.46, -0.2);
+
+        const barR = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        barR.scale.set(0.45, 0.12, 0.2);
+        barR.position.set(0.3, 1.46, -0.2);
+
+        [-0.65, 0.65].forEach(hx => {
+            const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
+            hl.scale.set(0.32, 0.16, 0.08);
+            hl.position.set(hx, 0.62, 2.18);
+            v.add(hl);
+        });
+
+        v.add(chassis, stripe, cabin, roof, barB, barR);
+        [-0.92, 0.92].forEach(wx => { addWheel(wx, 1.35, 0.36, 0.22); addWheel(wx, -1.35, 0.36, 0.22); });
+
+    } else if (type === 'ambulance') {
+        const hood = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        hood.scale.set(2.05, 0.85, 1.1);
+        hood.position.set(0, 0.72, 1.75);
+
+        const cab = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        cab.scale.set(2.05, 1.45, 1.0);
+        cab.position.set(0, 1.05, 1.05);
+
+        const windshield = new THREE.Mesh(a.unitBox, a.glassMat);
+        windshield.scale.set(1.88, 0.65, 0.12);
+        windshield.position.set(0, 1.32, 1.54);
+
+        const medBox = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        medBox.scale.set(2.22, 1.78, 3.15);
+        medBox.position.set(0, 1.22, -0.95);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.emsOrangeMat);
+        stripe.scale.set(2.25, 0.32, 3.17);
+        stripe.position.set(0, 1.1, -0.95);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        siren.scale.set(1.0, 0.14, 0.22);
+        siren.position.set(0, 2.16, -0.75);
+
+        [-0.72, 0.72].forEach(hx => {
+            const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
+            hl.scale.set(0.34, 0.18, 0.08);
+            hl.position.set(hx, 0.72, 2.31);
+            v.add(hl);
+        });
+
+        v.add(hood, cab, windshield, medBox, stripe, siren);
+        [-1.02, 1.02].forEach(wx => { addWheel(wx, 1.45, 0.4, 0.25); addWheel(wx, -1.55, 0.4, 0.25); });
+
+    } else {
+        const chassis = new THREE.Mesh(a.unitBox, a.tireMat);
+        chassis.scale.set(2.3, 0.35, 6.6);
+        chassis.position.set(0, 0.52, 0);
+
+        const cab = new THREE.Mesh(a.unitBox, a.fireRedMat);
+        cab.scale.set(2.42, 1.75, 1.85);
+        cab.position.set(0, 1.45, 2.25);
+
+        const windshield = new THREE.Mesh(a.unitBox, a.glassMat);
+        windshield.scale.set(2.24, 0.78, 0.12);
+        windshield.position.set(0, 1.65, 3.16);
+
+        const rearBody = new THREE.Mesh(a.unitBox, a.fireRedMat);
+        rearBody.scale.set(2.42, 1.65, 4.55);
+        rearBody.position.set(0, 1.4, -0.95);
+
+        [-1.22, 1.22].forEach(sx => {
+            const shutter = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+            shutter.scale.set(0.06, 1.15, 3.8);
+            shutter.position.set(sx, 1.35, -0.95);
+            v.add(shutter);
+        });
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        siren.scale.set(1.2, 0.15, 0.24);
+        siren.position.set(0, 2.38, 2.75);
+
+        [-0.82, 0.82].forEach(hx => {
+            const hl = new THREE.Mesh(a.unitBox, a.headlightMat);
+            hl.scale.set(0.36, 0.18, 0.08);
+            hl.position.set(hx, 0.85, 3.18);
+            v.add(hl);
+        });
+
+        v.add(chassis, cab, windshield, rearBody, siren);
+
+        if (type === 'ladderTruck') {
+            [-0.36, 0.36].forEach(lx => {
+                const rail = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+                rail.scale.set(0.08, 0.16, 5.6);
+                rail.position.set(lx, 2.34, -0.45);
+                v.add(rail);
+            });
+            for (let lz = -3.0; lz <= 2.1; lz += 0.55) {
+                const rung = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+                rung.scale.set(0.72, 0.06, 0.08);
+                rung.position.set(0, 2.34, lz);
+                v.add(rung);
+            }
+        }
+
+        [-1.12, 1.12].forEach(wx => {
+            addWheel(wx, 2.25, 0.48, 0.28);
+            addWheel(wx, -1.25, 0.48, 0.28);
+            addWheel(wx, -2.35, 0.48, 0.28);
+        });
+    }
+
+    group.add(v);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(2.5, 2.4, 5.2)));
+}
+
+// מבנה מוסדי נקי ומכובד עם כרכוב אבן וקורה ארכיטקטונית — ללא חלונות מצוירים
+function addPublicInstitution(group, colliders, x, z, w, h, d, wallMat, roofMat, a) {
+    addBox(group, colliders, x, h * 0.5, z, w, h, d, wallMat, a, true);
+    addBox(group, colliders, x, h + 0.16, z, w + 0.55, 0.32, d + 0.55, a.trimMat, a, false);
+    addBox(group, colliders, x, h + 0.38, z, w * 0.88, 0.18, d * 0.88, roofMat, a, false);
+}
+
+function addCivicTree(group, x, z, a) {
+    const trunk = new THREE.Mesh(a.cylGeo, a.trunkMat);
+    trunk.scale.set(0.24, 2.4, 0.24);
+    trunk.position.set(x, 1.2, z);
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 0), a.treeMat);
+    crown.position.set(x, 3.3, z);
+    group.add(trunk, crown);
+}
