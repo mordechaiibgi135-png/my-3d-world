@@ -75,11 +75,7 @@ function createCivicFacadeTex(opts) {
         ctx.arc(px, py, rad, 0, Math.PI * 2);
         ctx.fill();
     }
-השתמש בקוד בזהירות.
 
-חלק 2 מתוך 7 (הדבק מיד מתחת לחלק 1)
-
-javascript
     if (style === 'stone') {
         ctx.fillStyle = 'rgba(95, 76, 52, 0.18)';
         const rowH = 16;
