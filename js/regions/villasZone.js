@@ -238,22 +238,21 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
     const flatRoofs = [];
     const poolBorders = [];
     const poolWaters = [];
+    const winFrames = [];
+    const winGlasses = [];
     const wallBuckets = a.wallMats.map(() => []);
     const roofBuckets = a.roofMats.map(() => []);
 
-    // גיוון בצפיפות: רוב המשבצות 4 או 5 וילות מרווחות, ורק מדי פעם (20%) משבצת של 3 אחוזות גדולות!
     const layoutMode = Math.abs(gx * 3 + gz * 7 + idx) % 5;
     let estates;
 
     if (layoutMode === 0) {
-        // 20%: 3 אחוזות וילה גדולות (מדי פעם)
         estates = [
             { ox: -16.5, oz: -16.0, facingZ: -1, w: 10.6, h: 3.7, d: 8.4, plotW: 12.2, plotD: 12.0, hasWing: true },
             { ox:  16.5, oz: -16.0, facingZ: -1, w: 10.2, h: 3.7, d: 8.0, plotW: 12.2, plotD: 12.0, hasWing: true },
             { ox:   0.0, oz:  16.0, facingZ:  1, w: 11.4, h: 3.8, d: 8.6, plotW: 25.0, plotD: 12.0, hasWing: true }
         ];
     } else if (layoutMode === 1 || layoutMode === 3) {
-        // 40%: 4 וילות מרווחות בחלוקה קלאסית (2x2)
         estates = [
             { ox: -16.2, oz: -16.2, facingZ: -1, w: 9.6, h: 3.6, d: 7.8, plotW: 12.2, plotD: 12.2, hasWing: true },
             { ox:  16.2, oz: -16.2, facingZ: -1, w: 9.8, h: 3.6, d: 8.0, plotW: 12.2, plotD: 12.2, hasWing: false },
@@ -261,7 +260,6 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
             { ox:  16.2, oz:  16.2, facingZ:  1, w: 9.4, h: 3.6, d: 7.6, plotW: 12.2, plotD: 12.2, hasWing: true }
         ];
     } else {
-        // 40%: 5 וילות מסודרות בפריסה מדורגת
         estates = [
             { ox: -18.5, oz: -17.5, facingZ: -1, w: 8.8, h: 3.5, d: 7.2, plotW: 10.2, plotD: 11.0, hasWing: false },
             { ox:   0.0, oz: -18.0, facingZ: -1, w: 8.6, h: 3.5, d: 7.0, plotW:  8.0, plotD: 10.5, hasWing: false },
@@ -272,6 +270,23 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
     }
 
     const wallH = 0.92;
+
+    const add3DWindow = (wx, wy, wz, ww, wh, isZFace) => {
+        winFrames.push({
+            x: wx, y: wy, z: wz,
+            sx: isZFace ? ww + 0.16 : 0.08,
+            sy: wh + 0.16,
+            sz: isZFace ? 0.08 : ww + 0.16
+        });
+        winGlasses.push({
+            x: wx + (isZFace ? 0 : (wx > bx ? 0.02 : -0.02)),
+            y: wy,
+            z: wz + (isZFace ? (wz > bz ? 0.02 : -0.02) : 0),
+            sx: isZFace ? ww : 0.09,
+            sy: wh,
+            sz: isZFace ? 0.09 : ww
+        });
+    };
 
     estates.forEach((est, eIdx) => {
         const hash = Math.abs(gx * 7 + gz * 13 + idx + eIdx * 5);
@@ -299,6 +314,11 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
         const hx = cx - (hasPool ? 2.1 : 0);
         const hz = cz - doorDir * 1.5;
         wallBuckets[wIdx].push({ x: hx, y: est.h * 0.5, z: hz, sx: est.w, sy: est.h, sz: est.d });
+
+        // זוג חלונות תלת-ממדיים עדינים בחזית הקדמית של הקומה הראשונה
+        const frontZ = hz + doorDir * (est.d * 0.5 + 0.02);
+        add3DWindow(hx - est.w * 0.24, 1.85, frontZ, 1.65, 1.15, true);
+        add3DWindow(hx + est.w * 0.24, 1.85, frontZ, 1.65, 1.15, true);
 
         let totalW = est.w;
         let centerShiftX = 0;
@@ -338,7 +358,10 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
             const h2 = 2.6;
             topW = est.w * 0.68;
             topD = est.d * 0.74;
-            wallBuckets[wIdx].push({ x: hx + 0.5, y: est.h + h2 * 0.5, z: hz, sx: topW, sy: h2, sz: topD });
+            const hx2 = hx + 0.5;
+            wallBuckets[wIdx].push({ x: hx2, y: est.h + h2 * 0.5, z: hz, sx: topW, sy: h2, sz: topD });
+            // חלון פנורמי עדין בקומה השנייה
+            add3DWindow(hx2, est.h + h2 * 0.52, hz + doorDir * (topD * 0.5 + 0.02), 2.1, 1.05, true);
             topY = est.h + h2;
         }
 
@@ -397,6 +420,8 @@ export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
     buildBatchedInstances(group, a.unitBox, a.gardenWallMat, gardenWalls);
     buildBatchedInstances(group, a.unitBox, a.woodPergolaMat, pergolas);
     buildBatchedInstances(group, a.unitBox, a.flatRoofMat, flatRoofs);
+    buildBatchedInstances(group, a.unitBox, a.windowFrameMat, winFrames);
+    buildBatchedInstances(group, a.unitBox, a.windowGlassMat, winGlasses);
     buildBatchedInstances(group, a.unitPlane, a.poolBorderMat, poolBorders);
     buildBatchedInstances(group, a.unitPlane, a.poolWaterMat, poolWaters);
 
