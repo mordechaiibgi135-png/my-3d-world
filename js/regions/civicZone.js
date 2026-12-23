@@ -577,3 +577,55 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
 
         addTexturedCivicBuilding(ctx, -7, -10, 29, 9.0, 16, a.fireStationMat, a.roofSlateMat, a);
         [-17.5, -10.5, -3.5, 3.5].forEach(gxDoor => {
+ctx.box(gxDoor, 2.5, -1.85, 4.6, 5.0, 0.3, a.glassCurtainMat, false);
+});
+addTexturedCivicBuilding(ctx, -24, -12, 4.8, 15.5, 4.8, a.fireStationMat, a.fireRedMat, a);
+addGroundPlane(ctx, -7, 9.42, -10, 10.5, 10.5, a.helipadMat, a);
+addCleanHelicopter(ctx, -7, 9.44, -10, -0.4, a.fireRedMat, a.trimIvoryMat, a);
+addCleanVehicle(ctx, -17.5, 10, 0, 'fireTruck', a);
+addCleanVehicle(ctx, -10.5, 10, 0, 'ladderTruck', a);
+addCleanVehicle(ctx,  -3.5, 10, 0, 'ladderTruck', a);
+addCleanVehicle(ctx,   3.5, 10, 0, 'fireTruck', a);
+addTexturedCivicBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.roofSlateMat, a);
+addParkBenchAndLamp(ctx, 16, 13, 0, a);
+addCivicTree(ctx, 20, 19, false, a);
+} else if (role === 'hospital') {
+// === 5. בית חולים מוגדל + 4 אמבולנסים + מסוק פינוי רפואי ===
+addGroundPlane(ctx, -7, 0.08, 13, 28, 15, a.asphaltMat, a);
+addTexturedCivicBuilding(ctx, -7, -11, 30, 13.5, 16, a.hospitalMat, a.roofSlateMat, a);
+ctx.box(-7, 2.3, -2.1, 14, 4.6, 3.2, a.trimIvoryMat, true);
+ctx.box(-7, 10.5, -2.85, 1.0, 3.2, 0.25, a.fireRedMat, false);
+ctx.box(-7, 10.5, -2.85, 3.2, 1.0, 0.25, a.fireRedMat, false);
+addGroundPlane(ctx, -7, 13.92, -11, 10.5, 10.5, a.helipadMat, a);
+addCleanHelicopter(ctx, -7, 13.94, -11, 0.2, a.vehicleWhiteMat, a.fireRedMat, a);
+[-16, -10, -4, 2].forEach(ax => addCleanVehicle(ctx, ax, 13, 0, 'ambulance', a));
+addTexturedCivicBuilding(ctx, 18, -8, 11, 6.4, 17, a.institutionMatB, a.roofSlateMat, a);
+addParkBenchAndLamp(ctx, 16, 13, 0, a);
+addCivicTree(ctx, -23, 14, true, a);
+} else {
+// === 6. שאר המשבצות: מוסדות ציבוריים עם טקסטורות, גינות, ספסלים ופנסי רחוב ===
+const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+if (instSub === 0) {
+addGroundPlane(ctx, 0, 0.08, 0, 24, 24, a.grassMat, a);
+addTexturedCivicBuilding(ctx, 0, -17, 28, 7.6, 11, a.institutionMatA, a.roofTerracottaMat, a);
+addTexturedCivicBuilding(ctx, -17, 4, 11, 6.6, 22, a.institutionMatB, a.roofSlateMat, a);
+addTexturedCivicBuilding(ctx, 17, 4, 11, 6.6, 22, a.institutionMatA, a.roofTerracottaMat, a);
+addParkBenchAndLamp(ctx, -6, -7, 0, a);
+addParkBenchAndLamp(ctx,  6, -7, 0, a);
+addParkBenchAndLamp(ctx, -6,  8, Math.PI, a);
+addParkBenchAndLamp(ctx,  6,  8, Math.PI, a);
+addCivicTree(ctx, -8, 1, false, a);
+addCivicTree(ctx,  8, 1, true, a);
+} else {
+addGroundPlane(ctx, -10, 0.08, 12, 22, 16, a.grassMat, a);
+addTexturedCivicBuilding(ctx, -12, -12, 22, 6.6, 12, a.institutionMatB, a.roofTerracottaMat, a);
+addTexturedCivicBuilding(ctx, 14, -10, 14, 5.8, 16, a.institutionMatA, a.roofSlateMat, a);
+addParkBenchAndLamp(ctx, -14, 7, 0, a);
+addParkBenchAndLamp(ctx, -5, 16, Math.PI, a);
+addParkBenchAndLamp(ctx, 14,  8, 0, a);
+addCivicTree(ctx,  8, 14, false, a);
+addCivicTree(ctx, 17, 14, true, a);
+addCivicTree(ctx, 12, 20, false, a);
+}
+}
+}
