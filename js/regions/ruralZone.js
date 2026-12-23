@@ -488,3 +488,33 @@ export function buildRuralSlot(group, colliders, bx, bz, gx, gz, idx) {
     ];
 
     treeSpots.forEach(([ox, oz], i) => {
+const jx = Math.sin(gx * 11.3 + i * 2.4) * 1.8;
+const jz = Math.cos(gz * 15.7 + i * 1.7) * 1.8;
+const tx = bx + ox + jx;
+const tz = bz + oz + jz;
+const pad = 2.8;
+for (let f = 0; f < footprints.length; f++) {
+const fp = footprints[f];
+if (tx > fp.minX - pad && tx < fp.maxX + pad && tz > fp.minZ - pad && tz < fp.maxZ + pad) return;
+}
+trunks.push({ x: tx, y: 1.3, z: tz, sx: 1, sy: 1, sz: 1 });
+if ((idx + i) % 3 === 0) {
+cypresses.push({ x: tx, y: 4.0, z: tz, sx: 1, sy: 1, sz: 1 });
+} else {
+oaks.push({ x: tx, y: 3.6, z: tz, sx: 1, sy: 1, sz: 1 });
+}
+});
+buildBatchedInstances(group, a.cylGeo, a.concreteTowerMat, concreteCyls);
+buildBatchedInstances(group, a.coneGeo, a.concreteTowerMat, concreteCones);
+buildBatchedInstances(group, a.cylGeo, a.siloMetalMat, silos);
+buildBatchedInstances(group, a.coneGeo, a.roofSlateMat, siloCaps);
+buildBatchedInstances(group, a.hayBaleGeo, a.hayMat, hayBales);
+buildBatchedInstances(group, a.unitBox, a.soilBedMat, soilBeds);
+buildBatchedInstances(group, a.plantBushGeo, a.plantBushMat, ghBushes);
+buildBatchedInstances(group, a.veggieFruitGeo, a.veggieFruitMat, ghVeggies);
+buildBatchedInstances(group, a.fieldCabbageGeo, a.fieldCabbageMat, fieldCabbages);
+buildBatchedInstances(group, a.wheatClumpGeo, a.wheatStalkMat, wheatStalks);
+buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
+buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
+buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
+}
