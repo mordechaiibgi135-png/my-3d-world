@@ -219,3 +219,4 @@ function addVillaStreetLamps(group, lamps, bx, bz, a) {
     buildBatchedInstances(group, a.bulbGeo, a.sharedBulbMat, bulbs);
     if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 }
+ה
