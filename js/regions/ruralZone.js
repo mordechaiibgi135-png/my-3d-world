@@ -440,7 +440,6 @@ export function buildRuralSlot(group, colliders, bx, bz, gx, gz, idx) {
     buildBatchedInstances(group, a.coneGeo, a.roofSlateMat, siloCaps);
     buildBatchedInstances(group, a.hayBaleGeo, a.hayMat, hayBales);
     buildBatchedInstances(group, a.unitBox, a.soilBedMat, soilBeds);
-    buildBatchedInstances(group, a.archRibGeo, a.steelMat, archRibs);
     buildBatchedInstances(group, a.plantBushGeo, a.plantBushMat, ghBushes);
     buildBatchedInstances(group, a.veggieFruitGeo, a.veggieFruitMat, ghVeggies);
     buildBatchedInstances(group, a.wheatClumpGeo, a.wheatStalkMat, wheatStalks);
