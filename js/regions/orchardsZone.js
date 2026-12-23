@@ -122,7 +122,8 @@ export function buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx) {
     ground.scale.set(75, 75, 1);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(bx, 0.06, bz);
-    group.add(grass);
+        group.add(ground);
+
 
     const cellSeed = gx * 47.3 + gz * 91.7;
     const fruitHex = a.fruitTypes[Math.abs(gx + gz * 2 + idx) % a.fruitTypes.length];
