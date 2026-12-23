@@ -361,3 +361,30 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
         ctx.addGround(-17, 0.08, 17, 14, 12, a.grassMat);
         ctx.addLawnBenchAndTree(-17, 15, 0);
         ctx.addLawnBenchAndTree(-17, 19, Math.PI);
+    } else {
+        // === סגנון 3: שדרת חנויות משני הצדדים עם פארק-שדרה ירוק במרכז ===
+        ctx.addStoreBuilding(-16, -6, 13, 6.6, 30, a.stripSingleMat, a.roofSlateMat);
+        ctx.addStoreBuilding( 16, -6, 13, 6.6, 30, a.mallTwoStoryMat, a.roofIvoryMat);
+
+        // שדרת דשא מרכזית בין החנויות
+        ctx.addGround(0, 0.08, -6, 11, 28, a.grassMat);
+        ctx.addLawnBenchAndTree(0, -14, Math.PI / 2);
+        ctx.addLawnBenchAndTree(0,  -4, -Math.PI / 2);
+        ctx.addLawnBenchAndTree(0,   5, Math.PI / 2);
+
+        // חניון רוחבי בחזית
+        ctx.addGround(0, 0.08, 18, 44, 13, a.parkingMat);
+        [-16, -10, -4, 4, 10, 16].forEach((cx, i) => {
+            ctx.addParkedCar(cx, 18, 0, a.carPalette[(i + idx + 2) % a.carPalette.length]);
+        });
+    }
+
+    // איחוד כל המופעים למהירות שיא (60 FPS)
+    buildBatched(ctx.slotGroup, a.unitBox, a.carBodyMat, ctx.b.carBodies, ctx.b.carColors);
+    buildBatched(ctx.slotGroup, a.unitBox, a.carGlassMat, ctx.b.carCabins);
+    buildBatched(ctx.slotGroup, a.unitBox, a.benchWoodMat, ctx.b.benchWood);
+    buildBatched(ctx.slotGroup, a.cylGeo, a.tireMat, ctx.b.poles);
+    buildBatched(ctx.slotGroup, a.sphereGeo, a.lampGlobeMat, ctx.b.globes);
+    buildBatched(ctx.slotGroup, a.cylGeo, a.trunkMat, ctx.b.trunks);
+    buildBatched(ctx.slotGroup, a.treeCrownGeo, a.oakMat, ctx.b.crowns);
+}
