@@ -356,3 +356,4 @@ buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
 buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
 buildBatchedInstances(group, a.pineTierGeo, a.pineMat, pines);
 buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
+}
