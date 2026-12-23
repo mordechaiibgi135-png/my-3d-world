@@ -200,7 +200,7 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         } else if (region === 'shopping') {
             buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx);
         } else if (region === 'civic') {
-            buildCivicSlot(group, colliders, bx, bz, idx);
+            buildCivicSlot(group, colliders, bx, bz, gx, gz, idx);
         } else if (region === 'dunes') {
             buildAmusementSlot(group, wx, wz, bx, bz, cx, cz, gx, gz, idx, colliders, animations);
         } else if (region === 'rural') {
