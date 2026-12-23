@@ -220,3 +220,202 @@ function addVillaStreetLamps(group, lamps, bx, bz, a) {
     buildBatchedInstances(group, a.bulbGeo, a.sharedBulbMat, bulbs);
     if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 }
+export function buildVillasSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+    const a = getVillaAssets();
+    const wCount = a.wallMats.length;
+    const footprints = [];
+
+    const grass = new THREE.Mesh(a.unitPlane, a.grassMat);
+    grass.scale.set(75, 75, 1);
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(bx, 0.06, bz);
+    group.add(grass);
+
+    addVillaStreetLamps(group, lamps, bx, bz, a);
+
+    const gardenWalls = [];
+    const pergolas = [];
+    const flatRoofs = [];
+    const poolBorders = [];
+    const poolWaters = [];
+    const winFrames = [];
+    const winGlasses = [];
+    const wallBuckets = a.wallMats.map(() => []);
+    const roofBuckets = a.roofMats.map(() => []);
+
+    const layoutMode = Math.abs(gx * 3 + gz * 7 + idx) % 5;
+    let estates;
+
+    if (layoutMode === 0) {
+        estates = [
+            { ox: -16.5, oz: -16.0, facingZ: -1, w: 10.6, h: 3.7, d: 8.4, plotW: 12.2, plotD: 12.0, hasWing: true },
+            { ox:  16.5, oz: -16.0, facingZ: -1, w: 10.2, h: 3.7, d: 8.0, plotW: 12.2, plotD: 12.0, hasWing: true },
+            { ox:   0.0, oz:  16.0, facingZ:  1, w: 11.4, h: 3.8, d: 8.6, plotW: 25.0, plotD: 12.0, hasWing: true }
+        ];
+    } else if (layoutMode === 1 || layoutMode === 3) {
+        estates = [
+            { ox: -16.2, oz: -16.2, facingZ: -1, w: 9.6, h: 3.6, d: 7.8, plotW: 12.2, plotD: 12.2, hasWing: true },
+            { ox:  16.2, oz: -16.2, facingZ: -1, w: 9.8, h: 3.6, d: 8.0, plotW: 12.2, plotD: 12.2, hasWing: false },
+            { ox: -16.2, oz:  16.2, facingZ:  1, w: 9.8, h: 3.6, d: 8.0, plotW: 12.2, plotD: 12.2, hasWing: false },
+            { ox:  16.2, oz:  16.2, facingZ:  1, w: 9.4, h: 3.6, d: 7.6, plotW: 12.2, plotD: 12.2, hasWing: true }
+        ];
+    } else {
+        estates = [
+            { ox: -18.5, oz: -17.5, facingZ: -1, w: 8.8, h: 3.5, d: 7.2, plotW: 10.2, plotD: 11.0, hasWing: false },
+            { ox:   0.0, oz: -18.0, facingZ: -1, w: 8.6, h: 3.5, d: 7.0, plotW:  8.0, plotD: 10.5, hasWing: false },
+            { ox:  18.5, oz: -17.5, facingZ: -1, w: 9.0, h: 3.5, d: 7.4, plotW: 10.2, plotD: 11.0, hasWing: false },
+            { ox: -16.0, oz:  16.5, facingZ:  1, w: 9.8, h: 3.6, d: 7.8, plotW: 12.5, plotD: 11.5, hasWing: true },
+            { ox:  16.0, oz:  16.5, facingZ:  1, w: 9.6, h: 3.6, d: 7.8, plotW: 12.5, plotD: 11.5, hasWing: true }
+        ];
+    }
+
+    const wallH = 0.88;
+
+    const add3DWindow = (wx, wy, wz, ww, wh, dirZ) => {
+        winFrames.push({ x: wx, y: wy, z: wz, sx: ww + 0.16, sy: wh + 0.16, sz: 0.08 });
+        winGlasses.push({ x: wx, y: wy, z: wz + dirZ * 0.02, sx: ww, sy: wh, sz: 0.09 });
+    };
+
+    estates.forEach((est, eIdx) => {
+        const hash = Math.abs(gx * 7 + gz * 13 + idx + eIdx * 5);
+        const cx = bx + est.ox;
+        const cz = bz + est.oz;
+        const doorDir = est.facingZ;
+        const pW = est.plotW;
+        const pD = est.plotD;
+        const wIdx = hash % wCount;
+        const rIdx = (hash + eIdx) % 4;
+        const isFlat = (hash % 3) === 0;
+        const rot90 = (hash % 2) === 1;
+        const is2S = (hash % 2) === 0;
+        const hasPool = (est.plotW >= 11.5) && ((hash + eIdx) % 2 === 0);
+
+        const sideSeg = Math.max(2.0, (pW * 2 - 4.0) * 0.5);
+        gardenWalls.push(
+            { x: cx - pW, y: wallH * 0.5, z: cz, sx: 0.28, sy: wallH, sz: pD * 2 },
+            { x: cx + pW, y: wallH * 0.5, z: cz, sx: 0.28, sy: wallH, sz: pD * 2 },
+            { x: cx, y: wallH * 0.5, z: cz - doorDir * pD, sx: pW * 2, sy: wallH, sz: 0.28 },
+            { x: cx - (pW - sideSeg * 0.5), y: wallH * 0.5, z: cz + doorDir * pD, sx: sideSeg, sy: wallH, sz: 0.28 },
+            { x: cx + (pW - sideSeg * 0.5), y: wallH * 0.5, z: cz + doorDir * pD, sx: sideSeg, sy: wallH, sz: 0.28 }
+        );
+
+        const hx = cx - (hasPool ? 2.1 : 0);
+        const hz = cz - doorDir * 1.5;
+        wallBuckets[wIdx].push({ x: hx, y: est.h * 0.5, z: hz, sx: est.w, sy: est.h, sz: est.d });
+
+        const frontZ = hz + doorDir * (est.d * 0.5 + 0.02);
+        add3DWindow(hx - est.w * 0.24, 1.85, frontZ, 1.65, 1.15, doorDir);
+        add3DWindow(hx + est.w * 0.24, 1.85, frontZ, 1.65, 1.15, doorDir);
+
+        let totalW = est.w;
+        let centerShiftX = 0;
+        if (est.hasWing) {
+            const wingW = 3.8;
+            const wingH = 2.9;
+            const wingD = est.d * 0.72;
+            const wingX = hx - est.w * 0.5 - wingW * 0.5 + 0.1;
+            wallBuckets[wIdx].push({ x: wingX, y: wingH * 0.5, z: hz, sx: wingW, sy: wingH, sz: wingD });
+            flatRoofs.push({ x: wingX, y: wingH + 0.15, z: hz, sx: wingW + 0.35, sy: 0.3, sz: wingD + 0.35 });
+            totalW += wingW;
+            centerShiftX = -wingW * 0.5;
+        }
+
+        colliders.push(new THREE.Box3().setFromCenterAndSize(
+            new THREE.Vector3(hx + centerShiftX, est.h * 0.5, hz),
+            new THREE.Vector3(totalW, est.h, est.d)
+        ));
+        footprints.push({
+            minX: hx - est.w * 0.5 - (est.hasWing ? 4.8 : 1.4),
+            maxX: hx + est.w * 0.5 + 1.4,
+            minZ: hz - est.d * 0.5 - 1.4,
+            maxZ: hz + est.d * 0.5 + 1.4
+        });
+
+        const pergZ = hz + doorDir * (est.d * 0.5 + 1.0);
+        pergolas.push(
+            { x: hx - est.w * 0.28, y: 1.3, z: pergZ, sx: 0.2, sy: 2.6, sz: 0.2 },
+            { x: hx + est.w * 0.28, y: 1.3, z: pergZ, sx: 0.2, sy: 2.6, sz: 0.2 },
+            { x: hx, y: 2.65, z: pergZ - doorDir * 0.4, sx: est.w * 0.64, sy: 0.18, sz: 2.0 }
+        );
+
+        let topY = est.h;
+        let topW = est.w;
+        let topD = est.d;
+        if (is2S) {
+            const h2 = 2.6;
+            topW = est.w * 0.68;
+            topD = est.d * 0.74;
+            const hx2 = hx + 0.5;
+            wallBuckets[wIdx].push({ x: hx2, y: est.h + h2 * 0.5, z: hz, sx: topW, sy: h2, sz: topD });
+            add3DWindow(hx2, est.h + h2 * 0.52, hz + doorDir * (topD * 0.5 + 0.02), 2.1, 1.05, doorDir);
+            topY = est.h + h2;
+        }
+
+        if (isFlat) {
+            flatRoofs.push({ x: hx + (is2S ? 0.5 : 0), y: topY + 0.17, z: hz, sx: topW + 0.45, sy: 0.34, sz: topD + 0.45 });
+        } else {
+            const roofH = Math.min(topW, topD) * 0.32;
+            roofBuckets[rIdx].push({
+                x: hx + (is2S ? 0.5 : 0), y: topY, z: hz,
+                ry: rot90 ? Math.PI / 2 : 0,
+                sx: (rot90 ? topD : topW) + 0.55,
+                sy: roofH,
+                sz: (rot90 ? topW : topD) + 0.55
+            });
+        }
+
+        if (hasPool) {
+            const px = cx + (est.plotW > 20 ? 11.5 : 6.6);
+            const pz = cz - doorDir * 1.0;
+            poolBorders.push({ x: px, y: 0.08, z: pz, rx: -Math.PI / 2, sx: 4.8, sy: 7.4, sz: 1 });
+            poolWaters.push({ x: px, y: 0.1, z: pz, rx: -Math.PI / 2, sx: 4.0, sy: 6.6, sz: 1 });
+            footprints.push({ minX: px - 3.0, maxX: px + 3.0, minZ: pz - 4.2, maxZ: pz + 4.2 });
+        }
+    });
+
+    const trunks = [], oaks = [], pines = [], cypresses = [];
+    const treeSpots = [
+        [-24, -22], [-9, -22], [9, -22], [24, -22],
+        [-24,  22], [-9,  22], [9,  22], [24,  22],
+        [-23,   0], [0,    0], [23,   0]
+    ];
+
+    treeSpots.forEach(([ox, oz], i) => {
+        const tx = bx + ox;
+        const tz = bz + oz;
+        const pad = 2.3;
+        for (let f = 0; f < footprints.length; f++) {
+            const fp = footprints[f];
+            if (tx > fp.minX - pad && tx < fp.maxX + pad && tz > fp.minZ - pad && tz < fp.maxZ + pad) return;
+        }
+        trunks.push({ x: tx, y: 1.25, z: tz, sx: 1, sy: 1, sz: 1 });
+        const treeType = (idx + i) % 3;
+        if (treeType === 0) {
+            oaks.push({ x: tx, y: 3.35, z: tz, sx: 1, sy: 1, sz: 1 });
+        } else if (treeType === 1) {
+            pines.push(
+                { x: tx, y: 2.8, z: tz, sx: 1.8, sy: 2.1, sz: 1.8 },
+                { x: tx, y: 4.1, z: tz, sx: 1.35, sy: 1.9, sz: 1.35 },
+                { x: tx, y: 5.3, z: tz, sx: 0.9, sy: 1.6, sz: 0.9 }
+            );
+        } else {
+            cypresses.push({ x: tx, y: 3.9, z: tz, sx: 1, sy: 1, sz: 1 });
+        }
+    });
+
+    buildBatchedInstances(group, a.unitBox, a.gardenWallMat, gardenWalls);
+    buildBatchedInstances(group, a.unitBox, a.woodPergolaMat, pergolas);
+    buildBatchedInstances(group, a.unitBox, a.flatRoofMat, flatRoofs);
+    buildBatchedInstances(group, a.unitBox, a.windowFrameMat, winFrames);
+    buildBatchedInstances(group, a.unitBox, a.windowGlassMat, winGlasses);
+    buildBatchedInstances(group, a.unitPlane, a.poolBorderMat, poolBorders);
+    buildBatchedInstances(group, a.unitPlane, a.poolWaterMat, poolWaters);
+
+    wallBuckets.forEach((items, i) => buildBatchedInstances(group, a.unitBox, a.wallMats[i], items));
+    roofBuckets.forEach((items, i) => buildBatchedInstances(group, a.gableRoofGeo, a.roofMats[i], items));
+
+    buildBatchedInstances(group, a.trunkGeo, a.trunkMat, trunks);
+    buildBatchedInstances(group, a.oakCrownGeo, a.oakMat, oaks);
+    buildBatchedInstances(group, a.pineTierGeo, a.pineMat, pines);
+    buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
+}
