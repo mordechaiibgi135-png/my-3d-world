@@ -216,3 +216,66 @@ function getShopAssets() {
     };
     return cachedShopAssets;
 }
+function buildBatched(parent, geo, mat, items) {
+    if (!items || items.length === 0) return;
+    const im = new THREE.InstancedMesh(geo, mat, items.length);
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        _dummy.position.set(it.x, it.y, it.z);
+        _dummy.rotation.set(0, it.ry || 0, 0);
+        _dummy.scale.set(it.sx, it.sy, it.sz);
+        _dummy.updateMatrix();
+        im.setMatrixAt(i, _dummy.matrix);
+    }
+    parent.add(im);
+}
+
+// מבנה חנות נקי ומפורט עם גג בולט בסגנון העיר המרכזית ואביזרי כניסה מזמינים
+function addSingleStore(group, colliders, batches, x, z, w, h, d, rotY, wallMat, roofMat, propType, a) {
+    const storeGroup = new THREE.Group();
+    storeGroup.position.set(x, 0, z);
+    storeGroup.rotation.y = rotY;
+    group.add(storeGroup);
+
+    const wall = new THREE.Mesh(a.unitBox, wallMat);
+    wall.scale.set(w, h, d);
+    wall.position.set(0, h * 0.5, 0);
+
+    const roof = new THREE.Mesh(a.unitBox, roofMat);
+    roof.scale.set(w + 0.3, 0.5, d + 0.3);
+    roof.position.set(0, h + 0.25, 0);
+
+    storeGroup.add(wall, roof);
+
+    // הוספת התנגשות מדויקת למבנה החנות
+    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, h * 0.5, z),
+        new THREE.Vector3(swap ? d : w, h, swap ? w : d)
+    ));
+
+    // אביזרים ייחודיים בחזית כל חנות (+Z של החנות) להמחשת אופי הרכישה
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
+    const toWorld = (lx, lz) => ({
+        wx: x + lx * cos + lz * sin,
+        wz: z - lx * sin + lz * cos
+    });
+
+    if (propType === 'market') {
+        // דוכני ארגזים צבעוניים בחזית הסופרמרקט
+        [-4.5, 4.5].forEach((lx, i) => {
+            const crate = new THREE.Mesh(a.unitBox, i === 0 ? a.roofTerracottaMat : a.roofIvoryMat);
+            crate.scale.set(2.4, 0.85, 1.3);
+            crate.position.set(lx, 0.42, d * 0.5 + 1.1);
+            storeGroup.add(crate);
+        });
+    } else if (propType === 'bakery') {
+        // שולחנות וכיסאות קטנים בחזית בית הקפה והמאפייה
+        [-4.2, 4.2].forEach(lx => {
+            const p = toWorld(lx, d * 0.5 + 1.8);
+            batches.poles.push({ x: p.wx, y: 0.4, z: p.wz, sx: 0.1, sy: 0.8, sz: 0.1 });
+            batches.benchWood.push({ x: p.wx, y: 0.82, z: p.wz, ry: rotY, sx: 1.3, sy: 0.1, sz: 1.3 });
+        });
+    }
+}
