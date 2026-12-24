@@ -279,3 +279,61 @@ function addSingleStore(group, colliders, batches, x, z, w, h, d, rotY, wallMat,
         });
     }
 }
+export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getShopAssets();
+
+    // רחבת טיילת קניות מרוצפת
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(75, 75, 1);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.06, bz);
+    group.add(plaza);
+
+    // מדשאת יער מרכזית בצורת צלב/כיכר בין 4 החנויות
+    const lawnNS = new THREE.Mesh(a.unitPlane, a.grassMat);
+    lawnNS.scale.set(9, 44, 1);
+    lawnNS.rotation.x = -Math.PI / 2;
+    lawnNS.position.set(bx, 0.08, bz);
+
+    const lawnEW = new THREE.Mesh(a.unitPlane, a.grassMat);
+    lawnEW.scale.set(44, 9, 1);
+    lawnEW.rotation.x = -Math.PI / 2;
+    lawnEW.position.set(bx, 0.08, bz);
+    group.add(lawnNS, lawnEW);
+
+    const batches = {
+        benchWood: [], poles: [], globes: [], trunks: [], crowns: []
+    };
+
+    // 4 מבני חנויות שונים בכל משבצת — כולם פונים אל הכיכר המרכזית ושבילי ההליכה!
+    const stores = [
+        {
+            ox: -16, oz: -16, w: 18, h: 7.4, d: 15, rotY: 0,
+            wallMat: a.marketMat, roofMat: a.roofIvoryMat, propType: 'market'
+        },
+        {
+            ox: 16, oz: -16, w: 17, h: 8.2, d: 16, rotY: 0,
+            wallMat: a.fashionMat, roofMat: a.roofTerracottaMat, propType: 'fashion'
+        },
+        {
+            ox: -16, oz: 16, w: 18, h: 6.8, d: 15, rotY: Math.PI,
+            wallMat: a.bakeryMat, roofMat: a.roofSlateMat, propType: 'bakery'
+        },
+        {
+            ox: 16, oz: 16, w: 17, h: 8.8, d: 16, rotY: Math.PI,
+            wallMat: a.techBooksMat, roofMat: a.roofBlueMat, propType: 'tech'
+        }
+    ];
+
+    // סיבוב סדר 4 החנויות בין משבצות כדי ליצור גיוון טבעי
+    const shift = Math.abs(gx + gz + idx) % 4;
+    for (let i = 0; i < stores.length; i++) {
+        const pos = stores[i];
+        const theme = stores[(i + shift) % stores.length];
+        addSingleStore(
+            group, colliders, batches,
+            bx + pos.ox, bz + pos.oz,
+            pos.w, theme.h, pos.d, pos.rotY,
+            theme.wallMat, theme.roofMat, theme.propType, a
+        );
+    }
