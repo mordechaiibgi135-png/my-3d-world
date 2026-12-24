@@ -3906,6 +3906,36 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
             theme.wallMat, theme.roofMat, theme.propType, a
         );
     }
+    // ספסלים ופנסים בתוך שטחי הדשא בלבד + עצים מוצלים
+    const benchSpots = [
+        { x: bx - 14, z: bz - 2, ry: 0 },
+        { x: bx + 14, z: bz + 2, ry: Math.PI },
+        { x: bx - 2,  z: bz - 14, ry: Math.PI / 2 },
+        { x: bx + 2,  z: bz + 14, ry: -Math.PI / 2 }
+    ];
+
+    benchSpots.forEach(sp => {
+        const c = Math.cos(sp.ry);
+        const s = Math.sin(sp.ry);
+        batches.benchWood.push(
+            { x: sp.x, y: 0.45, z: sp.z, ry: sp.ry, sx: 2.0, sy: 0.08, sz: 0.52 },
+            { x: sp.x - 0.22 * s, y: 0.7, z: sp.z - 0.22 * c, ry: sp.ry, sx: 2.0, sy: 0.42, sz: 0.08 }
+        );
+        batches.poles.push({ x: sp.x + 1.45 * c, y: 1.85, z: sp.z - 1.45 * s, sx: 0.07, sy: 3.6, sz: 0.07 });
+        batches.globes.push({ x: sp.x + 1.45 * c, y: 3.8, z: sp.z - 1.45 * s, sx: 0.26, sy: 0.3, sz: 0.26 });
+    });
+
+    [[-26, 0], [26, 0], [0, -26], [0, 26]].forEach(([tx, tz]) => {
+        batches.trunks.push({ x: bx + tx, y: 1.25, z: bz + tz, sx: 0.24, sy: 2.5, sz: 0.24 });
+        batches.crowns.push({ x: bx + tx, y: 3.4, z: bz + tz, sx: 1, sy: 1, sz: 1 });
+    });
+
+    buildBatched(group, a.unitBox, a.benchWoodMat, batches.benchWood);
+    buildBatched(group, a.cylGeo, a.tireMat, batches.poles);
+    buildBatched(group, a.sphereGeo, a.lampGlobeMat, batches.globes);
+    buildBatched(group, a.cylGeo, a.trunkMat, batches.trunks);
+    buildBatched(group, a.treeCrownGeo, a.oakMat, batches.crowns);
+}
 
 }
 
