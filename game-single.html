@@ -3703,6 +3703,88 @@ function createShopWallTex(opts) {
 
     return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
+function createShopGrassTex() {
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#173322';
+    ctx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 16; i++) {
+        const px = (i * 89) % size;
+        const py = (i * 149) % size;
+        const rad = 32 + (i % 4) * 14;
+        const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
+        grad.addColorStop(0, i % 2 === 0 ? 'rgba(12, 28, 18, 0.55)' : 'rgba(32, 68, 46, 0.40)');
+        grad.addColorStop(1, 'rgba(23, 51, 34, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    for (let i = 0; i < 1600; i++) {
+        const x = (i * 131 + Math.sin(i * 0.7) * 35 + size) % size;
+        const y = (i * 257 + Math.cos(i * 1.1) * 35 + size) % size;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(10, 22, 14, 0.75)' : 'rgba(36, 76, 51, 0.55)';
+        ctx.fillRect(x, y, 1.5, 3.0);
+    }
+
+    return sharpenTexture(new THREE.CanvasTexture(c), 2, 2);
+}
+
+function getShopAssets() {
+    if (cachedShopAssets) return cachedShopAssets;
+
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 10));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 10, 8));
+    const treeCrownGeo = markShared(new THREE.DodecahedronGeometry(1.75, 0));
+
+    const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createSidewalkPlazaTex(), roughness: 0.88 }));
+    const grassMat = markShared(new THREE.MeshStandardMaterial({ map: createShopGrassTex(), roughness: 0.92 }));
+
+    // 4 חנויות שונות ומובחנות בכל משבצת!
+    const marketMat = markShared(new THREE.MeshStandardMaterial({
+        map: createShopWallTex({ wallHex: '#ebe3d5', signHex: '#2f6f4e', accentHex: '#d97706', displayType: 'market' }),
+        roughness: 0.76
+    }));
+    const fashionMat = markShared(new THREE.MeshStandardMaterial({
+        map: createShopWallTex({ wallHex: '#e5dccb', signHex: '#881337', accentHex: '#b34b2e', displayType: 'fashion' }),
+        roughness: 0.76
+    }));
+    const bakeryMat = markShared(new THREE.MeshStandardMaterial({
+        map: createShopWallTex({ wallHex: '#dfd1ba', signHex: '#9e3b20', accentHex: '#d97706', displayType: 'bakery' }),
+        roughness: 0.78
+    }));
+    const techBooksMat = markShared(new THREE.MeshStandardMaterial({
+        map: createShopWallTex({ wallHex: '#dce3ec', signHex: '#2c5282', accentHex: '#334155', displayType: 'tech' }),
+        roughness: 0.75
+    }));
+
+    // גגות בולטים מעט (+0.3 מטר, גובה 0.5 מטר) בדיוק בסגנון העיר המרכזית
+    const roofIvoryMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf7f2e8 }));
+    const roofSlateMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
+    const roofTerracottaMat = markShared(new THREE.MeshLambertMaterial({ color: 0xb34b2e }));
+    const roofBlueMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2c5282 }));
+
+    const benchWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.82 }));
+    const tireMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+    const lampGlobeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.5 }));
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+    const oakMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e29, roughness: 0.78, flatShading: true }));
+
+    cachedShopAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, treeCrownGeo,
+        plazaMat, grassMat, marketMat, fashionMat, bakeryMat, techBooksMat,
+        roofIvoryMat, roofSlateMat, roofTerracottaMat, roofBlueMat,
+        benchWoodMat, tireMat, lampGlobeMat, trunkMat, oakMat
+    };
+    return cachedShopAssets;
+}
 
 }
 
