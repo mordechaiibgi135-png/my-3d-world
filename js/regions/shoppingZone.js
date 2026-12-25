@@ -270,7 +270,7 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
         pushBoxCollider(w, h, d);
     }
 }
-השתמ
+
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
