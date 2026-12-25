@@ -209,11 +209,7 @@ function createGableRoofGeo() {
     geo.translate(0, 0, -0.5);
     return geo;
 }
-השתמש בקוד בזהירות.
 
-חלק 4 מתוך 6 (שורות 246 עד 325 – הדבק מיד מתחת לחלק 3)
-
-javascript
 function createShopGrassTex() {
     const size = 256;
     const c = document.createElement('canvas');
