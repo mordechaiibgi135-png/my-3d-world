@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
+const _dummy = new THREE.Object3D();
 
 function markShared(item) {
     item.userData.shared = true;
