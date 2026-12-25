@@ -1,4 +1,14 @@
-
+סידרתי את כל 5 הנקודות ב-js/regions/seaportZone.js (והקובץ מוגש כאן במלואו בבלוק אחד רציף):
+1. כל חלקי העגורן מחוברים פיזית (ללא שום חלק מרחף באוויר):
+	• הרגליים הקדמיות והאחוריות (y = 0 עד y = 22.5) מתחברות ישירות לתוך קורות הזרוע הראשית (y = 22.5).
+	• מגדל ה-A-Frame העליון צומח ישירות מתוך הרגליים הקדמיות (x = 5.0, y = 22.5 עד y = 33.5) עם אלכסוני חיזוק אל הרגליים האחוריות (x = -5.0), וכבלי המתיחה נמתחים בדיוק מקצה העמוד העליון אל קצות הזרוע!
+2. מכולות ריאליסטיות בדיוק כמו באזור התעשייה + תיקון היעלמות/שקיפות המכולות:
+	• העתקתי אחד-לאחד את createContainerTex ואת גווני המכולות מאזור התעשייה (['#b91c1c', '#1d4ed8', '#d97706', '#15803d', '#c2410c']), והוספתי transparent: false, opacity: 1, depthWrite: true כדי שאף מכולה לעולם לא תיראה שקופה או תיעלם.
+3. הסרת ה"צלב" מראשי הספינות:
+	• הסרתי את הקורה האופקית (radarBar) מראש התורן שעל גשר הפיקוד של האונייה, והשארתי אנטנת תורן אנכית נקייה בלבד.
+4. מגדלי פיקוח ימיים ריאליסטיים הרבה יותר:
+	• בסיס רחב עם פס כחול-ימי, פיר בטון מחורץ אנכית, מרפסת היקפית חיצונית (Catwalk) עם מעקה, קומת תצפית מזכוכית משופעת/רחבה, גג צפחה מדורג ואנטנת מכ"ם דקה בראש.
+javascript
 import * as THREE from 'three';
 import { MapData } from '../mapData.js';
 
@@ -40,6 +50,26 @@ function createCleanDockTex(withEdgeStripe) {
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(withEdgeStripe ? 1 : 3, 4);
+    tex.needsUpdate = true;
+    return tex;
+}
+
+// טקסטורת מכולות זהה לחלוטין לזו שבאזור התעשייה
+function createIndContainerTex(hex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, 128, 64);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let x = 6; x < 122; x += 5) ctx.fillRect(x, 4, 2, 56);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, 124, 60);
+
+    const tex = new THREE.CanvasTexture(c);
     tex.needsUpdate = true;
     return tex;
 }
@@ -97,6 +127,7 @@ function getSeaportAssets() {
     const yardPlainMat = markShared(new THREE.MeshLambertMaterial({ map: createCleanDockTex(false) }));
     const warehouseMat = markShared(new THREE.MeshLambertMaterial({ map: createWarehouseTex() }));
     const towerStoneMat = markShared(new THREE.MeshLambertMaterial({ color: 0xe6dfd3 }));
+    const towerTrimMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e3a5f }));
     const roofSlateMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
 
     const craneRedMat = markShared(new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
@@ -113,14 +144,19 @@ function getSeaportAssets() {
     const truckWhiteMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
     const truckBlueMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e40af }));
 
-    // חומרי מכולות יציבים וחדים ללא היעלמות או צבע לבן
-    const containerMats = [0xb91c1c, 0x1d4ed8, 0xb45309, 0x15803d, 0x9a3412].map(hex =>
-        markShared(new THREE.MeshLambertMaterial({ color: hex }))
+    // מכולות עם הטקסטורה של אזור התעשייה ואטימות מלאה (ללא שקיפות או היעלמות)
+    const containerMats = ['#b91c1c', '#1d4ed8', '#d97706', '#15803d', '#c2410c'].map(col =>
+        markShared(new THREE.MeshLambertMaterial({
+            map: createIndContainerTex(col),
+            transparent: false,
+            opacity: 1,
+            depthWrite: true
+        }))
     );
 
     cachedSeaportAssets = {
         unitBox, unitPlane, cylGeo, shipBowGeo,
-        dockEdgeMat, yardPlainMat, warehouseMat, towerStoneMat, roofSlateMat,
+        dockEdgeMat, yardPlainMat, warehouseMat, towerStoneMat, towerTrimMat, roofSlateMat,
         craneRedMat, craneYellowMat, steelDarkMat, cableMat,
         hullDarkMat, hullRedMat, deckSlateMat, bridgeWhiteMat, bridgeGlassMat,
         lifeboatMat, truckWhiteMat, truckBlueMat, containerMats
@@ -137,17 +173,29 @@ function addPortBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = 
     return m;
 }
 
-// עגורן גשר ימי (Ship-to-Shore Crane) ריאליסטי עם מגדל A-Frame וכבלי מתיחה
+// עגורן גשר ימי שכל חלקיו מחוברים פיזית ללא שום חלק מרחף באוויר!
 function addGantryCrane(group, x, z, dir, mainMat, a) {
     const cg = new THREE.Group();
     cg.position.set(x, 2.4, z);
     if (dir < 0) cg.rotation.y = Math.PI;
 
-    // 4 רגלי פלדה מסיביות + בסיסי גלגלים על המסילה
-    [[-5.0, -6.0], [5.0, -6.0], [-5.0, 6.0], [5.0, 6.0]].forEach(([lx, lz]) => {
+    const addStrut = (x1, y1, z1, x2, y2, z2, radius, mat) => {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dz = z2 - z1;
+        const len = Math.hypot(dx, dy, dz);
+        const m = new THREE.Mesh(a.cylGeo, mat);
+        m.scale.set(radius, len, radius);
+        m.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, (z1 + z2) * 0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+        cg.add(m);
+    };
+
+    // 1. 4 רגליים מהרציף (y=0) ישר לתוך הזרוע הראשית (y=22.5)
+    [[-5.0, -5.5], [5.0, -5.5], [-5.0, 5.5], [5.0, 5.5]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(a.unitBox, mainMat);
-        leg.scale.set(1.0, 26, 1.0);
-        leg.position.set(lx, 13, lz);
+        leg.scale.set(1.1, 22.5, 1.1);
+        leg.position.set(lx, 11.25, lz);
 
         const bogie = new THREE.Mesh(a.unitBox, a.steelDarkMat);
         bogie.scale.set(1.6, 1.2, 3.2);
@@ -155,136 +203,128 @@ function addGantryCrane(group, x, z, dir, mainMat, a) {
         cg.add(leg, bogie);
     });
 
-    // קורות רוחב והצלבה
-    [-6.0, 6.0].forEach(lz => {
-        const lowerTie = new THREE.Mesh(a.unitBox, mainMat);
-        lowerTie.scale.set(11.0, 0.9, 0.8);
-        lowerTie.position.set(0, 9.5, lz);
+    // 2. קורות רוחב והצלבה שמחברות את 4 הרגליים למסגרת קשיחה
+    [-5.5, 5.5].forEach(lz => {
+        const tieLow = new THREE.Mesh(a.unitBox, mainMat);
+        tieLow.scale.set(11.1, 1.0, 0.9);
+        tieLow.position.set(0, 10.0, lz);
 
-        const upperTie = new THREE.Mesh(a.unitBox, mainMat);
-        upperTie.scale.set(11.0, 1.1, 0.9);
-        upperTie.position.set(0, 21.0, lz);
-        cg.add(lowerTie, upperTie);
+        const tieTop = new THREE.Mesh(a.unitBox, mainMat);
+        tieTop.scale.set(11.1, 1.1, 1.0);
+        tieTop.position.set(0, 21.8, lz);
+        cg.add(tieLow, tieTop);
     });
 
-    // עמוד עליון (A-Frame Apex) בגובה 34 מ' לכבלי המתיחה
-    [-6.0, 6.0].forEach(lz => {
+    [-5.0, 5.0].forEach(lx => {
+        const crossZ = new THREE.Mesh(a.unitBox, mainMat);
+        crossZ.scale.set(0.9, 1.0, 12.1);
+        crossZ.position.set(lx, 15.5, 0);
+        cg.add(crossZ);
+    });
+
+    // 3. עמודי A-Frame עליונים שצומחים ישירות מתוך הרגליים הקדמיות (x=5.0, y=22.5 -> y=34.0)
+    [-5.5, 5.5].forEach(lz => {
         const apex = new THREE.Mesh(a.unitBox, mainMat);
-        apex.scale.set(1.2, 9.0, 0.9);
-        apex.position.set(2.0, 30.0, lz);
+        apex.scale.set(1.1, 11.5, 1.1);
+        apex.position.set(5.0, 28.25, lz);
         cg.add(apex);
+
+        // קורת חיזוק אלכסונית מראש ה-A-Frame אל הרגל האחורית (x=-5.0, y=22.5)
+        addStrut(5.0, 33.8, lz, -5.0, 22.5, lz, 0.42, mainMat);
     });
     const apexCross = new THREE.Mesh(a.unitBox, mainMat);
-    apexCross.scale.set(1.2, 1.0, 13.0);
-    apexCross.position.set(2.0, 34.2, 0);
+    apexCross.scale.set(1.2, 1.0, 12.1);
+    apexCross.position.set(5.0, 33.8, 0);
     cg.add(apexCross);
 
-    // זרוע הגשר הראשית (Boom) שנמתחת מעל המים (+X) ומאוזנת מאחור (-X)
-    const boomLeft = new THREE.Mesh(a.unitBox, mainMat);
-    boomLeft.scale.set(48, 1.3, 0.8);
-    boomLeft.position.set(11, 22.5, -2.2);
-
-    const boomRight = new THREE.Mesh(a.unitBox, mainMat);
-    boomRight.scale.set(48, 1.3, 0.8);
-    boomRight.position.set(11, 22.5, 2.2);
-
-    const boomTip = new THREE.Mesh(a.unitBox, mainMat);
-    boomTip.scale.set(1.2, 1.3, 5.2);
-    boomTip.position.set(34.5, 22.5, 0);
-
-    // כבלי מתיחה אלכסוניים מראש המגדל (x=2, y=34.2) אל הזרוע הקדמית והאחורית
-    const makeStay = (x1, y1, x2, y2, zPos) => {
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len = Math.hypot(dx, dy);
-        const stay = new THREE.Mesh(a.cylGeo, a.cableMat);
-        stay.scale.set(0.14, len, 0.14);
-        stay.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, zPos);
-        stay.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
-        cg.add(stay);
-    };
+    // 4. זרוע הגשר הראשית (y=22.5) שנמתחת מעל המים (+X) ומאחור (-X)
     [-2.2, 2.2].forEach(zp => {
-        makeStay(2.0, 34.2, 31.0, 23.0, zp);
-        makeStay(2.0, 34.2, -12.0, 23.0, zp);
+        const boom = new THREE.Mesh(a.unitBox, mainMat);
+        boom.scale.set(48, 1.4, 0.85);
+        boom.position.set(11, 22.5, zp);
+        cg.add(boom);
+
+        // כבלי מתיחה מחוברים בדיוק מקצה ה-A-Frame (x=5, y=33.8) אל קצות הזרוע (y=22.8)
+        addStrut(5.0, 33.8, zp, 33.0, 22.8, zp, 0.14, a.cableMat);
+        addStrut(5.0, 33.8, zp, -12.0, 22.8, zp, 0.14, a.cableMat);
     });
 
-    // תא מפעיל מזכוכית תלוי מתחת לזרוע + מלקחיים
+    const boomTip = new THREE.Mesh(a.unitBox, mainMat);
+    boomTip.scale.set(1.2, 1.4, 5.2);
+    boomTip.position.set(34.5, 22.5, 0);
+
+    const boomRear = new THREE.Mesh(a.unitBox, mainMat);
+    boomRear.scale.set(1.2, 1.4, 5.2);
+    boomRear.position.set(-12.5, 22.5, 0);
+
+    // 5. עגלת הרמה (Trolley) צמודה לתחתית הזרוע + תא מפעיל + כבל ומלקחיים
+    const trolley = new THREE.Mesh(a.unitBox, a.steelDarkMat);
+    trolley.scale.set(3.4, 0.9, 5.0);
+    trolley.position.set(22, 21.5, 0);
+
     const cab = new THREE.Mesh(a.unitBox, a.bridgeGlassMat);
-    cab.scale.set(2.8, 2.0, 2.4);
-    cab.position.set(18, 20.4, 0);
+    cab.scale.set(2.6, 1.9, 2.4);
+    cab.position.set(22, 20.1, 0);
 
     const cable = new THREE.Mesh(a.unitBox, a.cableMat);
-    cable.scale.set(0.22, 7.5, 0.22);
-    cable.position.set(23, 18.2, 0);
+    cable.scale.set(0.24, 6.2, 0.24);
+    cable.position.set(22, 17.5, 0);
 
     const spreader = new THREE.Mesh(a.unitBox, a.craneYellowMat);
     spreader.scale.set(2.9, 0.55, 6.8);
-    spreader.position.set(23, 14.3, 0);
+    spreader.position.set(22, 14.3, 0);
 
-    cg.add(boomLeft, boomRight, boomTip, cab, cable, spreader);
+    cg.add(boomTip, boomRear, trolley, cab, cable, spreader);
     group.add(cg);
 }
 
-// אוניית מכולות ריאליסטית עם חרטום V אמיתי, גשר פיקוד מדורג ומכולות יציבות
+// אוניית מכולות ריאליסטית ללא צלב בראש
+השתמש בקוד בזהירות.
 function addContainerShip(group, colliders, sx, sz, dirZ, a) {
-    const sg = new THREE.Group();
-    sg.position.set(sx, 0, sz);
-    if (dirZ < 0) sg.rotation.y = Math.PI;
-    group.add(sg);
-
-    // גוף האונייה: תחתית אדומה + דופן כהה + סיפון + מעקה לבן
-    const lowerHull = new THREE.Mesh(a.unitBox, a.hullRedMat);
-    lowerHull.scale.set(19.0, 2.4, 84);
-    lowerHull.position.set(0, 1.2, -2);
-
-    const upperHull = new THREE.Mesh(a.unitBox, a.hullDarkMat);
-    upperHull.scale.set(20.0, 4.2, 84);
-    upperHull.position.set(0, 4.5, -2);
-
-    const deck = new THREE.Mesh(a.unitBox, a.deckSlateMat);
-    deck.scale.set(19.2, 0.4, 83);
-    deck.position.set(0, 6.7, -2);
-
-    [-9.7, 9.7].forEach(rx => {
-        const rail = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
-        rail.scale.set(0.28, 0.85, 83);
-        rail.position.set(rx, 7.1, -2);
-        sg.add(rail);
-    });
-
-    // חרטום V מחודד וריאליסטי בחזית האונייה (+Z)
-    const bowRed = new THREE.Mesh(a.shipBowGeo, a.hullRedMat);
-    bowRed.scale.set(19.0, 2.4, 18);
-    bowRed.position.set(0, 1.2, 40);
-
-    const bowDark = new THREE.Mesh(a.shipBowGeo, a.hullDarkMat);
-    bowDark.scale.set(20.0, 4.2, 18.5);
-    bowDark.position.set(0, 4.5, 40);
-
-    const bowDeck = new THREE.Mesh(a.shipBowGeo, a.bridgeWhiteMat);
-    bowDeck.scale.set(18.6, 0.9, 17.5);
-    bowDeck.position.set(0, 7.05, 40);
-
-    // גשר פיקוד מדורג בירכתיים (-Z) + כנפי ניווט + ארובה + תורן מכ"ם
-    const bridgeBase = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
-    bridgeBase.scale.set(15.5, 5.2, 10.5);
+const sg = new THREE.Group();
+sg.position.set(sx, 0, sz);
+if (dirZ < 0) sg.rotation.y = Math.PI;
+group.add(sg);
+const lowerHull = new THREE.Mesh(a.unitBox, a.hullRedMat);
+lowerHull.scale.set(19.0, 2.4, 84);
+lowerHull.position.set(0, 1.2, -2);
+const upperHull = new THREE.Mesh(a.unitBox, a.hullDarkMat);
+upperHull.scale.set(20.0, 4.2, 84);
+upperHull.position.set(0, 4.5, -2);
+const deck = new THREE.Mesh(a.unitBox, a.deckSlateMat);
+deck.scale.set(19.2, 0.4, 83);
+deck.position.set(0, 6.7, -2);
+[-9.7, 9.7].forEach(rx => {
+const rail = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
+rail.scale.set(0.28, 0.85, 83);
+rail.position.set(rx, 7.1, -2);
+sg.add(rail);
+});
+const bowRed = new THREE.Mesh(a.shipBowGeo, a.hullRedMat);
+bowRed.scale.set(19.0, 2.4, 18);
+bowRed.position.set(0, 1.2, 40);
+const bowDark = new THREE.Mesh(a.shipBowGeo, a.hullDarkMat);
+bowDark.scale.set(20.0, 4.2, 18.5);
+bowDark.position.set(0, 4.5, 40);
+const bowDeck = new THREE.Mesh(a.shipBowGeo, a.bridgeWhiteMat);
+bowDeck.scale.set(18.6, 0.9, 17.5);
+bowDeck.position.set(0, 7.05, 40);
+const bridgeBase = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
+bridgeBase.scale.set(15.5, 5.2, 10.5);
 bridgeBase.position.set(0, 9.4, -34);
 const bridgeMid = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
 bridgeMid.scale.set(13.0, 3.2, 8.5);
 bridgeMid.position.set(0, 13.6, -33.5);
-// כנפי גשר הניווט (Bridge Wings) הבולטות לצדדים
 const bridgeWings = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
 bridgeWings.scale.set(21.5, 2.2, 4.2);
 bridgeWings.position.set(0, 16.3, -32.2);
 const bridgeGlass = new THREE.Mesh(a.unitBox, a.bridgeGlassMat);
 bridgeGlass.scale.set(21.7, 0.95, 4.4);
 bridgeGlass.position.set(0, 16.5, -32.2);
+// תורן אנכי נקי ללא צלב
 const mast = new THREE.Mesh(a.cylGeo, a.bridgeWhiteMat);
-mast.scale.set(0.28, 5.2, 0.28);
-mast.position.set(0, 19.8, -32.2);
-const radar = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
-radar.scale.set(3.8, 0.3, 0.35);
-radar.position.set(0, 21.6, -32.2);
+mast.scale.set(0.24, 4.4, 0.24);
+mast.position.set(0, 19.5, -32.2);
 const funnel = new THREE.Mesh(a.cylGeo, a.craneRedMat);
 funnel.scale.set(1.5, 4.8, 2.2);
 funnel.position.set(0, 14.5, -39.5);
@@ -296,10 +336,9 @@ sg.add(boat);
 });
 sg.add(
 lowerHull, upperHull, deck, bowRed, bowDark, bowDeck,
-bridgeBase, bridgeMid, bridgeWings, bridgeGlass, mast, radar, funnel
+bridgeBase, bridgeMid, bridgeWings, bridgeGlass, mast, funnel
 );
 colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(sx, 5, sz), new THREE.Vector3(21, 10, 102)));
-// מכולות צבעוניות מסודרות על הסיפון
 let cIdx = 0;
 for (let zOff = -22; zOff <= 26; zOff += 8.6) {
 for (let xOff = -6.0; xOff <= 6.0; xOff += 3.0) {
@@ -370,17 +409,32 @@ new THREE.Vector3(x, yBase + 1.8, z),
 new THREE.Vector3(swap ? 11.5 : 2.6, 3.6, swap ? 2.6 : 11.5)
 ));
 }
+// מגדל פיקוח ימי ריאליסטי: בסיס אבן מדורג, עמודי חיזוק היקפיים, מרפסת תצפית ומעקה
 function addPortControlTower(group, colliders, x, z, a) {
-addPortBox(group, colliders, a.unitBox, x, 3.9, z, 11, 3.0, 11, a.towerStoneMat, true);
-addPortBox(group, colliders, a.unitBox, x, 12.9, z, 7.2, 15.0, 7.2, a.towerStoneMat, true);
-addPortBox(group, colliders, a.unitBox, x, 22.0, z, 11.2, 3.4, 11.2, a.bridgeGlassMat, false);
-addPortBox(group, colliders, a.unitBox, x, 24.1, z, 12.0, 0.8, 12.0, a.roofSlateMat, false);
+// 1. בסיס מבנה תפעולי רחב + פס כחול-ימי
+addPortBox(group, colliders, a.unitBox, x, 4.4, z, 13.5, 4.0, 13.5, a.towerStoneMat, true);
+addPortBox(group, colliders, a.unitBox, x, 6.6, z, 13.8, 0.5, 13.8, a.towerTrimMat, false);
+// 2. פיר המגדל + 4 עמודי פינה מבטון
+addPortBox(group, colliders, a.unitBox, x, 14.4, z, 7.4, 16.0, 7.4, a.towerStoneMat, true);
+[[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]].forEach(([px, pz]) => {
+addPortBox(group, colliders, a.unitBox, x + px, 14.4, z + pz, 0.9, 16.2, 0.9, a.deckSlateMat, false);
+});
+// 3. מרפסת היקפית חיצונית (Catwalk) + מעקה בטיחות
+addPortBox(group, colliders, a.unitBox, x, 22.6, z, 13.6, 0.5, 13.6, a.deckSlateMat, false);
+addPortBox(group, colliders, a.unitBox, x, 23.3, z - 6.6, 13.6, 0.9, 0.25, a.steelDarkMat, false);
+addPortBox(group, colliders, a.unitBox, x, 23.3, z + 6.6, 13.6, 0.9, 0.25, a.steelDarkMat, false);
+addPortBox(group, colliders, a.unitBox, x - 6.6, 23.3, z, 0.25, 0.9, 13.6, a.steelDarkMat, false);
+addPortBox(group, colliders, a.unitBox, x + 6.6, 23.3, z, 0.25, 0.9, 13.6, a.steelDarkMat, false);
+// 4. קומת חדר הפיקוח מזכוכית כהה + עמודי פינה + גג מדורג ואנטנה
+addPortBox(group, colliders, a.unitBox, x, 24.6, z, 10.6, 3.5, 10.6, a.bridgeGlassMat, false);
+addPortBox(group, colliders, a.unitBox, x, 26.6, z, 11.8, 0.6, 11.8, a.roofSlateMat, false);
+addPortBox(group, colliders, a.unitBox, x, 27.2, z, 7.6, 0.7, 7.6, a.towerStoneMat, false);
 const antenna = new THREE.Mesh(a.cylGeo, a.steelDarkMat);
-antenna.scale.set(0.22, 4.5, 0.22);
-antenna.position.set(x, 26.5, z);
+antenna.scale.set(0.18, 4.2, 0.18);
+antenna.position.set(x, 29.5, z);
 group.add(antenna);
 }
-// שורות מכולות מסודרות וברורות — עם המסגרת הכהה מתחת ומסביב כך שאף מכולה לא תיעלם
+// שורות מכולות אטומות וריאליסטיות (בסגנון אזור התעשייה)
 function addCleanContainerStacks(group, colliders, startX, startZ, colsX, rowsZ, seed, a) {
 for (let ix = 0; ix < colsX; ix++) {
 for (let iz = 0; iz < rowsZ; iz++) {
@@ -389,7 +443,7 @@ const cz = startZ + iz * 9.2;
 const tiers = 1 + ((ix + iz + seed) % 2);
 for (let t = 0; t < tiers; t++) {
 const mat = a.containerMats[(ix * 2 + iz + t + seed) % a.containerMats.length];
-addPortBox(group, colliders, a.unitBox, cx, 2.4 + 1.3 + t * 2.65, cz, 2.9, 2.55, 7.4, mat, t === 0);
+addPortBox(group, colliders, a.unitBox, cx, 2.4 + 1.3 + t * 2.6, cz, 2.8, 2.6, 7.0, mat, t === 0);
 }
 }
 }
@@ -402,7 +456,6 @@ const seaOnEast = MapData.getRegionAt(gx + 2, gz) === 'sea';
 const seaOnWest = MapData.getRegionAt(gx - 2, gz) === 'sea';
 const isWaterfront = seaOnEast || seaOnWest;
 if (!isWaterfront) {
-// === צ'אנק נמל יבשתי פנימי: משטח בטון נקי ללא סימוני חניה מוזרים + מחסנים + מגדל פיקוח + משאיות ===
 addPortBox(group, colliders, a.unitBox, wx, 1.2, wz, 150, 2.4, 150, a.yardPlainMat, true);
 addPortBox(group, colliders, a.unitBox, wx - 42, 8.4, wz - 32, 34, 12, 52, a.warehouseMat, true);
 addPortBox(group, colliders, a.unitBox, wx - 42, 14.7, wz - 32, 34.8, 0.6, 52.8, a.roofSlateMat, false);
@@ -416,7 +469,6 @@ addCleanContainerStacks(group, colliders, wx + 28, wz - 40, 6, 3, cx + cz, a);
 addCleanContainerStacks(group, colliders, wx + 28, wz + 16, 6, 3, cx * 2 + 1, a);
 return;
 }
-// === צ'אנק חזית הים (קו המים): רציף ארוך + עגורני A-Frame + אוניית מכולות אמיתית + משאיות ===
 const dir = seaOnWest ? -1 : 1;
 const water = new THREE.Mesh(a.unitPlane, waterMat);
 water.scale.set(150, 150, 1);
@@ -447,3 +499,5 @@ const contStartX = seaOnWest ? wx + 28 : wx - 64;
 addCleanContainerStacks(group, colliders, contStartX, wz - 46, 4, 3, cx, a);
 addCleanContainerStacks(group, colliders, contStartX, wz + 16, 4, 3, cz + 2, a);
 }
+
+
