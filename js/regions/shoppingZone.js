@@ -393,9 +393,9 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps =
         const lx = (hash(attempt * 2) - 0.5) * 54;
         const lz = (hash(attempt * 2 + 1) - 0.5) * 54;
 
-        const inBuildingX = Math.abs(Math.abs(lx) - 16.5) < 12.5;
-        const inBuildingZ = Math.abs(Math.abs(lz) - 16.5) < 10.5;
-        if (inBuildingX && inBuildingZ) continue;
+        const nearBuildingX = Math.abs(Math.abs(lx) - 16.5) < 14.5;
+        const nearBuildingZ = Math.abs(Math.abs(lz) - 16.5) < 14.5;
+        if (nearBuildingX && nearBuildingZ) continue;
 
         const tooClose = chosenTrees.some(t => Math.hypot(t.lx - lx, t.lz - lz) < 14.0);
         if (tooClose) continue;
