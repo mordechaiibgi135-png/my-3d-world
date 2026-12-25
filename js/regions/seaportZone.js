@@ -279,7 +279,6 @@ function addGantryCrane(group, x, z, dir, mainMat, a) {
 }
 
 // אוניית מכולות ריאליסטית ללא צלב בראש
-השתמש בקוד בזהירות.
 function addContainerShip(group, colliders, sx, sz, dirZ, a) {
 const sg = new THREE.Group();
 sg.position.set(sx, 0, sz);
