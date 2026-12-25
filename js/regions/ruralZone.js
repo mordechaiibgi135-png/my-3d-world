@@ -433,31 +433,21 @@ export function buildRuralSlot(group, colliders, bx, bz, gx, gz, idx) {
             );
             footprints.push({ minX: ghX - 4.4, maxX: ghX + 4.4, minZ: bz, maxZ: bz + 20 });
 
-            // פנים טבעי יותר: ערוגות אדמה מקוטעות/גליות + פיזור מעט חופשי של שיחי העגבניות
+            // ללא פלטות חומות מתחת — שיחים טבעיים ישירות על הקרקע עם כפול עגבניות!
             [-2.3, -1.25, 1.25, 2.3].forEach((bedX, bi) => {
-                for (let seg = -7.2; seg <= 7.2; seg += 3.6) {
-                    const segJitter = Math.sin(seg * 1.7 + bi * 2.3 + ox) * 0.25;
-                    const segLen = 2.6 + Math.abs(Math.cos(seg + bi)) * 0.8;
-                    soilBeds.push({
-                        x: ghX + bedX + segJitter * 0.35,
-                        y: 0.14 + Math.abs(Math.sin(seg + bi)) * 0.04,
-                        z: ghZ + seg,
-                        sx: 0.82 + Math.abs(Math.cos(seg * 0.9)) * 0.24,
-                        sy: 0.15,
-                        sz: segLen
-                    });
-                }
-                for (let pz = -8.0; pz <= 8.0; pz += 1.25) {
-                    if (Math.abs(Math.sin(pz * 2.4 + bi * 1.9 + ox)) > 0.92) continue;
-                    const jx = Math.sin(pz * 3.1 + bi * 4.2 + ox) * 0.26;
-                    const jz = Math.cos(pz * 2.7 + bi * 1.3) * 0.22;
-                    const sc = 0.82 + Math.abs(Math.sin(pz * 1.6 + bi)) * 0.32;
+                for (let pz = -8.0; pz <= 8.0; pz += 1.2) {
+                    if (Math.abs(Math.sin(pz * 2.4 + bi * 1.9 + ox)) > 0.94) continue;
+                    const jx = Math.sin(pz * 3.1 + bi * 4.2 + ox) * 0.28;
+                    const jz = Math.cos(pz * 2.7 + bi * 1.3) * 0.24;
+                    const sc = 0.85 + Math.abs(Math.sin(pz * 1.6 + bi)) * 0.32;
                     const bushX = ghX + bedX + jx;
                     const bushZ = ghZ + pz + jz;
-                    ghBushes.push({ x: bushX, y: 0.52 * sc, z: bushZ, ry: pz * 1.7 + bi, sx: sc, sy: sc * 0.95, sz: sc });
+                    ghBushes.push({ x: bushX, y: 0.42 * sc, z: bushZ, ry: pz * 1.7 + bi, sx: sc, sy: sc * 0.95, sz: sc });
                     ghVeggies.push(
-                        { x: bushX + 0.2 * sc, y: 0.58 * sc, z: bushZ + 0.12 * sc, sx: 1, sy: 1, sz: 1 },
-                        { x: bushX - 0.18 * sc, y: 0.5 * sc, z: bushZ - 0.14 * sc, sx: 1, sy: 1, sz: 1 }
+                        { x: bushX + 0.22 * sc, y: 0.52 * sc, z: bushZ + 0.14 * sc, sx: 1, sy: 1, sz: 1 },
+                        { x: bushX - 0.2 * sc, y: 0.46 * sc, z: bushZ - 0.16 * sc, sx: 1, sy: 1, sz: 1 },
+                        { x: bushX + 0.12 * sc, y: 0.62 * sc, z: bushZ - 0.2 * sc, sx: 1, sy: 1, sz: 1 },
+                        { x: bushX - 0.16 * sc, y: 0.36 * sc, z: bushZ + 0.2 * sc, sx: 1, sy: 1, sz: 1 }
                     );
                 }
             });
