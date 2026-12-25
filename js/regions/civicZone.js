@@ -706,5 +706,3 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
     buildBatchedInstances(ctx.slotGroup, a.oakCrownGeo, a.oakMat, ctx.batches.oaks);
     buildBatchedInstances(ctx.slotGroup, a.cypressCrownGeo, a.cypressMat, ctx.batches.cypresses);
 }
-השתמש בקוד בזהירות.
-הדבק את 7 החלקים ברצף לתוך js/regions/civicZone.js, שמור והרץ את deploy.bat – ואם תרצה שנשדרג אזור נוסף, שלח לי את הקובץ הבא!
