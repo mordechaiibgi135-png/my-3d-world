@@ -234,11 +234,7 @@ function buildWallMaterials(wallSet, seed) {
         wallSet[p[3]]  // -Z
     ];
 }
-השתמש בקוד בזהירות.
 
-חלק 4 מתוך 5 (שורות 241 עד 320 – הדבק מיד מתחת לחלק 3)
-
-javascript
 function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0, z);
