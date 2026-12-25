@@ -228,11 +228,6 @@ function getCivicAssets() {
         }),
         roughness: 0.78
     }));
-השתמש בקוד בזהירות.
-
-חלק 4 מתוך 7 (הדבק מיד מתחת לחלק 3)
-
-javascript
     const policeStationMat = markShared(new THREE.MeshStandardMaterial({
         map: createCivicFacadeTex({
             style: 'smooth',
