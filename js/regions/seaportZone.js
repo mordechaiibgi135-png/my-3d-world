@@ -87,3 +87,112 @@ function getSeaportAssets() {
     };
     return cachedSeaportAssets;
 }
+function addPortBox(group, colliders, unitBox, x, y, z, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    group.add(m);
+    if (collide) colliders.push(new THREE.Box3().setFromObject(m));
+}
+
+function addGantryCrane(group, x, z, mainMat, a) {
+    const cg = new THREE.Group();
+    cg.position.set(x, 2.4, z);
+
+    [[-4.5, -5.5], [4.5, -5.5], [-4.5, 5.5], [4.5, 5.5]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(a.unitBox, mainMat);
+        leg.scale.set(1.1, 24, 1.1);
+        leg.position.set(lx, 12, lz);
+        cg.add(leg);
+    });
+
+    [-5.5, 5.5].forEach(lz => {
+        const tie = new THREE.Mesh(a.unitBox, mainMat);
+        tie.scale.set(10.5, 1.0, 0.9);
+        tie.position.set(0, 11, lz);
+        cg.add(tie);
+    });
+
+    const cab = new THREE.Mesh(a.unitBox, a.bridgeGlassMat);
+    cab.scale.set(2.6, 2.2, 2.4);
+    cab.position.set(8.5, 21.5, 0);
+
+    const boom = new THREE.Mesh(a.unitBox, mainMat);
+    boom.scale.set(44, 1.6, 3.2);
+    boom.position.set(13, 24.5, 0);
+
+    const trolley = new THREE.Mesh(a.unitBox, a.steelDarkMat);
+    trolley.scale.set(3.2, 1.1, 2.8);
+    trolley.position.set(22, 23.2, 0);
+
+    const cable = new THREE.Mesh(a.unitBox, a.steelDarkMat);
+    cable.scale.set(0.25, 8.5, 0.25);
+    cable.position.set(22, 18.8, 0);
+
+    const spreader = new THREE.Mesh(a.unitBox, a.craneYellowMat);
+    spreader.scale.set(3.0, 0.6, 6.8);
+    spreader.position.set(22, 14.4, 0);
+
+    cg.add(cab, boom, trolley, cable, spreader);
+    group.add(cg);
+}
+
+function addContainerShip(group, colliders, sx, sz, dirZ, a) {
+    const sg = new THREE.Group();
+    sg.position.set(sx, 0, sz);
+    if (dirZ < 0) sg.rotation.y = Math.PI;
+    group.add(sg);
+
+    const lowerHull = new THREE.Mesh(a.unitBox, a.hullRedMat);
+    lowerHull.scale.set(19, 2.6, 86);
+    lowerHull.position.set(0, 1.3, 0);
+
+    const upperHull = new THREE.Mesh(a.unitBox, a.hullDarkMat);
+    upperHull.scale.set(20, 4.4, 88);
+    upperHull.position.set(0, 4.6, 0);
+
+    const deck = new THREE.Mesh(a.unitBox, a.deckMat);
+    deck.scale.set(19.2, 0.4, 86);
+    deck.position.set(0, 6.9, 0);
+
+    const bowLower = new THREE.Mesh(a.bowGeo, a.hullRedMat);
+    bowLower.scale.set(13.5, 2.6, 13.5);
+    bowLower.position.set(0, 1.3, 44);
+
+    const bowUpper = new THREE.Mesh(a.bowGeo, a.hullDarkMat);
+    bowUpper.scale.set(14.2, 4.4, 14.2);
+    bowUpper.position.set(0, 4.6, 45);
+
+    const bridge1 = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
+    bridge1.scale.set(15, 6.5, 11);
+    bridge1.position.set(0, 10.2, -33);
+
+    const bridgeTop = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
+    bridgeTop.scale.set(18, 2.6, 7);
+    bridgeTop.position.set(0, 14.6, -32);
+
+    const bridgeWin = new THREE.Mesh(a.unitBox, a.bridgeGlassMat);
+    bridgeWin.scale.set(18.2, 1.1, 7.2);
+    bridgeWin.position.set(0, 14.8, -32);
+
+    const funnel = new THREE.Mesh(a.cylGeo, a.craneRedMat);
+    funnel.scale.set(1.6, 4.5, 2.4);
+    funnel.position.set(0, 15.5, -37.5);
+
+    sg.add(lowerHull, upperHull, deck, bowLower, bowUpper, bridge1, bridgeTop, bridgeWin, funnel);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(sx, 5, sz), new THREE.Vector3(21, 10, 96)));
+
+    let idx = 0;
+    for (let zOff = -20; zOff <= 30; zOff += 8.2) {
+        for (let xOff = -6.2; xOff <= 6.2; xOff += 3.1) {
+            const tiers = 2 + ((Math.abs(Math.round(xOff + zOff))) % 3);
+            for (let t = 0; t < tiers; t++) {
+                const cMesh = new THREE.Mesh(a.unitBox, a.containerMats[(idx + t) % a.containerMats.length]);
+                cMesh.scale.set(2.8, 2.5, 7.4);
+                cMesh.position.set(xOff, 8.3 + t * 2.55, zOff);
+                sg.add(cMesh);
+            }
+            idx++;
+        }
+    }
+}
