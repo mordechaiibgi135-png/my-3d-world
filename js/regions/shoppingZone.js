@@ -368,17 +368,18 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps =
         return s - Math.floor(s);
     };
 
+    const maxTrees = 2 + (Math.abs(gx + gz + idx) % 2); // 2 או 3 עצים בלבד למשבצת
     const chosenTrees = [];
-    for (let attempt = 0; attempt < 28 && chosenTrees.length < 7; attempt++) {
-        const lx = (hash(attempt * 2) - 0.5) * 56;
-        const lz = (hash(attempt * 2 + 1) - 0.5) * 56;
+    for (let attempt = 0; attempt < 24 && chosenTrees.length < maxTrees; attempt++) {
+        const lx = (hash(attempt * 2) - 0.5) * 54;
+        const lz = (hash(attempt * 2 + 1) - 0.5) * 54;
 
         // מוודא שהעץ נמצא בשבילים שבין החנויות ולא בתוך מבנה (המבנים סביב ±16.5)
         const inBuildingX = Math.abs(Math.abs(lx) - 16.5) < 12.5;
         const inBuildingZ = Math.abs(Math.abs(lz) - 16.5) < 10.5;
         if (inBuildingX && inBuildingZ) continue;
 
-        const tooClose = chosenTrees.some(t => Math.hypot(t.lx - lx, t.lz - lz) < 6.5);
+        const tooClose = chosenTrees.some(t => Math.hypot(t.lx - lx, t.lz - lz) < 14.0);
         if (tooClose) continue;
 
         chosenTrees.push({ lx, lz, sc: 0.85 + hash(attempt * 5 + 3) * 0.35 });
