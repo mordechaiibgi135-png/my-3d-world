@@ -458,7 +458,3 @@ const contStartX = seaOnWest ? wx + 28 : wx - 64;
 addCleanContainerStacks(group, colliders, contStartX, wz - 46, 4, 3, cx, a);
 addCleanContainerStacks(group, colliders, contStartX, wz + 16, 4, 3, cz + 2, a);
 }
-
-<FollowUp>
-החלף את **`js/regions/seaportZone.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו הספינות בנויות עם חרטום V אמיתי וגשר פיקוד מדורג, המכולות יציבות ובצבעים חדים, סימוני החניה המוזרים הוסרו, והעגורנים נראים כמו עגורני נמל אמיתיים! שלח לי את הקובץ הבא שתרצה שנשדרג.
-</FollowUp>
