@@ -3757,10 +3757,16 @@ function getShopAssets() {
     const roofTerracottaMat = markShared(new THREE.MeshLambertMaterial({ color: 0xb34b2e }));
     const roofBlueMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2c5282 }));
 
+    const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+    const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
+    const poleGeo = markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5));
+    const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
+
     cachedShopAssets = {
         unitBox, unitPlane, gableGeo, plazaMat,
         marketWalls, fashionWalls, bakeryWalls, techWalls,
-        roofIvoryMat, roofSlateMat, roofTerracottaMat, roofBlueMat
+        roofIvoryMat, roofSlateMat, roofTerracottaMat, roofBlueMat,
+        poleMat, sharedBulbMat, poleGeo, bulbGeo
     };
     return cachedShopAssets;
 }
