@@ -431,7 +431,7 @@ const cx = startX + ix * 4.0;
 const cz = startZ + iz * 9.2;
 const tiers = 1 + ((ix + iz + seed) % 2);
 for (let t = 0; t < tiers; t++) {
-const mat = a.containerMats[(ix * 2 + iz + t + seed) % a.containerMats.length];
+const mat = a.containerMats[Math.abs(ix * 2 + iz + t + seed) % a.containerMats.length];
 addPortBox(group, colliders, a.unitBox, cx, 2.4 + 1.3 + t * 2.6, cz, 2.8, 2.6, 7.0, mat, t === 0);
 }
 }
