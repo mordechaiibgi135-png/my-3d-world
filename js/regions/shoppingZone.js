@@ -328,11 +328,6 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
         pushBoxCollider(w, h, d);
     }
 }
-השתמש בקוד בזהירות.
-
-חלק 5 מתוך 5 (שורות 316 עד הסוף – הדבק מיד מתחת לחלק 4)
-
-javascript
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps = null) {
     const a = getShopAssets();
 
