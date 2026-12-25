@@ -174,11 +174,7 @@ javascript
         return markShared(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }));
     });
 }
-השתמש בקוד בזהירות.
 
-חלק 3 מתוך 5 (שורות 166 עד 240 – הדבק מיד מתחת לחלק 2)
-
-javascript
 function createGableRoofGeo() {
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
