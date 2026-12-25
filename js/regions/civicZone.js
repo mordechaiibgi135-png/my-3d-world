@@ -58,11 +58,6 @@ function createCivicPlazaTex() {
 
     return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
-השתמש בקוד בזהירות.
-
-חלק 2 מתוך 7 (הדבק מיד מתחת לחלק 1)
-
-javascript
 function createCivicFacadeTex(opts) {
     const {
         style = 'windows',
