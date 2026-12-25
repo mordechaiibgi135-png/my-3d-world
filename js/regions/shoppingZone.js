@@ -361,22 +361,46 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps =
     group.add(polesIM, armsIM, bulbsIM);
     if (Array.isArray(lamps) && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 
-    const treeOffsets = [[-27, -27], [27, 27], [-27, 27], [27, -27]];
-    const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, treeOffsets.length);
-    const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, treeOffsets.length);
+    // פיזור עצים לא-עקבי בין שבילי ההליכה והרווחים שבין 4 החנויות
+    const seedBase = Math.abs(gx * 37.3 + gz * 91.7 + idx * 13.1);
+    const hash = (n) => {
+        const s = Math.sin(seedBase + n * 17.31) * 43758.5453;
+        return s - Math.floor(s);
+    };
 
-    for (let i = 0; i < treeOffsets.length; i++) {
-        const [lx, lz] = treeOffsets[i];
-        _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.set(1, 1, 1);
+    const chosenTrees = [];
+    for (let attempt = 0; attempt < 28 && chosenTrees.length < 7; attempt++) {
+        const lx = (hash(attempt * 2) - 0.5) * 56;
+        const lz = (hash(attempt * 2 + 1) - 0.5) * 56;
 
-        _dummy.position.set(bx + lx, 1.0, bz + lz);
-        _dummy.updateMatrix();
-        trunksIM.setMatrixAt(i, _dummy.matrix);
+        // מוודא שהעץ נמצא בשבילים שבין החנויות ולא בתוך מבנה (המבנים סביב ±16.5)
+        const inBuildingX = Math.abs(Math.abs(lx) - 16.5) < 12.5;
+        const inBuildingZ = Math.abs(Math.abs(lz) - 16.5) < 10.5;
+        if (inBuildingX && inBuildingZ) continue;
 
-        _dummy.position.set(bx + lx, 2.8, bz + lz);
-        _dummy.updateMatrix();
-        crownsIM.setMatrixAt(i, _dummy.matrix);
+        const tooClose = chosenTrees.some(t => Math.hypot(t.lx - lx, t.lz - lz) < 6.5);
+        if (tooClose) continue;
+
+        chosenTrees.push({ lx, lz, sc: 0.85 + hash(attempt * 5 + 3) * 0.35 });
     }
-    group.add(trunksIM, crownsIM);
+
+    if (chosenTrees.length > 0) {
+        const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, chosenTrees.length);
+        const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, chosenTrees.length);
+
+        for (let i = 0; i < chosenTrees.length; i++) {
+            const t = chosenTrees[i];
+            _dummy.rotation.set(0, t.lx, 0);
+            _dummy.scale.set(t.sc, t.sc, t.sc);
+
+            _dummy.position.set(bx + t.lx, 1.0 * t.sc, bz + t.lz);
+            _dummy.updateMatrix();
+            trunksIM.setMatrixAt(i, _dummy.matrix);
+
+            _dummy.position.set(bx + t.lx, 2.8 * t.sc, bz + t.lz);
+            _dummy.updateMatrix();
+            crownsIM.setMatrixAt(i, _dummy.matrix);
+        }
+        group.add(trunksIM, crownsIM);
+    }
 }
