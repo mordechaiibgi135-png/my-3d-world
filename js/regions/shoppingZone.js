@@ -254,9 +254,11 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
         ));
     };
 
-    const theme = a.coloredThemes[Math.abs(seed) % a.coloredThemes.length];
+    const len = a.coloredThemes.length;
+    const theme = a.coloredThemes[Math.abs(seed) % len];
+    const roofTheme = a.coloredThemes[Math.abs(seed * 3 + 2) % len];
     const wallSet = theme.wallVariants;
-    const roofMat = theme.roofMat;
+    const roofMat = roofTheme.roofMat;
 
     if (kind === 'supermarket') {
         const w = 24, h = 6.5, d = 14;
