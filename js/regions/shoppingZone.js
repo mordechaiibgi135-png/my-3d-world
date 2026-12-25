@@ -136,11 +136,7 @@ function createShopFacadeTex(type) {
                 ctx.fillRect(wx + 56, wy + 85, 22, 145);
             }
         });
-השתמש בקוד בזהירות.
 
-חלק 3 מתוך 6 (שורות 166 עד 245 – הדבק מיד מתחת לחלק 2)
-
-javascript
     } else if (type === 'bakery') {
         // 3. בית קפה ומאפייה: קיר אבן חם, סוכך פסים ושולחן תצוגה
         ctx.fillStyle = '#dcc8a8';
