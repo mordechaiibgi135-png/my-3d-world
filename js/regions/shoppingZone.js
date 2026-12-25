@@ -186,11 +186,7 @@ function getShopAssets() {
     };
     return cachedShopAssets;
 }
-השתמש בקוד בזהירות.
 
-חלק 3 מתוך 4 (שורות 171 עד 245 – הדבק מיד מתחת לחלק 2)
-
-javascript
 function addVariedStore(group, colliders, kind, x, z, rotY, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0, z);
