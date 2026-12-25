@@ -3759,14 +3759,19 @@ function getShopAssets() {
 
     const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
     const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
+    const treeTrunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
+    const treeCrownMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
     const poleGeo = markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5));
     const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5));
+    const crownGeo = markShared(new THREE.DodecahedronGeometry(1.4));
 
     cachedShopAssets = {
         unitBox, unitPlane, gableGeo, plazaMat,
         marketWalls, fashionWalls, bakeryWalls, techWalls,
         roofIvoryMat, roofSlateMat, roofTerracottaMat, roofBlueMat,
-        poleMat, sharedBulbMat, poleGeo, bulbGeo
+        poleMat, sharedBulbMat, treeTrunkMat, treeCrownMat,
+        poleGeo, bulbGeo, trunkGeo, crownGeo
     };
     return cachedShopAssets;
 }
