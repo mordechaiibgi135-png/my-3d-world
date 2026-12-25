@@ -311,11 +311,7 @@ javascript
     };
     return cachedCivicAssets;
 }
-השתמש בקוד בזהירות.
-
-חלק 5 מתוך 7 (הדבק מיד מתחת לחלק 4)
-
-javascript
+הש
 function buildBatchedInstances(parent, geo, mat, items) {
     if (!items || items.length === 0) return;
     const im = new THREE.InstancedMesh(geo, mat, items.length);
