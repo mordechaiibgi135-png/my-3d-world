@@ -226,11 +226,7 @@ function getShopAssets() {
     };
     return cachedShopAssets;
 }
-השתמש בקוד בזהירות.
 
-חלק 4 מתוך 5 (שורות 236 עד 315 – הדבק מיד מתחת לחלק 3)
-
-javascript
 function buildWallMaterials(wallSet, seed) {
     const s = Math.abs(Math.floor(seed)) || 0;
     const len = wallSet.length;
