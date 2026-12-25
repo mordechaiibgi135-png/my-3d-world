@@ -283,11 +283,7 @@ function getShopAssets() {
     };
     return cachedShopAssets;
 }
-השתמש בקוד בזהירות.
 
-חלק 5 מתוך 6 (שורות 326 עד 405 – הדבק מיד מתחת לחלק 4)
-
-javascript
 function buildBatched(parent, geo, mat, items) {
     if (!items || items.length === 0) return;
     const im = new THREE.InstancedMesh(geo, mat, items.length);
@@ -379,11 +375,7 @@ function addVariedStore(group, colliders, batches, kind, x, z, rotY, a) {
         pushBoxCollider(w, h, d);
     }
 }
-השתמש בקוד בזהירות.
 
-חלק 6 מתוך 6 (שורות 406 עד הסוף – הדבק מיד מתחת לחלק 5)
-
-javascript
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
