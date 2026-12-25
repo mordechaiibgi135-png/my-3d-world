@@ -1,4 +1,12 @@
+הנה הקובץ המלא js/regions/shoppingZone.js מתחילתו ועד סופו, מחולק ל-5 חלקים קצרים (כל חלק מתחת ל-85 שורות), כולל כל מה שבנינו:
+• צביעה בגוונים עדינים ולא צעקניים לכל מבנה (coloredThemes) מבלי לפגוע בטקסטורה עצמה, עם גג תואם באותו צבע בדיוק.
+• 4 מבנים שונים בגודל ובצורה בכל משבצת (סופרמרקט רחב, גלריה מדורגת דו-קומתית, מבנה עם גג משופע וכלבו גבוה).
+• 5 וריאציות שונות של קירות לכל מבנה (ריק, חלון, דלת, דלת וחלון, שתי חלונות ודלת) ללא שלטים.
+• פנסי רחוב בהיקף המדרכה ו-2–3 עצים מפוזרים באופן לא-עקבי בשבילים שבין החנויות.
 
+חלק 1 מתוך 5 (שורות 1 עד 80)
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -50,7 +58,6 @@ function createSidewalkPlazaTex() {
     return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
 
-// יוצר 5 טקסטורות קיר ריאליסטיות ללא שלטים: ריק, רק חלון, רק דלת, דלת וחלון, שתי חלונות ודלת
 function createWallVariantSet(wallHex) {
     const variants = ['empty', 'windowOnly', 'doorOnly', 'doorAndWindow', 'twoWindowsDoor'];
     const size = 512;
@@ -85,7 +92,11 @@ function createWallVariantSet(wallHex) {
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+השתמש בקוד בזהירות.
 
+חלק 2 מתוך 5 (שורות 81 עד 160 – הדבק מיד מתחת לחלק 1)
+
+javascript
         ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
         ctx.fillRect(x, y, w, 7);
 
@@ -103,7 +114,6 @@ function createWallVariantSet(wallHex) {
         c.width = size; c.height = size;
         const ctx = c.getContext('2d');
 
-        // רקע אבן/טיח ריאליסטי עם הצללות רדיאליות וחספוס
         ctx.fillStyle = wallHex;
         ctx.fillRect(0, 0, size, size);
 
@@ -127,7 +137,6 @@ function createWallVariantSet(wallHex) {
             ctx.fillRect(gx, gy, 2, 2);
         }
 
-        // כרכוב עליון וצוקל אבן תחתון (ללא שלטים כלל)
         ctx.fillStyle = 'rgba(30, 41, 59, 0.18)';
         ctx.fillRect(0, 18, size, 8);
         ctx.fillStyle = '#f7f2e8';
@@ -138,7 +147,6 @@ function createWallVariantSet(wallHex) {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
         ctx.fillRect(0, size - 24, size, 3);
 
-        // ציור הפתחים לפי הווריאציה שנבחרה לקיר זה
         if (variant === 'windowOnly') {
             drawOpening(ctx, 166, 150, 180, 215, false);
         } else if (variant === 'doorOnly') {
@@ -156,7 +164,11 @@ function createWallVariantSet(wallHex) {
         return markShared(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }));
     });
 }
+השתמש בקוד בזהירות.
 
+חלק 3 מתוך 5 (שורות 161 עד 235 – הדבק מיד מתחת לחלק 2)
+
+javascript
 function createGableRoofGeo() {
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
@@ -177,37 +189,48 @@ function getShopAssets() {
 
     const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createSidewalkPlazaTex(), roughness: 0.88 }));
 
-    // סטים של 5 וריאציות קיר לכל גוון של מבנה
-    const marketWalls = createWallVariantSet('#ebe3d5');
-    const fashionWalls = createWallVariantSet('#e5dccb');
-    const bakeryWalls = createWallVariantSet('#dfd1ba');
-    const techWalls = createWallVariantSet('#dce3ec');
+    const baseWallSet = createWallVariantSet('#f4f1ea');
+    const softPalette = [
+        0xbfd3e6, // כחול-אפרפר עדין
+        0xc6dec6, // ירוק-מרווה עדין
+        0xe8c7c8, // ורוד-פודרה עדין
+        0xebd8b0, // חרדל-קרם עדין
+        0xd4cce3, // לבנדר-אפור רך
+        0xede4d3  // שמנת-חמה
+    ];
 
-    const roofIvoryMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf7f2e8 }));
-    const roofSlateMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
-    const roofTerracottaMat = markShared(new THREE.MeshLambertMaterial({ color: 0xb34b2e }));
-    const roofBlueMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2c5282 }));
+    const coloredThemes = softPalette.map(hex => {
+        const wallVariants = baseWallSet.map(baseMat => {
+            const m = baseMat.clone();
+            m.color.setHex(hex);
+            return markShared(m);
+        });
+        const roofMat = markShared(new THREE.MeshLambertMaterial({ color: hex }));
+        return { wallVariants, roofMat };
+    });
 
     const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
     const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
     const treeTrunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
     const treeCrownMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
+
     const poleGeo = markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5));
     const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
     const trunkGeo = markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5));
     const crownGeo = markShared(new THREE.DodecahedronGeometry(1.4));
 
     cachedShopAssets = {
-        unitBox, unitPlane, gableGeo, plazaMat,
-        marketWalls, fashionWalls, bakeryWalls, techWalls,
-        roofIvoryMat, roofSlateMat, roofTerracottaMat, roofBlueMat,
+        unitBox, unitPlane, gableGeo, plazaMat, coloredThemes,
         poleMat, sharedBulbMat, treeTrunkMat, treeCrownMat,
         poleGeo, bulbGeo, trunkGeo, crownGeo
     };
     return cachedShopAssets;
 }
+השתמש בקוד בזהירות.
 
-// מחזיר מערך של 6 חומרים לקובייה עם שילוב שונה לכל אחד מ-4 הקירות
+חלק 4 מתוך 5 (שורות 236 עד 315 – הדבק מיד מתחת לחלק 3)
+
+javascript
 function buildWallMaterials(wallSet, seed) {
     const s = Math.abs(Math.floor(seed)) || 0;
     const len = wallSet.length;
@@ -217,12 +240,12 @@ function buildWallMaterials(wallSet, seed) {
     const w3 = wallSet[(s + 4) % len];
 
     return [
-        w0,         // +X (קיר ימין)
-        w1,         // -X (קיר שמאל)
-        wallSet[0], // +Y (מכוסה בגג)
+        w0,         // +X
+        w1,         // -X
+        wallSet[0], // +Y
         wallSet[0], // -Y
-        w2,         // +Z (חזית)
-        w3          // -Z (גב)
+        w2,         // +Z
+        w3          // -Z
     ];
 }
 
@@ -240,13 +263,17 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
         ));
     };
 
+    const theme = a.coloredThemes[Math.abs(seed) % a.coloredThemes.length];
+    const wallSet = theme.wallVariants;
+    const roofMat = theme.roofMat;
+
     if (kind === 'supermarket') {
         const w = 24, h = 6.5, d = 14;
-        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(a.marketWalls, seed));
+        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
         body.scale.set(w, h, d);
         body.position.set(0, h * 0.5, 0);
 
-        const roof = new THREE.Mesh(a.unitBox, a.roofIvoryMat);
+        const roof = new THREE.Mesh(a.unitBox, roofMat);
         roof.scale.set(w + 0.3, 0.5, d + 0.3);
         roof.position.set(0, h + 0.25, 0);
 
@@ -255,19 +282,19 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
 
     } else if (kind === 'fashion') {
         const w1 = 17, h1 = 6.0, d1 = 15;
-        const b1 = new THREE.Mesh(a.unitBox, buildWallMaterials(a.fashionWalls, seed));
+        const b1 = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
         b1.scale.set(w1, h1, d1);
         b1.position.set(0, h1 * 0.5, 0);
 
-        const r1 = new THREE.Mesh(a.unitBox, a.roofTerracottaMat);
+        const r1 = new THREE.Mesh(a.unitBox, roofMat);
         r1.scale.set(w1 + 0.3, 0.45, d1 + 0.3);
         r1.position.set(0, h1 + 0.22, 0);
 
-        const b2 = new THREE.Mesh(a.unitBox, buildWallMaterials(a.fashionWalls, seed + 2));
+        const b2 = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed + 2));
         b2.scale.set(12, 4.2, 10);
         b2.position.set(0, h1 + 2.3, -1.5);
 
-        const r2 = new THREE.Mesh(a.unitBox, a.roofTerracottaMat);
+        const r2 = new THREE.Mesh(a.unitBox, roofMat);
         r2.scale.set(12.3, 0.45, 10.3);
         r2.position.set(0, h1 + 4.6, -1.5);
 
@@ -276,11 +303,11 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
 
     } else if (kind === 'bakery') {
         const w = 13, h = 5.6, d = 12;
-        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(a.bakeryWalls, seed));
+        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
         body.scale.set(w, h, d);
         body.position.set(0, h * 0.5, 0);
 
-        const gable = new THREE.Mesh(a.gableGeo, a.roofTerracottaMat);
+        const gable = new THREE.Mesh(a.gableGeo, roofMat);
         gable.scale.set(w + 0.6, 2.4, d + 0.6);
         gable.position.set(0, h, 0);
 
@@ -289,11 +316,11 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
 
     } else {
         const w = 15, h = 11.2, d = 15;
-        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(a.techWalls, seed));
+        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
         body.scale.set(w, h, d);
         body.position.set(0, h * 0.5, 0);
 
-        const roof = new THREE.Mesh(a.unitBox, a.roofBlueMat);
+        const roof = new THREE.Mesh(a.unitBox, roofMat);
         roof.scale.set(w + 0.3, 0.5, d + 0.3);
         roof.position.set(0, h + 0.25, 0);
 
@@ -301,7 +328,11 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
         pushBoxCollider(w, h, d);
     }
 }
+השתמש בקוד בזהירות.
 
+חלק 5 מתוך 5 (שורות 316 עד הסוף – הדבק מיד מתחת לחלק 4)
+
+javascript
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps = null) {
     const a = getShopAssets();
 
@@ -361,20 +392,18 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps =
     group.add(polesIM, armsIM, bulbsIM);
     if (Array.isArray(lamps) && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 
-    // פיזור עצים לא-עקבי בין שבילי ההליכה והרווחים שבין 4 החנויות
     const seedBase = Math.abs(gx * 37.3 + gz * 91.7 + idx * 13.1);
     const hash = (n) => {
         const s = Math.sin(seedBase + n * 17.31) * 43758.5453;
         return s - Math.floor(s);
     };
 
-    const maxTrees = 2 + (Math.abs(gx + gz + idx) % 2); // 2 או 3 עצים בלבד למשבצת
+    const maxTrees = 2 + (Math.abs(gx + gz + idx) % 2);
     const chosenTrees = [];
     for (let attempt = 0; attempt < 24 && chosenTrees.length < maxTrees; attempt++) {
         const lx = (hash(attempt * 2) - 0.5) * 54;
         const lz = (hash(attempt * 2 + 1) - 0.5) * 54;
 
-        // מוודא שהעץ נמצא בשבילים שבין החנויות ולא בתוך מבנה (המבנים סביב ±16.5)
         const inBuildingX = Math.abs(Math.abs(lx) - 16.5) < 12.5;
         const inBuildingZ = Math.abs(Math.abs(lz) - 16.5) < 10.5;
         if (inBuildingX && inBuildingZ) continue;
