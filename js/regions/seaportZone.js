@@ -245,3 +245,40 @@ function addDockContainerRows(group, colliders, startX, startZ, rowsX, rowsZ, se
         }
     }
 }
+export function buildSeaportChunk(group, colliders, wx, wz, cx, cz, waterMat) {
+    const a = getSeaportAssets();
+
+    const water = new THREE.Mesh(a.unitPlane, waterMat);
+    water.scale.set(150, 150, 1);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(wx, 0.02, wz);
+    group.add(water);
+
+    addPortBox(group, colliders, a.unitBox, wx - 42, 1.2, wz, 66, 2.4, 150, a.dockMat, true);
+
+    const bollardIM = new THREE.InstancedMesh(a.cylGeo, a.steelDarkMat, 10);
+    for (let i = 0; i < 10; i++) {
+        _spDummy.position.set(wx - 10.2, 2.8, wz - 67.5 + i * 15);
+        _spDummy.scale.set(0.45, 0.8, 0.45);
+        _spDummy.updateMatrix();
+        bollardIM.setMatrixAt(i, _spDummy.matrix);
+    }
+    group.add(bollardIM);
+
+    const variant = Math.abs(cx + cz * 2) % 2;
+
+    if (variant === 0) {
+        addGantryCrane(group, wx - 16, wz - 32, a.craneRedMat, a);
+        addGantryCrane(group, wx - 16, wz + 28, a.craneYellowMat, a);
+        addContainerShip(group, colliders, wx + 8, wz, 1, a);
+        addDockContainerRows(group, colliders, wx - 64, wz - 55, 6, 5, cx, a);
+        addDockContainerRows(group, colliders, wx - 64, wz + 15, 6, 5, cz + 2, a);
+    } else {
+        addGantryCrane(group, wx - 16, wz - 38, a.craneRedMat, a);
+        addPortBox(group, colliders, a.unitBox, wx - 52, 8.4, wz - 28, 22, 12, 48, a.warehouseMat, true);
+        addPortBox(group, colliders, a.unitBox, wx - 52, 14.7, wz - 28, 22.8, 0.6, 48.8, a.roofSlateMat, false);
+        addPortControlTower(group, colliders, wx - 28, wz + 46, a);
+        addDockContainerRows(group, colliders, wx - 64, wz + 12, 5, 6, cx + 1, a);
+        addTugboat(group, colliders, wx + 18, wz - 15, 0.35, a);
+    }
+}
