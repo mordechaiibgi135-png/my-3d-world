@@ -183,13 +183,24 @@ function getShopAssets() {
         0xede4d3  // שמנת-חמה
     ];
 
-    const coloredThemes = softPalette.map(hex => {
+    const roofPalette = [
+        0xb34b2e, // טרקוטה חמה
+        0x334155, // אפור-צפחה כהה
+        0x2c5282, // כחול-ציבורי
+        0xf7f2e8, // שנהב בהיר
+        0x4a5d4e, // ירוק-זית כהה
+        0x6b4c3b  // חום-ערמון חם
+    ];
+
+    const coloredThemes = softPalette.map((hex, i) => {
         const wallVariants = baseWallSet.map(baseMat => {
             const m = baseMat.clone();
             m.color.setHex(hex);
             return markShared(m);
         });
-        const roofMat = markShared(new THREE.MeshLambertMaterial({ color: hex }));
+        const roofMat = markShared(new THREE.MeshLambertMaterial({
+            color: roofPalette[(i * 2 + 1) % roofPalette.length]
+        }));
         return { wallVariants, roofMat };
     });
 
