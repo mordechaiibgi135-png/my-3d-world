@@ -433,10 +433,10 @@ export function buildRuralSlot(group, colliders, bx, bz, gx, gz, idx) {
             );
             footprints.push({ minX: ghX - 4.4, maxX: ghX + 4.4, minZ: bz, maxZ: bz + 20 });
 
-            // שתי שורות מסודרות מכל צד (4 שורות ישרות ונקיות), ללא פלטות חומות מתחת, עם טבעיות בגודל והמון עגבניות!
-            [-2.3, -1.2, 1.2, 2.3].forEach((bedX, bi) => {
-                for (let pz = -8.0; pz <= 8.0; pz += 1.15) {
-                    const sc = 0.88 + Math.abs(Math.sin(pz * 1.7 + bi * 2.1)) * 0.28;
+            // 5 שורות ישרות וצפופות שממלאות את כל רוחב ואורך החממה כולל האמצע!
+            [-2.35, -1.18, 0, 1.18, 2.35].forEach((bedX, bi) => {
+                for (let pz = -8.4; pz <= 8.4; pz += 1.05) {
+                    const sc = 0.9 + Math.abs(Math.sin(pz * 1.7 + bi * 2.1)) * 0.28;
                     const bushX = ghX + bedX;
                     const bushZ = ghZ + pz;
                     ghBushes.push({
