@@ -3618,9 +3618,9 @@ function createSidewalkPlazaTex() {
     return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
 
-// טקסטורת חנות נקייה ומינימליסטית: קיר חלק עם חספוס עדין, פס צבע עליון ודלת כניסה נקייה בלבד
+// טקסטורת חנות מאוזנת: קיר מסותת בעדינות, שלט ממוסגר, דלת כפולה ושני חלונות ראווה שקטים
 function createCleanShopTex(wallHex, bandHex) {
-    const size = 256;
+    const size = 512;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
     const ctx = c.getContext('2d');
@@ -3628,25 +3628,38 @@ function createCleanShopTex(wallHex, bandHex) {
     ctx.fillStyle = wallHex;
     ctx.fillRect(0, 0, size, size);
 
-    // חספוס עדין מאוד לקיר שלא ייראה פלסטיקי
-    for (let i = 0; i < 400; i++) {
-        const px = (i * 73) % size;
-        const py = (i * 139) % size;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(60, 50, 40, 0.07)';
-        ctx.fillRect(px, py, 2, 2);
+    // סיתות קיר אופקי עדין וחספוס רך
+    ctx.fillStyle = 'rgba(80, 68, 54, 0.10)';
+    for (let y = 32; y < size - 24; y += 32) {
+        ctx.fillRect(0, y, size, 2);
     }
 
-    // פס צבעוני עדין בחלק העליון לזיהוי החנות
+    // כרכוב עליון וצוקל תחתון
+    ctx.fillStyle = '#f7f2e8';
+    ctx.fillRect(0, 0, size, 18);
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(0, size - 22, size, 22);
+
+    // שלט מלבני מסודר במרכז החלק העליון
     ctx.fillStyle = bandHex;
-    ctx.fillRect(0, 22, size, 24);
+    ctx.fillRect(72, 48, size - 144, 46);
+    ctx.strokeStyle = '#f7f2e8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(72, 48, size - 144, 46);
 
-    // צוקל אבן עדין בתחתית
-    ctx.fillStyle = 'rgba(71, 85, 105, 0.35)';
-    ctx.fillRect(0, size - 14, size, 14);
-
-    // דלת כניסה נקייה ופשוטה במרכז
+    // דלת כניסה כפולה במרכז
     ctx.fillStyle = '#334155';
-    ctx.fillRect(102, 128, 52, size - 142);
+    ctx.fillRect(212, 160, 88, size - 182);
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
+    ctx.fillRect(254, 160, 3, size - 182);
+
+    // שני חלונות ראווה זכוכית שקטים משני הצדדים (ללא ציורים עמוסים בפנים)
+    [48, 336].forEach(wx => {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(wx - 3, 172, 128, 210);
+        ctx.fillStyle = '#6b87a3';
+        ctx.fillRect(wx, 175, 122, 204);
+    });
 
     return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
