@@ -3568,7 +3568,22 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+סגור ומדויק! הנה הקובץ המלא js/regions/shoppingZone.js (מחולק ל-5 חלקים קצרים, כל חלק מתחת ל-90 שורות) לפי כל הבקשות שלך:
+1. ללא שלטים בכלל על אף קיר.
+2. 5 וריאציות שונות של קירות שנבחרות באקראי/גיוון לכל אחד מ-4 הקירות של כל מבנה:
+	• קיר 0 (empty): קיר אבן/טיח ריאליסטי ריק ונקי (עם הצללות רדיאליות, כרכוב עליון וצוקל).
+	• קיר 1 (windowOnly): קיר עם חלון ראווה זכוכית שקוע אחד בלבד.
+	• קיר 2 (doorOnly): קיר עם דלת כניסה כפולה אחת בלבד.
+	• קיר 3 (doorAndWindow): קיר עם דלת כניסה וחלון ראווה אחד לצידה.
+	• קיר 4 (twoWindowsDoor): קיר עם דלת כניסה מרכזית ושני חלונות ראווה משני הצדדים.
+3. כל מבנה מקבל שילוב שונה של קירות לכל אחד מ-4 הצדדים שלו (getVariedWallMaterials), ושומר על 4 המבנים השונים בכל משבצת והטיילת הנקייה ללא עומס.
 
+קובץ מלא: js/regions/shoppingZone.js (5 חלקים קצרים להעתקה רצופה)
+
+
+חלק 1 מתוך 5 (שורות 1 עד 85)
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -3618,63 +3633,12 @@ function createSidewalkPlazaTex() {
     return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
 
-// טקסטורת חנות ריאליסטית ונקייה: מעט אלמנטים, אבל עם עומק, צל, טקסטורת אבן והשתקפות זכוכית אמיתית!
-function createCleanShopTex(wallHex, bandHex) {
+// יוצר 5 טקסטורות קיר ריאליסטיות ללא שלטים: ריק, רק חלון, רק דלת, דלת וחלון, שתי חלונות ודלת
+function createWallVariantSet(wallHex) {
+    const variants = ['empty', 'windowOnly', 'doorOnly', 'doorAndWindow', 'twoWindowsDoor'];
     const size = 512;
-    const c = document.createElement('canvas');
-    c.width = size; c.height = size;
-    const ctx = c.getContext('2d');
 
-    // 1. רקע טיח-אבן ריאליסטי עם הצללה רדיאלית וגרגור טבעי
-    ctx.fillStyle = wallHex;
-    ctx.fillRect(0, 0, size, size);
-
-    for (let i = 0; i < 18; i++) {
-        const px = (i * 137 + 29) % size;
-        const py = (i * 223 + 47) % size;
-        const rad = 55 + (i % 4) * 22;
-        const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
-        grad.addColorStop(0, i % 2 === 0 ? 'rgba(95, 80, 62, 0.11)' : 'rgba(255, 255, 255, 0.14)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    for (let i = 0; i < 1200; i++) {
-        const gx = (i * 97) % size;
-        const gy = (i * 193) % size;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(60, 50, 40, 0.06)' : 'rgba(255, 255, 255, 0.08)';
-        ctx.fillRect(gx, gy, 2, 2);
-    }
-
-    // 2. כרכוב עליון עם צל עומק מתחתיו + צוקל אבן תחתון
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.18)';
-    ctx.fillRect(0, 18, size, 8);
-    ctx.fillStyle = '#f7f2e8';
-    ctx.fillRect(0, 0, size, 18);
-
-    ctx.fillStyle = '#57534e';
-    ctx.fillRect(0, size - 24, size, 24);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-    ctx.fillRect(0, size - 24, size, 3);
-
-    // 3. שלט חנות תלת-ממדי עם צל נופל והארה פנימית עדינה
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-    ctx.fillRect(76, 54, size - 144, 46);
-    const signGrad = ctx.createLinearGradient(0, 48, 0, 94);
-    signGrad.addColorStop(0, bandHex);
-    signGrad.addColorStop(1, '#1e293b');
-    ctx.fillStyle = signGrad;
-    ctx.fillRect(72, 48, size - 144, 46);
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(72, 48, size - 144, 46);
-
-    // פונקציית עזר לציור פתח זכוכית שקוע עם השתקפות שמיים ומפתן אבן
-    const drawRealisticGlassOpening = (x, y, w, h, isDoor) => {
-        // מסגרת חיצונית + מפתן אבן תחתון
+    const drawOpening = (ctx, x, y, w, h, isDoor) => {
         ctx.fillStyle = '#334155';
         ctx.fillRect(x - 4, y - 4, w + 8, h + 4);
         if (!isDoor) {
@@ -3684,7 +3648,6 @@ function createCleanShopTex(wallHex, bandHex) {
             ctx.fillRect(x - 6, y + h + 8, w + 12, 5);
         }
 
-        // גרדיאנט זכוכית עמוקה
         const gGrad = ctx.createLinearGradient(x, y, x, y + h);
         gGrad.addColorStop(0, isDoor ? '#273a4f' : '#3a5570');
         gGrad.addColorStop(0.55, isDoor ? '#466280' : '#6485a6');
@@ -3692,7 +3655,6 @@ function createCleanShopTex(wallHex, bandHex) {
         ctx.fillStyle = gGrad;
         ctx.fillRect(x, y, w, h);
 
-        // השתקפות אלכסונית עדינה של אור על הזכוכית
         ctx.save();
         ctx.beginPath();
         ctx.rect(x, y, w, h);
@@ -3707,7 +3669,6 @@ function createCleanShopTex(wallHex, bandHex) {
         ctx.fill();
         ctx.restore();
 
-        // צל פנימי בחלק העליון של המסגרת
         ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
         ctx.fillRect(x, y, w, 7);
 
@@ -3719,15 +3680,74 @@ function createCleanShopTex(wallHex, bandHex) {
             ctx.fillRect(x + w * 0.5 + 5, y + h * 0.52, 3, 22);
         }
     };
+השתמש בקוד בזהירות.
 
-    // 4. דלת כפולה במרכז + שני חלונות ראווה ריאליסטיים משני הצדדים
-    drawRealisticGlassOpening(212, 160, 88, size - 184, true);
-    drawRealisticGlassOpening(48, 172, 122, 204, false);
-    drawRealisticGlassOpening(342, 172, 122, 204, false);
+חלק 2 מתוך 5 (שורות 86 עד 165 – הדבק מיד מתחת לחלק 1)
 
-    return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
+javascript
+    return variants.map(variant => {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+
+        // רקע אבן/טיח ריאליסטי עם הצללות רדיאליות וחספוס
+        ctx.fillStyle = wallHex;
+        ctx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < 18; i++) {
+            const px = (i * 137 + 29) % size;
+            const py = (i * 223 + 47) % size;
+            const rad = 55 + (i % 4) * 22;
+            const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
+            grad.addColorStop(0, i % 2 === 0 ? 'rgba(95, 80, 62, 0.11)' : 'rgba(255, 255, 255, 0.14)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px, py, rad, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        for (let i = 0; i < 1200; i++) {
+            const gx = (i * 97) % size;
+            const gy = (i * 193) % size;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(60, 50, 40, 0.06)' : 'rgba(255, 255, 255, 0.08)';
+            ctx.fillRect(gx, gy, 2, 2);
+        }
+
+        // כרכוב עליון וצוקל אבן תחתון (ללא שלטים כלל)
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.18)';
+        ctx.fillRect(0, 18, size, 8);
+        ctx.fillStyle = '#f7f2e8';
+        ctx.fillRect(0, 0, size, 18);
+
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(0, size - 24, size, 24);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.fillRect(0, size - 24, size, 3);
+
+        // ציור הפתחים לפי הווריאציה שנבחרה לקיר זה
+        if (variant === 'windowOnly') {
+            drawOpening(ctx, 166, 150, 180, 215, false);
+        } else if (variant === 'doorOnly') {
+            drawOpening(ctx, 206, 145, 100, size - 169, true);
+        } else if (variant === 'doorAndWindow') {
+            drawOpening(ctx, 100, 145, 96, size - 169, true);
+            drawOpening(ctx, 250, 155, 165, 210, false);
+        } else if (variant === 'twoWindowsDoor') {
+            drawOpening(ctx, 212, 145, 88, size - 169, true);
+            drawOpening(ctx, 48, 155, 122, 210, false);
+            drawOpening(ctx, 342, 155, 122, 210, false);
+        }
+
+        const tex = sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
+        return markShared(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }));
+    });
 }
+השתמש בקוד בזהירות.
 
+חלק 3 מתוך 5 (שורות 166 עד 240 – הדבק מיד מתחת לחלק 2)
+
+javascript
 function createGableRoofGeo() {
     const shape = new THREE.Shape();
     shape.moveTo(-0.5, 0);
@@ -3748,22 +3768,11 @@ function getShopAssets() {
 
     const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createSidewalkPlazaTex(), roughness: 0.88 }));
 
-    const marketMat = markShared(new THREE.MeshStandardMaterial({
-        map: createCleanShopTex('#ebe3d5', '#3b6e29', 3),
-        roughness: 0.78
-    }));
-    const fashionMat = markShared(new THREE.MeshStandardMaterial({
-        map: createCleanShopTex('#e5dccb', '#881337', 3),
-        roughness: 0.78
-    }));
-    const bakeryMat = markShared(new THREE.MeshStandardMaterial({
-        map: createCleanShopTex('#dfd1ba', '#9e3b20', 2),
-        roughness: 0.8
-    }));
-    const techMat = markShared(new THREE.MeshStandardMaterial({
-        map: createCleanShopTex('#dce3ec', '#2c5282', 3),
-        roughness: 0.75
-    }));
+    // סטים של 5 וריאציות קיר לכל גוון של מבנה
+    const marketWalls = createWallVariantSet('#ebe3d5');
+    const fashionWalls = createWallVariantSet('#e5dccb');
+    const bakeryWalls = createWallVariantSet('#dfd1ba');
+    const techWalls = createWallVariantSet('#dce3ec');
 
     const roofIvoryMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf7f2e8 }));
     const roofSlateMat = markShared(new THREE.MeshLambertMaterial({ color: 0x334155 }));
@@ -3772,13 +3781,34 @@ function getShopAssets() {
 
     cachedShopAssets = {
         unitBox, unitPlane, gableGeo, plazaMat,
-        marketMat, fashionMat, bakeryMat, techMat,
+        marketWalls, fashionWalls, bakeryWalls, techWalls,
         roofIvoryMat, roofSlateMat, roofTerracottaMat, roofBlueMat
     };
     return cachedShopAssets;
 }
 
-function addVariedStore(group, colliders, kind, x, z, rotY, a) {
+// מחזיר מערך של 6 חומרים לקובייה עם שילוב שונה לכל אחד מ-4 הקירות
+function buildWallMaterials(wallSet, seed) {
+    // אינדקסים: 0=ריק, 1=רק חלון, 2=רק דלת, 3=דלת וחלון, 4=שתי חלונות ודלת
+    const patterns = [, // ימין: חלון | שמאל: ריק | חזית: 2 חלונות+דלת | גב: דלת, // ימין: דלת+חלון | שמאל: חלון | חזית: דלת | גב: ריק, // ימין: ריק | שמאל: דלת+חלון | חזית: חלון | גב: 2 חלונות+דלת, // ימין: דלת | שמאל: 2 חלונות+דלת | חזית: דלת+חלון | גב: חלון
+        [4, 2, 0, 3]  // ימין: 2 חלונות+דלת | שמאל: דלת | חזית: ריק | גב: דלת+חלון
+    ];
+    const p = patterns[Math.abs(seed) % patterns.length];
+    return [
+        wallSet[p[0]], // +X
+        wallSet[p[1]], // -X
+        wallSet[0],    // +Y (מכוסה בגג)
+        wallSet[0],    // -Y
+        wallSet[p[2]], // +Z
+        wallSet[p[3]]  // -Z
+    ];
+}
+השתמש בקוד בזהירות.
+
+חלק 4 מתוך 5 (שורות 241 עד 320 – הדבק מיד מתחת לחלק 3)
+
+javascript
+function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0, z);
     sg.rotation.y = rotY;
@@ -3793,9 +3823,8 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
     };
 
     if (kind === 'supermarket') {
-        // 1. מבנה סופרמרקט רחב ונמוך (24x6.5x14)
         const w = 24, h = 6.5, d = 14;
-        const body = new THREE.Mesh(a.unitBox, a.marketMat);
+        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(a.marketWalls, seed));
         body.scale.set(w, h, d);
         body.position.set(0, h * 0.5, 0);
 
@@ -3807,9 +3836,8 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
         pushBoxCollider(w, h, d);
 
     } else if (kind === 'fashion') {
-        // 2. גלריית אופנה מדורגת דו-קומתית (17x6.0x15 + קומה שנייה נסוגה 12x4.2x10)
         const w1 = 17, h1 = 6.0, d1 = 15;
-        const b1 = new THREE.Mesh(a.unitBox, a.fashionMat);
+        const b1 = new THREE.Mesh(a.unitBox, buildWallMaterials(a.fashionWalls, seed));
         b1.scale.set(w1, h1, d1);
         b1.position.set(0, h1 * 0.5, 0);
 
@@ -3817,7 +3845,7 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
         r1.scale.set(w1 + 0.3, 0.45, d1 + 0.3);
         r1.position.set(0, h1 + 0.22, 0);
 
-        const b2 = new THREE.Mesh(a.unitBox, a.fashionMat);
+        const b2 = new THREE.Mesh(a.unitBox, buildWallMaterials(a.fashionWalls, seed + 2));
         b2.scale.set(12, 4.2, 10);
         b2.position.set(0, h1 + 2.3, -1.5);
 
@@ -3829,9 +3857,8 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
         pushBoxCollider(w1, h1 + 4.2, d1);
 
     } else if (kind === 'bakery') {
-        // 3. בית קפה ומאפייה קומפקטי עם גג משופע (13x5.6x12)
         const w = 13, h = 5.6, d = 12;
-        const body = new THREE.Mesh(a.unitBox, a.bakeryMat);
+        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(a.bakeryWalls, seed));
         body.scale.set(w, h, d);
         body.position.set(0, h * 0.5, 0);
 
@@ -3843,9 +3870,8 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
         pushBoxCollider(w, h, d);
 
     } else {
-        // 4. כלבו מודרני גבוה (15x11.2x15)
         const w = 15, h = 11.2, d = 15;
-        const body = new THREE.Mesh(a.unitBox, a.techMat);
+        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(a.techWalls, seed));
         body.scale.set(w, h, d);
         body.position.set(0, h * 0.5, 0);
 
@@ -3857,11 +3883,14 @@ function addVariedStore(group, colliders, kind, x, z, rotY, a) {
         pushBoxCollider(w, h, d);
     }
 }
+השתמש בקוד בזהירות.
 
+חלק 5 מתוך 5 (שורות 321 עד הסוף – הדבק מיד מתחת לחלק 4)
+
+javascript
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
-    // רחבת טיילת נקייה וחלקה לחלוטין בין 4 המבנים — ללא מדשאה וללא אלמנטים!
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(75, 75, 1);
     plaza.rotation.x = -Math.PI / 2;
@@ -3870,8 +3899,8 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
 
     const slots = [
         { ox: -16.5, oz: -16.5, rotY: 0 },
-        { ox:  16.5, oz: -16.5, rotY: 0 },
-        { ox: -16.5, oz:  16.5, rotY: Math.PI },
+        { ox:  16.5, oz: -16.5, rotY: Math.PI / 2 },
+        { ox: -16.5, oz:  16.5, rotY: -Math.PI / 2 },
         { ox:  16.5, oz:  16.5, rotY: Math.PI }
     ];
     const kinds = ['supermarket', 'fashion', 'bakery', 'tech'];
@@ -3880,7 +3909,8 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
     for (let i = 0; i < 4; i++) {
         const s = slots[i];
         const kind = kinds[(i + shift) % 4];
-        addVariedStore(group, colliders, kind, bx + s.ox, bz + s.oz, s.rotY, a);
+        const wallSeed = Math.abs(gx * 7 + gz * 11 + idx * 3 + i * 2);
+        addVariedStore(group, colliders, kind, bx + s.ox, bz + s.oz, s.rotY, wallSeed, a);
     }
 }
 
