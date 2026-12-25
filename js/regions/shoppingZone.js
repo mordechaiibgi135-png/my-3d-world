@@ -218,7 +218,7 @@ function getShopAssets() {
     const crownGeo = markShared(new THREE.DodecahedronGeometry(1.4));
 
     cachedShopAssets = {
-        unitBox, unitPlane, gableGeo, plazaMat, coloredThemes,
+        unitBox, unitPlane, gableGeo, plazaMat, coloredThemes, colorfulRoofs,
         poleMat, sharedBulbMat, treeTrunkMat, treeCrownMat,
         poleGeo, bulbGeo, trunkGeo, crownGeo
     };
