@@ -278,7 +278,6 @@ function addContainerShip(group, colliders, sx, sz, dirZ, a) {
     // גשר פיקוד מדורג בירכתיים (-Z) + כנפי ניווט + ארובה + תורן מכ"ם
     const bridgeBase = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
     bridgeBase.scale.set(15.5, 5.2, 10.5);
-השתמש בקוד בזהירות.
 bridgeBase.position.set(0, 9.4, -34);
 const bridgeMid = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
 bridgeMid.scale.set(13.0, 3.2, 8.5);
