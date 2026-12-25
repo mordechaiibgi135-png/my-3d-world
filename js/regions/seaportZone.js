@@ -379,7 +379,7 @@ cab.position.set(0, 1.95, 4.3);
 const windshield = new THREE.Mesh(a.unitBox, a.bridgeGlassMat);
 windshield.scale.set(2.15, 0.95, 0.15);
 windshield.position.set(0, 2.35, 5.46);
-const cont = new THREE.Mesh(a.unitBox, a.containerMats[colorIdx % a.containerMats.length]);
+const cont = new THREE.Mesh(a.unitBox, a.containerMats[Math.abs(colorIdx) % a.containerMats.length]);
 cont.scale.set(2.45, 2.5, 7.6);
 cont.position.set(0, 2.38, -1.2);
 tg.add(chassis, cab, windshield, cont);
