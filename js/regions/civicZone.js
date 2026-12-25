@@ -311,7 +311,7 @@ javascript
     };
     return cachedCivicAssets;
 }
-ש
+
 function buildBatchedInstances(parent, geo, mat, items) {
     if (!items || items.length === 0) return;
     const im = new THREE.InstancedMesh(geo, mat, items.length);
