@@ -196,3 +196,52 @@ function addContainerShip(group, colliders, sx, sz, dirZ, a) {
         }
     }
 }
+function addTugboat(group, colliders, tx, tz, rotY, a) {
+    const tg = new THREE.Group();
+    tg.position.set(tx, 0, tz);
+    tg.rotation.y = rotY;
+    group.add(tg);
+
+    const hull = new THREE.Mesh(a.unitBox, a.hullDarkMat);
+    hull.scale.set(6.5, 2.4, 16);
+    hull.position.set(0, 1.2, 0);
+
+    const bow = new THREE.Mesh(a.bowGeo, a.hullDarkMat);
+    bow.scale.set(4.6, 2.4, 4.6);
+    bow.position.set(0, 1.2, 8);
+
+    const cabin = new THREE.Mesh(a.unitBox, a.bridgeWhiteMat);
+    cabin.scale.set(4.4, 3.2, 5.5);
+    cabin.position.set(0, 3.8, -1);
+
+    const glass = new THREE.Mesh(a.unitBox, a.bridgeGlassMat);
+    glass.scale.set(4.6, 1.1, 5.7);
+    glass.position.set(0, 4.5, -1);
+
+    const stack = new THREE.Mesh(a.cylGeo, a.craneYellowMat);
+    stack.scale.set(0.6, 2.2, 0.6);
+    stack.position.set(0, 4.2, -5.2);
+
+    tg.add(hull, bow, cabin, glass, stack);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(tx, 2, tz), new THREE.Vector3(8, 4, 18)));
+}
+
+function addPortControlTower(group, colliders, x, z, a) {
+    addPortBox(group, colliders, a.unitBox, x, 11, z, 7.5, 18, 7.5, a.warehouseMat, true);
+    addPortBox(group, colliders, a.unitBox, x, 21.8, z, 10.5, 3.6, 10.5, a.bridgeGlassMat, false);
+    addPortBox(group, colliders, a.unitBox, x, 24.0, z, 11.2, 0.8, 11.2, a.roofSlateMat, false);
+}
+
+function addDockContainerRows(group, colliders, startX, startZ, rowsX, rowsZ, seed, a) {
+    for (let ix = 0; ix < rowsX; ix++) {
+        for (let iz = 0; iz < rowsZ; iz++) {
+            const cx = startX + ix * 3.4;
+            const cz = startZ + iz * 8.2;
+            const tiers = 2 + ((ix + iz + seed) % 3);
+            for (let t = 0; t < tiers; t++) {
+                const mat = a.containerMats[(ix * 2 + iz + t + seed) % a.containerMats.length];
+                addPortBox(group, colliders, a.unitBox, cx, 2.4 + 1.3 + t * 2.6, cz, 2.9, 2.6, 7.4, mat, t === 0);
+            }
+        }
+    }
+}
