@@ -6266,16 +6266,21 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
             );
             footprints.push({ minX: ghX - 4.4, maxX: ghX + 4.4, minZ: bz, maxZ: bz + 20 });
 
-            // ללא פלטות חומות מתחת — שיחים טבעיים ישירות על הקרקע עם כפול עגבניות!
-            [-2.3, -1.25, 1.25, 2.3].forEach((bedX, bi) => {
-                for (let pz = -8.0; pz <= 8.0; pz += 1.2) {
-                    if (Math.abs(Math.sin(pz * 2.4 + bi * 1.9 + ox)) > 0.94) continue;
-                    const jx = Math.sin(pz * 3.1 + bi * 4.2 + ox) * 0.28;
-                    const jz = Math.cos(pz * 2.7 + bi * 1.3) * 0.24;
-                    const sc = 0.85 + Math.abs(Math.sin(pz * 1.6 + bi)) * 0.32;
-                    const bushX = ghX + bedX + jx;
-                    const bushZ = ghZ + pz + jz;
-                    ghBushes.push({ x: bushX, y: 0.42 * sc, z: bushZ, ry: pz * 1.7 + bi, sx: sc, sy: sc * 0.95, sz: sc });
+            // שתי שורות מסודרות מכל צד (4 שורות ישרות ונקיות), ללא פלטות חומות מתחת, עם טבעיות בגודל והמון עגבניות!
+            [-2.3, -1.2, 1.2, 2.3].forEach((bedX, bi) => {
+                for (let pz = -8.0; pz <= 8.0; pz += 1.15) {
+                    const sc = 0.88 + Math.abs(Math.sin(pz * 1.7 + bi * 2.1)) * 0.28;
+                    const bushX = ghX + bedX;
+                    const bushZ = ghZ + pz;
+                    ghBushes.push({
+                        x: bushX,
+                        y: 0.42 * sc,
+                        z: bushZ,
+                        ry: pz * 2.3 + bi * 1.5,
+                        sx: sc,
+                        sy: sc * 0.95,
+                        sz: sc
+                    });
                     ghVeggies.push(
                         { x: bushX + 0.22 * sc, y: 0.52 * sc, z: bushZ + 0.14 * sc, sx: 1, sy: 1, sz: 1 },
                         { x: bushX - 0.2 * sc, y: 0.46 * sc, z: bushZ - 0.16 * sc, sx: 1, sy: 1, sz: 1 },
