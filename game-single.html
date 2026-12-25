@@ -6266,12 +6266,21 @@ var buildRuralSlot = function buildRuralSlot(group, colliders, bx, bz, gx, gz, i
             );
             footprints.push({ minX: ghX - 4.4, maxX: ghX + 4.4, minZ: bz, maxZ: bz + 20 });
 
-            // 5 שורות ישרות וצפופות שממלאות את כל רוחב ואורך החממה כולל האמצע!
+            // טקסטורת אדמה חרושה מתחת לחממה — בדיוק כמו מתחת לחסות
+            const ghGround = new THREE.Mesh(a.unitPlane, a.plowedFieldMat);
+            ghGround.scale.set(6.4, 18.6, 1);
+            ghGround.rotation.x = -Math.PI / 2;
+            ghGround.position.set(ghX, 0.08, ghZ);
+            group.add(ghGround);
+
+            // 5 שורות עגבניות עם סטייה עדינה וטבעית בדיוק כמו בחסות!
             [-2.35, -1.18, 0, 1.18, 2.35].forEach((bedX, bi) => {
                 for (let pz = -8.4; pz <= 8.4; pz += 1.05) {
+                    const jx = Math.sin(bedX * 2.1 + pz + ox) * 0.16;
+                    const jz = Math.cos(pz * 1.9 + bi) * 0.1;
                     const sc = 0.9 + Math.abs(Math.sin(pz * 1.7 + bi * 2.1)) * 0.28;
-                    const bushX = ghX + bedX;
-                    const bushZ = ghZ + pz;
+                    const bushX = ghX + bedX + jx;
+                    const bushZ = ghZ + pz + jz;
                     ghBushes.push({
                         x: bushX,
                         y: 0.42 * sc,
