@@ -3766,21 +3766,20 @@ function getShopAssets() {
 
 // מחזיר מערך של 6 חומרים לקובייה עם שילוב שונה לכל אחד מ-4 הקירות
 function buildWallMaterials(wallSet, seed) {
-    // אינדקסים: 0=ריק, 1=רק חלון, 2=רק דלת, 3=דלת וחלון, 4=שתי חלונות ודלת
-    const patterns = [,
- ,
- ,
- ,
-        [4, 2, 0, 3]
-    ];
-    const p = patterns[Math.abs(seed) % patterns.length];
+    const s = Math.abs(Math.floor(seed)) || 0;
+    const len = wallSet.length;
+    const w0 = wallSet[(s + 1) % len];
+    const w1 = wallSet[(s + 2) % len];
+    const w2 = wallSet[(s + 3) % len];
+    const w3 = wallSet[(s + 4) % len];
+
     return [
-        wallSet[p[0]], // +X
-        wallSet[p[1]], // -X
-        wallSet[0],    // +Y (מכוסה בגג)
-        wallSet[0],    // -Y
-        wallSet[p[2]], // +Z
-        wallSet[p[3]]  // -Z
+        w0,         // +X (קיר ימין)
+        w1,         // -X (קיר שמאל)
+        wallSet[0], // +Y (מכוסה בגג)
+        wallSet[0], // -Y
+        w2,         // +Z (חזית)
+        w3          // -Z (גב)
     ];
 }
 
