@@ -297,7 +297,7 @@ function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
     }
 }
 
-export function buildShoppingSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps = null) {
     const a = getShopAssets();
 
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
