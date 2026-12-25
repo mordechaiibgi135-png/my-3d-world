@@ -3618,73 +3618,35 @@ function createSidewalkPlazaTex() {
     return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
 
-// טקסטורת חזית חנות עדינה, נקייה ומאופקת — ללא ציורים מוזרים!
-function createCleanShopTex(wallHex, bandHex, bays = 3) {
-    const size = 512;
+// טקסטורת חנות נקייה ומינימליסטית: קיר חלק עם חספוס עדין, פס צבע עליון ודלת כניסה נקייה בלבד
+function createCleanShopTex(wallHex, bandHex) {
+    const size = 256;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
     const ctx = c.getContext('2d');
 
-    // רקע קיר אבן/טיח נקי עם גיוון רך מאוד
     ctx.fillStyle = wallHex;
     ctx.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 12; i++) {
-        const px = (i * 137 + 29) % size;
-        const py = (i * 223 + 47) % size;
-        const rad = 60 + (i % 3) * 25;
-        const grad = ctx.createRadialGradient(px, py, 5, px, py, rad);
-        grad.addColorStop(0, 'rgba(130, 115, 95, 0.08)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
+    // חספוס עדין מאוד לקיר שלא ייראה פלסטיקי
+    for (let i = 0; i < 400; i++) {
+        const px = (i * 73) % size;
+        const py = (i * 139) % size;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(60, 50, 40, 0.07)';
+        ctx.fillRect(px, py, 2, 2);
     }
 
-    // כרכוב עליון עדין + צוקל אבן תחתון
-    ctx.fillStyle = '#f7f2e8';
-    ctx.fillRect(0, 0, size, 22);
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(0, size - 24, size, 24);
-
-    // פס שלט חנות מאופק ונקי בחלק העליון
+    // פס צבעוני עדין בחלק העליון לזיהוי החנות
     ctx.fillStyle = bandHex;
-    ctx.fillRect(36, 54, size - 72, 42);
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
-    ctx.fillRect(140, 70, size - 280, 10);
+    ctx.fillRect(0, 22, size, 24);
 
-    // פתחי חלונות ראווה ודלת זכוכית עדינים ומאוזנים
-    const margin = 36;
-    const gap = 22;
-    const usableW = size - margin * 2 - gap * (bays - 1);
-    const bayW = usableW / bays;
-    const winY = 135;
-    const winH = size - winY - 24;
+    // צוקל אבן עדין בתחתית
+    ctx.fillStyle = 'rgba(71, 85, 105, 0.35)';
+    ctx.fillRect(0, size - 14, size, 14);
 
-    for (let i = 0; i < bays; i++) {
-        const wx = margin + i * (bayW + gap);
-        const isDoor = i === Math.floor(bays / 2);
-
-        // מסגרת עדינה
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(wx - 3, winY - 3, bayW + 6, winH + 3);
-
-        // זכוכית שקטה בגוון כחול-אפרפר רך
-        const grad = ctx.createLinearGradient(wx, winY, wx, winY + winH);
-        grad.addColorStop(0, isDoor ? '#3b526b' : '#56728f');
-        grad.addColorStop(1, isDoor ? '#647c96' : '#94adc4');
-        ctx.fillStyle = grad;
-        ctx.fillRect(wx, winY, bayW, winH);
-
-        // קו הפרדה דק לדלת מרכזית או מסגרת חלון
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.45)';
-        if (isDoor) {
-            ctx.fillRect(wx + bayW * 0.5 - 1.5, winY, 3, winH);
-        } else {
-            ctx.fillRect(wx, winY + winH * 0.65, bayW, 3);
-        }
-    }
+    // דלת כניסה נקייה ופשוטה במרכז
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(102, 128, 52, size - 142);
 
     return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
