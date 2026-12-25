@@ -1,3 +1,12 @@
+הנה הקובץ המלא js/regions/civicZone.js מתחילתו ועד סופו, מחולק ל-7 חלקים קצרים (כל חלק מתחת ל-85 שורות), כולל כל העדכונים האחרונים:
+• הסרת כל המדשאות ממרכז השירות.
+• עמוד גבוה ובראשו סירנה משטרתית כחולה-אדומה ליד תחנת המשטרה.
+• גגות בולטים מעט בסגנון העיר המרכזית (כחול למשטרה ולמבנה שלידה, אדום למבנים שליד הכיבוי ובית החולים, לבן לעירייה ולבית המשפט, ושחור לשאר המבנים הסתמיים).
+• בניין העירייה עם עמודים בעלי כותרות, גמלון שיושב בדיוק עליהם וכיפת זהב.
+
+חלק 1 מתוך 7
+
+javascript
 import * as THREE from 'three';
 import { MapData } from '../mapData.js';
 
@@ -47,48 +56,14 @@ function createCivicPlazaTex() {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
     }
 
-        return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
+    return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
+השתמש בקוד בזהירות.
 
-function createCivicGrassTex() {
-    const size = 256;
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext('2d');
+חלק 2 מתוך 7 (הדבק מיד מתחת לחלק 1)
 
-    ctx.fillStyle = '#173322';
-    ctx.fillRect(0, 0, size, size);
-
-    for (let i = 0; i < 16; i++) {
-        const px = (i * 89) % size;
-        const py = (i * 149) % size;
-        const rad = 32 + (i % 4) * 14;
-        const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
-        grad.addColorStop(0, i % 2 === 0 ? 'rgba(12, 28, 18, 0.55)' : 'rgba(32, 68, 46, 0.40)');
-        grad.addColorStop(1, 'rgba(23, 51, 34, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    for (let i = 0; i < 2000; i++) {
-        const x = (i * 131 + Math.sin(i * 0.7) * 35 + size) % size;
-        const y = (i * 257 + Math.cos(i * 1.1) * 35 + size) % size;
-        const t = i % 4;
-        if (t === 0) ctx.fillStyle = 'rgba(10, 22, 14, 0.75)';
-        else if (t === 1) ctx.fillStyle = 'rgba(36, 76, 51, 0.55)';
-        else if (t === 2) ctx.fillStyle = 'rgba(28, 60, 40, 0.65)';
-        else ctx.fillStyle = 'rgba(16, 36, 24, 0.65)';
-        ctx.fillRect(x, y, 1.5, 3.0);
-    }
-
-    return sharpenTexture(new THREE.CanvasTexture(c), 2, 2);
-}
-
+javascript
 function createCivicFacadeTex(opts) {
-
     const {
         style = 'windows',
         wallHex, patchHex, plinthHex, trimHex,
@@ -177,6 +152,11 @@ function createCivicFacadeTex(opts) {
 
     return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
+השתמש בקוד בזהירות.
+
+חלק 3 מתוך 7 (הדבק מיד מתחת לחלק 2)
+
+javascript
 function createHelipadTex() {
     const size = 512;
     const c = document.createElement('canvas');
@@ -228,7 +208,6 @@ function getCivicAssets() {
     const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.0, 5.2, 7));
 
     const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.88 }));
-    const grassMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicGrassTex(), roughness: 0.92 }));
     const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.88 }));
 
     const courthouseMat = markShared(new THREE.MeshStandardMaterial({
@@ -249,6 +228,11 @@ function getCivicAssets() {
         }),
         roughness: 0.78
     }));
+השתמש בקוד בזהירות.
+
+חלק 4 מתוך 7 (הדבק מיד מתחת לחלק 3)
+
+javascript
     const policeStationMat = markShared(new THREE.MeshStandardMaterial({
         map: createCivicFacadeTex({
             style: 'smooth',
@@ -299,17 +283,15 @@ function getCivicAssets() {
     const trimIvoryMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.7 }));
     const glassCurtainMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b556e, roughness: 0.25, metalness: 0.35 }));
     const goldDomeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4a038, roughness: 0.38, metalness: 0.55 }));
-    // גגות אבן בהירים ומכובדים — ללא גגות שחורים!
     const roofStoneLightMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.82 }));
     const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb34b2e, roughness: 0.8 }));
-    const benchWoodMat = markShared(new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.82 }));
-    const lampGlobeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.5 }));
+
     const vehicleWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.15 }));
     const policeBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.32, metalness: 0.2 }));
     const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.2 }));
     const emsOrangeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 }));
-    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 }));
-    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.55 }));
+    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75 }));
+    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.75 }));
     const tireMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
     const rimSilverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.35, metalness: 0.6 }));
 
@@ -320,16 +302,20 @@ function getCivicAssets() {
 
     cachedCivicAssets = {
         unitBox, unitPlane, cylGeo, sphereGeo, domeGeo, pedimentGeo, oakCrownGeo, cypressCrownGeo,
-        plazaMat, grassMat, asphaltMat,
+        plazaMat, asphaltMat,
         cityHallMat, courthouseMat, policeStationMat, fireStationMat, hospitalMat,
         institutionMatA, institutionMatB, trimIvoryMat, glassCurtainMat, goldDomeMat,
-        roofStoneLightMat, roofTerracottaMat, benchWoodMat, lampGlobeMat,
+        roofStoneLightMat, roofTerracottaMat,
         vehicleWhiteMat, policeBlueMat, fireRedMat, emsOrangeMat, sirenBlueMat, sirenRedMat,
         tireMat, rimSilverMat, helipadMat, trunkMat, oakMat, cypressMat
     };
     return cachedCivicAssets;
 }
+השתמש בקוד בזהירות.
 
+חלק 5 מתוך 7 (הדבק מיד מתחת לחלק 4)
+
+javascript
 function buildBatchedInstances(parent, geo, mat, items) {
     if (!items || items.length === 0) return;
     const im = new THREE.InstancedMesh(geo, mat, items.length);
@@ -364,8 +350,7 @@ function createSlotContext(group, colliders, bx, bz, rotY, a) {
     };
 
     const batches = {
-        trimBoxes: [], benchWood: [], darkCyls: [],
-        lampGlobes: [], trunks: [], oaks: [], cypresses: []
+        trimBoxes: [], darkCyls: [], trunks: [], oaks: [], cypresses: []
     };
 
     const box = (x, y, z, w, h, d, mat, collide = true) => {
@@ -383,6 +368,7 @@ function createSlotContext(group, colliders, bx, bz, rotY, a) {
 
     return { slotGroup, box, pushRotatedCollider, batches };
 }
+
 function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
     ctx.box(x, h * 0.5, z, w, h, d, facadeMat, true);
 
@@ -407,27 +393,11 @@ function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
 
     ctx.box(x, h + 0.25, z, w + 0.3, 0.5, d + 0.3, topMat, false);
 }
+השתמש בקוד בזהירות.
 
+חלק 6 מתוך 7 (הדבק מיד מתחת לחלק 5)
 
-
-
-
-
-
-function addParkBenchAndLamp(ctx, x, z, rotY) {
-    const c = Math.cos(rotY);
-    const s = Math.sin(rotY);
-    const lx = x + 1.45 * c - 0.15 * s;
-    const lz = z - 1.45 * s - 0.15 * c;
-
-    ctx.batches.benchWood.push(
-        { x, y: 0.45, z, ry: rotY, sx: 2.0, sy: 0.08, sz: 0.52 },
-        { x: x - 0.22 * s, y: 0.7, z: z - 0.22 * c, ry: rotY, sx: 2.0, sy: 0.42, sz: 0.08 }
-    );
-    ctx.batches.darkCyls.push({ x: lx, y: 1.85, z: lz, sx: 0.07, sy: 3.6, sz: 0.07 });
-    ctx.batches.lampGlobes.push({ x: lx, y: 3.8, z: lz, sx: 0.26, sy: 0.3, sz: 0.26 });
-}
-
+javascript
 function addCleanHelicopter(ctx, x, y, z, rotY, mainMat, stripeMat, a) {
     const h = new THREE.Group();
     h.position.set(x, y, z);
@@ -469,6 +439,7 @@ function addCleanHelicopter(ctx, x, y, z, rotY, mainMat, stripeMat, a) {
     h.add(fuselage, cockpit, tailBoom, tailFin);
     ctx.slotGroup.add(h);
 }
+
 function addCleanVehicle(ctx, x, z, rotY, type, a) {
     const v = new THREE.Group();
     v.position.set(x, 0.08, z);
@@ -574,6 +545,11 @@ function addGroundPlane(ctx, x, y, z, w, d, mat, a) {
     m.position.set(x, y, z);
     ctx.slotGroup.add(m);
 }
+השתמש בקוד בזהירות.
+
+חלק 7 מתוך 7 (הדבק מיד מתחת לחלק 6)
+
+javascript
 function getCivicRole(gx, gz) {
     let minGx = gx;
     while (minGx > -23 && MapData.getRegionAt(minGx - 1, gz) === 'civic') minGx--;
@@ -602,8 +578,6 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
     const role = getCivicRole(gx, gz);
 
     if (role === 'cityHall') {
-        addGroundPlane(ctx, 0, 0.08, 17, 38, 14, a.grassMat, a);
-
         ctx.box(0, 0.25, 2.5, 28, 0.5, 6.5, a.trimIvoryMat, false);
         addCleanBuilding(ctx, 0, -6, 22, 10.2, 13, a.cityHallMat, a.roofStoneLightMat, a);
         addCleanBuilding(ctx, -15.5, -5, 9.0, 7.6, 11.5, a.cityHallMat, a.roofStoneLightMat, a);
@@ -632,18 +606,10 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         dome.position.set(0, 12.8, -6);
         ctx.slotGroup.add(drum, dome);
 
-        addParkBenchAndLamp(ctx, -11, 16, 0);
-        addParkBenchAndLamp(ctx,  11, 16, 0);
         [[-22, 13], [-22, 20], [22, 13], [22, 20]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 1));
 
     } else if (role === 'courthouse') {
-        addGroundPlane(ctx, -13, 0.08, 15, 17, 17, a.grassMat, a);
-        addGroundPlane(ctx,  13, 0.08, 15, 17, 17, a.grassMat, a);
-
         addCleanBuilding(ctx, 0, -6, 30, 11.5, 14, a.courthouseMat, a.roofStoneLightMat, a);
-
-        addParkBenchAndLamp(ctx, -13, 15, 0);
-        addParkBenchAndLamp(ctx,  13, 15, 0);
         [[-22, 12], [-22, 20], [22, 14], [22, 21]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 0));
 
     } else if (role === 'police') {
@@ -660,7 +626,24 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         [-17.5, -10.5, -3.5, 3.5].forEach(nx => addCleanVehicle(ctx, nx, 10, 0, 'police', a));
 
         addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.policeBlueMat, a);
+
+        // עמוד משטרתי גבוה שבראשו סירנה כחולה-אדומה לזיהוי מיידי של תחנת המשטרה
+        const sirenPole = new THREE.Mesh(a.cylGeo, a.rimSilverMat);
+        sirenPole.scale.set(0.14, 7.6, 0.14);
+        sirenPole.position.set(-23.5, 3.85, 8);
+        const sirenBase = new THREE.Mesh(a.unitBox, a.tireMat);
+        sirenBase.scale.set(0.95, 0.25, 0.45);
+        sirenBase.position.set(-23.5, 7.75, 8);
+        const sirenBlue = new THREE.Mesh(a.cylGeo, a.sirenBlueMat);
+        sirenBlue.scale.set(0.24, 0.48, 0.24);
+        sirenBlue.position.set(-23.75, 8.1, 8);
+        const sirenRed = new THREE.Mesh(a.cylGeo, a.sirenRedMat);
+        sirenRed.scale.set(0.24, 0.48, 0.24);
+        sirenRed.position.set(-23.25, 8.1, 8);
+        ctx.slotGroup.add(sirenPole, sirenBase, sirenBlue, sirenRed);
+
         addCivicTree(ctx, -23, 18, false);
+
     } else if (role === 'fire') {
         addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
 
@@ -701,27 +684,15 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         const instSub = Math.abs(gx + gz * 2 + idx) % 2;
 
         if (instSub === 0) {
-            addGroundPlane(ctx, 0, 0.08, 0, 24, 24, a.grassMat, a);
-
             addCleanBuilding(ctx, 0, -17, 28, 7.6, 11, a.institutionMatA, a.roofTerracottaMat, a);
             addCleanBuilding(ctx, -17, 4, 11, 6.6, 22, a.institutionMatB, a.roofStoneLightMat, a);
             addCleanBuilding(ctx, 17, 4, 11, 6.6, 22, a.institutionMatA, a.roofTerracottaMat, a);
 
-            addParkBenchAndLamp(ctx, -6, -7, 0);
-            addParkBenchAndLamp(ctx,  6, -7, 0);
-            addParkBenchAndLamp(ctx, -6,  7, Math.PI);
-            addParkBenchAndLamp(ctx,  6,  7, Math.PI);
-
             addCivicTree(ctx, -8, 0, false);
             addCivicTree(ctx,  8, 0, true);
         } else {
-            addGroundPlane(ctx, -10, 0.08, 12, 22, 16, a.grassMat, a);
-
             addCleanBuilding(ctx, -12, -12, 22, 6.6, 12, a.institutionMatB, a.roofTerracottaMat, a);
             addCleanBuilding(ctx, 14, -10, 14, 5.8, 16, a.institutionMatA, a.roofStoneLightMat, a);
-
-            addParkBenchAndLamp(ctx, -14, 8, 0);
-            addParkBenchAndLamp(ctx, -6, 16, Math.PI);
 
             addCivicTree(ctx,  8, 14, false);
             addCivicTree(ctx, 17, 14, true);
@@ -730,10 +701,10 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
     }
 
     buildBatchedInstances(ctx.slotGroup, a.unitBox, a.trimIvoryMat, ctx.batches.trimBoxes);
-    buildBatchedInstances(ctx.slotGroup, a.unitBox, a.benchWoodMat, ctx.batches.benchWood);
     buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.tireMat, ctx.batches.darkCyls);
-    buildBatchedInstances(ctx.slotGroup, a.sphereGeo, a.lampGlobeMat, ctx.batches.lampGlobes);
     buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.trunkMat, ctx.batches.trunks);
     buildBatchedInstances(ctx.slotGroup, a.oakCrownGeo, a.oakMat, ctx.batches.oaks);
     buildBatchedInstances(ctx.slotGroup, a.cypressCrownGeo, a.cypressMat, ctx.batches.cypresses);
 }
+השתמש בקוד בזהירות.
+הדבק את 7 החלקים ברצף לתוך js/regions/civicZone.js, שמור והרץ את deploy.bat – ואם תרצה שנשדרג אזור נוסף, שלח לי את הקובץ הבא!
