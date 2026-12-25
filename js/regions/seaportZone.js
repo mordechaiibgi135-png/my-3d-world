@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MapData } from '../mapData.js';
 
 let cachedSeaportAssets = null;
 const _spDummy = new THREE.Object3D();
