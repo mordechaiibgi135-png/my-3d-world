@@ -184,12 +184,14 @@ function getShopAssets() {
     ];
 
     const roofPalette = [
-        0xb34b2e, // טרקוטה חמה
-        0x334155, // אפור-צפחה כהה
-        0x2c5282, // כחול-ציבורי
-        0xf7f2e8, // שנהב בהיר
-        0x4a5d4e, // ירוק-זית כהה
-        0x6b4c3b  // חום-ערמון חם
+        0xd97706, // חרדל-ענבר חם
+        0x2563eb, // כחול-מסחרי חי
+        0x059669, // ירוק-אמרלד נעים
+        0xc2410c, // כתום-טרקוטה עשיר
+        0x7c3aed, // סגול-לבנדר עמוק
+        0x0891b2, // טורקיז-ים מרענן
+        0xbe123c, // אדום-בורדו חם
+        0xca8a04  // זהב-אוקר
     ];
 
     const coloredThemes = softPalette.map((hex, i) => {
@@ -198,11 +200,12 @@ function getShopAssets() {
             m.color.setHex(hex);
             return markShared(m);
         });
-        const roofMat = markShared(new THREE.MeshLambertMaterial({
-            color: roofPalette[(i * 2 + 1) % roofPalette.length]
-        }));
-        return { wallVariants, roofMat };
+        return { wallVariants };
     });
+
+    const colorfulRoofs = roofPalette.map(hex =>
+        markShared(new THREE.MeshLambertMaterial({ color: hex }))
+    );
 
     const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
     const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
