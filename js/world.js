@@ -266,7 +266,6 @@ export class World {
 
             if (removedAny) {
                 this.colliders = [];
-השתמש בקוד בזהירות.
 for (const chunk of this.activeChunks.values()) {
 this.colliders.push(...chunk.chunkColliders);
 }
@@ -323,6 +322,3 @@ c.updateMatrix();
 }
 }
 
-<FollowUp>
-החלף את כל הקובץ **`js/world.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו לכל הים יש שפל וגאות אחידים, עדינים וכמעט בלתי מורגשים מבלי לעלות על היבשה! שלח לי את הקובץ הבא שתרצה שנשדרג.
-</FollowUp>
