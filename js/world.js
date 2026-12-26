@@ -1,8 +1,4 @@
-סגור לגמרי — ביטלתי את השפל והגאות (uTide הוסר ופני הים יציבים לחלוטין בגובה אחיד), והוספתי קצף ים לבן עדין, אורגני ודק לאורך ראשי הגלים (בלי בועות ובלי איקסים, ועדיין מהיר וקל ב-60 FPS עם dFdx/dFdy)!
 
-הנה הקובץ המלא js/world.js מתחילתו ועד סופו (מוכן להעתקה והדבקה ישירה):
-
-javascript
 import * as THREE from 'three';
 import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
