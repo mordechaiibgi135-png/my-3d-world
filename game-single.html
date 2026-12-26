@@ -7328,7 +7328,15 @@ var World = class World {
 
     update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
         this.updateChunks(playerPos, isNight, controlMode);
-        if (this.waterTex) this.waterTex.offset.y -= 0.0015;
+        if (this.waterTex) {
+            const t = performance.now() * 0.0004;
+            this.waterTex.offset.y -= 0.0012;
+            this.waterTex.offset.x = Math.sin(t) * 0.08;
+        }
+        if (this.waterMat) {
+            this.waterMat.color.setHex(isNight ? 0x0b3954 : 0x1a7fa6);
+            this.waterMat.specular.setHex(isNight ? 0x38bdf8 : 0xe0f2fe);
+        }
         for (let i = 0; i < this.clouds.length; i++) {
             const c = this.clouds[i];
             c.position.x += 0.05;
