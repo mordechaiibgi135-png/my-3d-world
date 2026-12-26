@@ -262,7 +262,6 @@ export class World {
 
         this.timer = (this.timer + 1) % 600;
         this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
-השתמש בקוד בזהירות.
 const phase = this.trafficPhase;
 if (isNight !== this.lastIsNight) {
 this.lastIsNight = isNight;
