@@ -282,7 +282,7 @@ const groundMats = {
     forest: markShared(new THREE.MeshLambertMaterial({ color: 0x173322 }))
 };
 
-const _dummy = new THREE.Object3D();
+const dummy = new THREE.Object3D();
 
 function createPlaneInstancedMesh(transforms, material) {
     if (transforms.length === 0) return null;
