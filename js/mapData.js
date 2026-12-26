@@ -223,7 +223,7 @@ const dirs = [,
 ];
 for (let gx = -23; gx <= 22; gx++) {
 for (let gz = -23; gz <= 22; gz++) {
-const key = ${gx},${gz};
+const key = `${gx},${gz}`;
 if (visited.has(key)) continue;
 const region = this.getRegionAt(gx, gz);
 visited.add(key);
