@@ -279,7 +279,6 @@ export class World {
         if (isNight !== this.lastIsNight) {
             this.lastIsNight = isNight;
             for (const chunk of this.activeChunks.values()) {
-השתמש בקוד בזהירות.
 chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
 }
 }
