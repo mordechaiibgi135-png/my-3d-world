@@ -4862,6 +4862,17 @@ var buildAmusementSlot = function buildAmusementSlot(group, wx, wz, bx, bz, cx, 
 var updateAmusementAnimations = function updateAmusementAnimations(animations, timeSec) {
     for (let i = 0; i < animations.length; i++) {
         const anim = animations[i];
+        if (anim.type === 'seaWaves') {
+            const pos = anim.mesh.geometry.attributes.position;
+            for (let v = 0; v < pos.count; v++) {
+                const wx = anim.bx + pos.getX(v);
+                const wz = anim.bz + pos.getZ(v);
+                const wave = Math.sin(wx * 0.08 + timeSec * 1.8) * 0.14 + Math.cos(wz * 0.07 + timeSec * 1.4) * 0.11;
+                pos.setY(v, anim.baseHeights[v] + wave);
+            }
+            pos.needsUpdate = true;
+            continue;
+        }
         if (anim.type === 'ferris') {
             anim.wheelPivot.rotation.z = timeSec * 0.28;
             const invRot = -anim.wheelPivot.rotation.z;
