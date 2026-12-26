@@ -1,13 +1,4 @@
-תפסתי בדיוק למה זה קרה מאז שהוספנו את הרי הגעש!
-1. ב-volcanoZone.js יצרנו עשרות THREE.Mesh נפרדים לכל הר געש (לוע, בריכות לבה, נהרות לבה, שלוליות לבה) במקום InstancedMesh — מה שהקפיץ את מספר ה-Draw Calls והאט את הרינדור כשיש הרבה הרי געש באזור.
-2. הים שלך (js/world.js) חוזר בדיוק למראה שאהבת (MeshPhongMaterial עם נגזרות dFdx/dFdy והגלים העדינים)!
 
-2 קבצים מלאים להדבקה ישירה:
-
-
-1. החזרת הים המדויק שאהבת ב-js/world.js (קובץ מלא להדבקה ישירה):
-
-javascript
 import * as THREE from 'three';
 import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
