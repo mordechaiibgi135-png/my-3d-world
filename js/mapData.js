@@ -236,7 +236,7 @@ for (let d = 0; d < dirs.length; d++) {
 const nx = cur.gx + dirs[d][0];
 const nz = cur.gz + dirs[d][1];
 if (nx < -23 || nx > 22 || nz < -23 || nz > 22) continue;
-const nKey = ${nx},${nz};
+const nKey = `${nx},${nz}`;
 if (!visited.has(nKey) && this.getRegionAt(nx, nz) === region) {
 visited.add(nKey);
 cluster.push({ gx: nx, gz: nz });
