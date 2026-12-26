@@ -1,6 +1,4 @@
-מצאתי את הבעיה! כשהדבקת את הקובץ js/mapData.js, נשמטה השורה של הכותרת static getRegionAt(gx, gz) { (או שנוצר תו { מיותר) וגם בתחתית שלחתי בטעות מערכים קטועים (const labels =; ו-[, [-1, 0],, [0, -1]]).
-הנה הקובץ המלא והנקי js/mapData.js מתחילתו ועד סופו — בלי תווים שבורים ובלי מערכים חסרים (פשוט סמן הכל, מחק והדבק):
-javascript
+
 // אתחול Firebase מול הפרויקט שלך (my-app-builder-live)
 if (typeof window !== 'undefined' && window.firebase) {
     if (!window.firebase.apps.length) {
