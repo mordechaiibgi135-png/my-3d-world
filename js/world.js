@@ -41,6 +41,52 @@ export class World {
         this.processChunkQueue(1, 16);
     }
 
+    createRealisticSeaTexture() {
+        const size = 512;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+
+        // בסיס כחול-טורקיז ימי עשיר
+        ctx.fillStyle = '#1b82a8';
+        ctx.fillRect(0, 0, size, size);
+
+        // כתמי עומק וזרמי מים רכים
+        for (let i = 0; i < 24; i++) {
+            const px = (i * 137 + 31) % size;
+            const py = (i * 223 + 53) % size;
+            const rad = 60 + (i % 4) * 28;
+            const grad = ctx.createRadialGradient(px, py, 6, px, py, rad);
+            grad.addColorStop(0, i % 2 === 0 ? 'rgba(12, 74, 110, 0.35)' : 'rgba(56, 189, 248, 0.22)');
+            grad.addColorStop(1, 'rgba(27, 130, 168, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px, py, rad, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // רשת אדוות גלים וניצוצות אור עדינים על פני המים
+        for (let y = 0; y < size; y += 8) {
+            for (let x = 0; x < size; x += 16) {
+                const wave = Math.sin(x * 0.05 + y * 0.08) * Math.cos(y * 0.06 - x * 0.03);
+                if (wave > 0.35) {
+                    ctx.fillStyle = `rgba(224, 242, 254, ${(wave - 0.35) * 0.32})`;
+                    ctx.fillRect(x, y, 12, 2.5);
+                } else if (wave < -0.4) {
+                    ctx.fillStyle = `rgba(8, 51, 82, ${(-wave - 0.4) * 0.35})`;
+                    ctx.fillRect(x, y + 2, 14, 3);
+                }
+            }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        tex.anisotropy = 8;
+        tex.needsUpdate = true;
+        return tex;
+    }
+
     disposeGroup(group) {
         group.traverse((obj) => {
             if (obj.geometry && !obj.geometry.userData?.shared) {
