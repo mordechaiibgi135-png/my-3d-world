@@ -42,9 +42,7 @@ export class World {
         const mat = new THREE.MeshPhongMaterial({
             color: 0x137ca1,
             specular: 0xe0f2fe,
-            shininess: 65,
-            transparent: true,
-            opacity: 0.86
+            shininess: 65
         });
 
         const uniforms = this.waterUniforms;
