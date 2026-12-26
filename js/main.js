@@ -208,7 +208,7 @@ class Game {
                 hitech: 'מרכז ההייטק',
                 industry: 'אזור התעשייה',
                 amusement: 'חוף מוכרז',
-                military: 'הבסיס הצבאי',
+                military: 'בסיס הצבאי',
                 airport: 'שדה התעופה',
                 ancient: 'העיר העתיקה',
                 dunes: 'עיר שעשועים',
