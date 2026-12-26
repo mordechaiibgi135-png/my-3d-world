@@ -239,7 +239,6 @@ class Game {
         let nextPrompt = '';
         if (!this.isPaused) {
             if (this.controlMode === 'player') {
-השתמש בקוד בזהירות.
 if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
 nextPrompt = 'לחץ F כדי להיכנס לחנות';
 } else {
