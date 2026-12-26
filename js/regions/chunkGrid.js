@@ -239,7 +239,6 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         }
 
         if (region === 'orchards') {
-השתמש בקוד בזהירות.
 buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
 } else if (region === 'city') {
 buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
@@ -338,6 +337,3 @@ c.position.y = type === 3 ? 5.0 : (type === 1 ? 5.5 : 4.0);
 g.add(t, c); group.add(g);
 }
 
-<FollowUp>
-החלף את כל הקובץ **`js/regions/chunkGrid.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו גבולות העולם עקביים לחלוטין: כל משבצת שיש לה כבישים מקבלת כביש גבול מלא לאורך קצה העולם! שלח לי את הקובץ הבא שתרצה שנשדרג.
-</FollowUp>
