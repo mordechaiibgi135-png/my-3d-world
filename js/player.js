@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MapData } from './mapData.js';
 
 const _playerBox = new THREE.Box3();
 const _playerCenter = new THREE.Vector3();
