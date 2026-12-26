@@ -246,7 +246,6 @@ function addInstancedDeclaredPalms(parent, palmList, a) {
             if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
             else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
 
-השתמש בקוד בזהירות.
 _childDummy.position.set(0, -0.1, 2.9);
 _childDummy.rotation.set(0.38, 0, 0);
 _childDummy.scale.set(0.68, 0.06, 2.1);
