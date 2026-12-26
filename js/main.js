@@ -205,7 +205,7 @@ class Game {
                 villas: 'שכונת הווילות',
                 rural: 'הכפר החקלאי',
                 orchards: 'פרדסים',
-                hitech: 'מרכז ההייטק',
+                hitech: 'מרכז הייטק',
                 industry: 'אזור התעשייה',
                 amusement: 'חוף מוכרז',
                 military: 'בסיס צבאי',
