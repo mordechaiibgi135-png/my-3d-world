@@ -235,7 +235,7 @@ function addInstancedDeclaredPalms(parent, palmList, a) {
             _childDummy.scale.set(0.95, 0.07, 2.3);
             _childDummy.updateMatrix();
             _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
-השתמש בקוד בזהירות.
+
 if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
 else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
 _childDummy.position.set(0, -0.1, 2.9);
