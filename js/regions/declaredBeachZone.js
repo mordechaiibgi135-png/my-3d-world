@@ -1,13 +1,4 @@
-סגור ומדויק! הנה החלק השני המלא של js/regions/declaredBeachZone.js (מהפונקציה addManagementAndPergolaSlot ועד הסוף, להדבקה ישירה מתחת לחלק 1 שכבר יש לך):
-1. חיבור מלא לקו המים (bite = 4.5): חול החוף המוכרז ממשיך עד קו המים בכל צד שנושק לים, ללא פס רווח.
-2. הוספת חיות, בלגן טבעי ואווירת חוף אמיתית (addCasualBeachScatter) בכל המשבצות שאינן משבצת השמשיות המסודרות (slotType !== 3):
-	• 1–2 שמשיות בודדות במיקומים חופשיים עם זוויות הטיה קלות, מיטת שיזוף בודדת ומגבת צבעונית.
-	• 1–2 עצי דקל עם פלטת דק מוגבהת באזורים הפנויים מסביב למגדל המציל, הפרגולה והחנויות.
-	• גלגלי ים צבעוניים (אדום, כחול, צהוב) מונחים באקראי על החול.
 
-הדבק את הקוד הזה כחלק 2 של js/regions/declaredBeachZone.js (מחליף מהפונקציה addManagementAndPergolaSlot עד סוף הקובץ):
-
-javascript
 function addCasualBeachScatter(group, bx, bz, gx, gz, idx, excludeBoxes, a) {
     const seed = Math.abs(gx * 47.3 + gz * 83.9 + idx * 19.7);
     const hash = (n) => {
@@ -264,7 +255,6 @@ function addTowerSquareFence(group, colliders, bx, bz, rotY, a) {
     const railTransforms = [];
     const postTransforms = [];
 
-השתמש בקוד בזהירות.
 runs.forEach(([x1, z1, x2, z2]) => {
 const len = Math.hypot(x2 - x1, z2 - z1);
 const midX = (x1 + x2) * 0.5;
