@@ -22,8 +22,16 @@ export class World {
         this.lastTrafficPhase = '';
         this.lastIsNight = null;
 
-        this.waterTex = TextureGenerator.createWaterNormalTexture();
-        this.waterMat = new THREE.MeshLambertMaterial({ map: this.waterTex, color: 0x168aad });
+        this.waterTex = this.createRealisticSeaTexture();
+        this.waterMat = new THREE.MeshPhongMaterial({
+            map: this.waterTex,
+            bumpMap: this.waterTex,
+            bumpScale: 0.42,
+            color: 0x1a7fa6,
+            specular: 0xdbeafe,
+            shininess: 68,
+            reflectivity: 0.6
+        });
         this.waterMat.userData.shared = true;
 
         this.setupEnvironment();
