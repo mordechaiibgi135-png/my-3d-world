@@ -22,21 +22,13 @@ export class World {
         this.lastTrafficPhase = '';
         this.lastIsNight = null;
 
-        this.waterTex = this.createRealisticSeaTexture();
-        this.waterBumpTex = this.waterTex.clone();
-        this.waterBumpTex.repeat.set(11, 11);
-        this.waterBumpTex.needsUpdate = true;
-
-        this.waterMat = new THREE.MeshPhongMaterial({
-            map: this.waterTex,
-            bumpMap: this.waterBumpTex,
-            bumpScale: 0.65,
-            color: 0xffffff,
-            specular: 0xf0f9ff,
-            shininess: 85,
-            transparent: true,
-            opacity: 0.86
-        });
+        this.waterUniforms = {
+            uTime: { value: 0 },
+            uDeepColor: { value: new THREE.Color(0x0a4d73) },
+            uShallowColor: { value: new THREE.Color(0x1b96ad) },
+            uFoamColor: { value: new THREE.Color(0xdff5ff) }
+        };
+        this.waterMat = this.createShaderSeaMaterial();
         this.waterMat.userData.shared = true;
 
         this.setupEnvironment();
