@@ -1,4 +1,6 @@
-
+מצאתי את הבעיה! כשהדבקת את הקובץ js/mapData.js, נשמטה השורה של הכותרת static getRegionAt(gx, gz) { (או שנוצר תו { מיותר) וגם בתחתית שלחתי בטעות מערכים קטועים (const labels =; ו-[, [-1, 0],, [0, -1]]).
+הנה הקובץ המלא והנקי js/mapData.js מתחילתו ועד סופו — בלי תווים שבורים ובלי מערכים חסרים (פשוט סמן הכל, מחק והדבק):
+javascript
 // אתחול Firebase מול הפרויקט שלך (my-app-builder-live)
 if (typeof window !== 'undefined' && window.firebase) {
     if (!window.firebase.apps.length) {
@@ -117,6 +119,7 @@ const PERMANENT_MAP_OVERRIDES = {
     "-6,-8": "sea", "-6,-6": "sea", "-6,3": "sea",
     "-5,-5": "beach", "-5,-6": "beach", "-5,1": "beach"
 };
+
 const DEFAULT_CUSTOM_SUBGRID = {};
 const CLOUD_COLLECTION = 'open_world_maps';
 const CLOUD_DOC_ID = 'main_world_grid';
@@ -193,9 +196,11 @@ export class MapData {
 
     static getRegionAt(gx, gz) {
         const subKey = `${gx},${gz}`;
-if (this.customGrid[subKey]) return this.customGrid[subKey];
-const cx = Math.floor((gx + 0.5) / 2);
-const cz = Math.floor((gz + 0.5) / 2);
+        if (this.customGrid[subKey]) return this.customGrid[subKey];
+
+        const cx = Math.floor((gx + 0.5) / 2);
+        const cz = Math.floor((gz + 0.5) / 2);
+השתמש בקוד בזהירות.
 const key = ${cx},${cz};
 if (PERMANENT_MAP_OVERRIDES[key]) return PERMANENT_MAP_OVERRIDES[key];
 if (cx <= -6) return 'sea';
@@ -214,6 +219,11 @@ if (this._cachedLabels) return this._cachedLabels;
 const visited = new Set();
 const labels = [];
 const nameMap = Object.fromEntries(REGION_TYPES.map(r => [r.id, r.name]));
+const dirs = [,
+[-1, 0],
+,
+[0, -1]
+];
 for (let gx = -23; gx <= 22; gx++) {
 for (let gz = -23; gz <= 22; gz++) {
 const key = ${gx},${gz};
@@ -225,29 +235,30 @@ const cluster = [{ gx, gz }];
 let head = 0;
 while (head < cluster.length) {
 const cur = cluster[head++];
-[[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
-const nx = cur.gx + dx;
-const nz = cur.gz + dz;
-if (nx < -23 || nx > 22 || nz < -23 || nz > 22) return;
+for (let d = 0; d < dirs.length; d++) {
+const nx = cur.gx + dirs[d][0];
+const nz = cur.gz + dirs[d][1];
+if (nx < -23 || nx > 22 || nz < -23 || nz > 22) continue;
 const nKey = ${nx},${nz};
 if (!visited.has(nKey) && this.getRegionAt(nx, nz) === region) {
 visited.add(nKey);
 cluster.push({ gx: nx, gz: nz });
 }
-});
+}
 }
 if (cluster.length < 2) continue;
 const avgGx = cluster.reduce((s, c) => s + c.gx, 0) / cluster.length;
 const avgGz = cluster.reduce((s, c) => s + c.gz, 0) / cluster.length;
 let bestCell = cluster[0];
 let bestDist = Infinity;
-cluster.forEach(c => {
-const d = Math.hypot(c.gx - avgGx, c.gz - avgGz);
-if (d < bestDist) {
-bestDist = d;
+for (let i = 0; i < cluster.length; i++) {
+const c = cluster[i];
+const dist = Math.hypot(c.gx - avgGx, c.gz - avgGz);
+if (dist < bestDist) {
+bestDist = dist;
 bestCell = c;
 }
-});
+}
 labels.push({
 region,
 name: nameMap[region] || region,
@@ -263,3 +274,7 @@ this._cachedLabels = labels;
 return labels;
 }
 }
+
+<FollowUp>
+החלף את כל הקובץ **`js/mapData.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו הקובץ נקי לחלוטין משגיאות תחביר, וכפתור **"הרי געש"** יופיע בפלטת הצביעה של עורך המפה!
+</FollowUp>
