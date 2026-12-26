@@ -144,8 +144,35 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         const region = MapData.getRegionAt(gx, gz);
         if (region === 'city') hasAnyCity = true;
 
-        if (region !== 'beach' && region !== 'amusement') {
-            const gMat = (region === 'sea' || region === 'seaport') ? waterMat : (groundMats[region] || groundMats.forest);
+        if (region === 'sea') {
+            // קרקעית ים חולית עמוקה + פני מים מחולקים לגלים פיזיים זזים
+            const seabed = new THREE.Mesh(unitPlaneGeo, groundMats.beach);
+            seabed.scale.set(qSize, qSize, 1);
+            seabed.rotation.x = -Math.PI / 2;
+            seabed.position.set(bx, -1.6, bz);
+            group.add(seabed);
+
+            const seaGeo = new THREE.PlaneGeometry(qSize, qSize, 10, 10);
+            seaGeo.rotateX(-Math.PI / 2);
+            const posAttr = seaGeo.attributes.position;
+            const baseHeights = new Float32Array(posAttr.count);
+            for (let i = 0; i < posAttr.count; i++) {
+                baseHeights[i] = posAttr.getY(i);
+            }
+
+            const seaMesh = new THREE.Mesh(seaGeo, waterMat);
+            seaMesh.position.set(bx, 0.08, bz);
+            group.add(seaMesh);
+
+            animations.push({
+                type: 'seaWaves',
+                mesh: seaMesh,
+                bx,
+                bz,
+                baseHeights
+            });
+        } else if (region !== 'beach' && region !== 'amusement') {
+            const gMat = region === 'seaport' ? waterMat : (groundMats[region] || groundMats.forest);
             const ground = new THREE.Mesh(unitPlaneGeo, gMat);
             ground.scale.set(qSize, qSize, 1);
             ground.rotation.x = -Math.PI / 2;
