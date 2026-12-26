@@ -274,7 +274,3 @@ this._cachedLabels = labels;
 return labels;
 }
 }
-
-<FollowUp>
-החלף את כל הקובץ **`js/mapData.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו הקובץ נקי לחלוטין משגיאות תחביר, וכפתור **"הרי געש"** יופיע בפלטת הצביעה של עורך המפה!
-</FollowUp>
