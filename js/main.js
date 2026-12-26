@@ -200,7 +200,7 @@ class Game {
             const reg = MapData.getRegionAt(gx, gz);
             const names = {
                 city: 'העיר המרכזית',
-                shopping: 'מתחם הקניות',
+                shopping: 'מתחם קניות',
                 civic: 'מרכז ציבורי',
                 villas: 'שכונת ווילות',
                 rural: 'כפר חקלאי',
