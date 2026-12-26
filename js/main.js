@@ -1,4 +1,9 @@
+שגיאת Unexpected identifier 'F' בשורה 243 נגרמה מ-backticks שנקטעו בהדבקה בשורה של לחץ F כדי!
+החלפתי את השורה למחרוזת רגילה ובטוחה ('לחץ F כדי ' + label) כדי ששום תו מיוחד לא יישבר בהדבקה.
 
+הנה הקובץ המלא והנקי js/main.js מתחילתו ועד סופו (מוכן להעתקה והדבקה ישירה):
+
+javascript
 import * as THREE from 'three';
 import { World } from './world.js';
 import { Player } from './player.js';
@@ -234,13 +239,14 @@ class Game {
         let nextPrompt = '';
         if (!this.isPaused) {
             if (this.controlMode === 'player') {
-                if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
-                    nextPrompt = 'לחץ F כדי להיכנס לחנות';
+השתמש בקוד בזהירות.
+if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
+nextPrompt = 'לחץ F כדי להיכנס לחנות';
 } else {
 const nearVeh = this.fleet.findNearest(this.player.mesh.position, 6.5);
 if (nearVeh) {
 const label = nearVeh.type === 'car' ? 'לנהוג ברכב' : (nearVeh.type === 'heli' ? 'להטיס מסוק' : 'להטיס מטוס');
-nextPrompt = לחץ F כדי ${label};
+nextPrompt = 'לחץ F כדי ' + label;
 } else if (this.player.mesh.position.distanceTo(this.boat.mesh.position) < 6.5) {
 nextPrompt = 'לחץ F כדי להשיט את הסירה';
 }
@@ -320,3 +326,7 @@ this.lastPerfTime = now;
 }
 }
 new Game();
+
+<FollowUp>
+החלף את כל הקובץ **`js/main.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – שגיאת התחביר תוקנה והמשחק ייטען מיד!
+</FollowUp>
