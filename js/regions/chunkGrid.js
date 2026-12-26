@@ -189,11 +189,7 @@ export function buildVolcanoSlot(group, colliders, bx, bz, cx, cz, gx, gz, idx) 
         group.add(trunksIM);
     }
 }
-השתמש בקוד בזהירות.
 
-2. הקובץ המלא js/regions/chunkGrid.js (כולל חיבור volcano וקרקע בזלתית כהה):
-
-javascript
 import * as THREE from 'three';
 import { TextureGenerator } from '../textures.js';
 import { MapData } from '../mapData.js';
