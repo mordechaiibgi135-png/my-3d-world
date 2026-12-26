@@ -215,7 +215,7 @@ class Game {
                 seaport: 'הנמל הימי',
                 forest: 'יער',
                 desert: 'מדבר קניון',
-                mountains: 'הרי השלג',
+                mountains: 'הרי שלג',
                 beach: 'רצועת החוף',
                 sea: 'הים הפתוח'
                 volcano: 'הרי געש',
