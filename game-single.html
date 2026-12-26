@@ -7150,7 +7150,13 @@ g.add(t, c); group.add(g);
 
 // --- world.js ---
 {
+מעולה — בוא נוסיף שפל וגאות אחידים, עדינים ומאוד קטנים על כל הים בבת אחת (דרך השיידר ב-js/world.js, בלי שום שינוי בעומס על ה-CPU ובלי לטפס על החוף והיבשה)!
+איך זה יעבוד:
+• כל פני הים ינועו יחד בעלייה וירידה אחידה, איטית ועדינה מאוד (uTide בטווח זעיר של ±0.014 מטר — בין y = 0.006 בשפל ל-y = 0.034 בגאות), כך שלעולם לא יעלו מעל קו החוף (y = 0.06), ויתנו תחושת נשימה ימית טבעית, אחידה וכמעט בלתי מורגשת לכל רחבי הים.
 
+הנה הקובץ המלא js/world.js (מוכן להדבקה ישירה):
+
+javascript
 
 const _defaultPos = new THREE.Vector3();
 
@@ -7173,6 +7179,7 @@ var World = class World {
 
         this.waterUniforms = {
             uTime: { value: 0 },
+            uTide: { value: 0 },
             uDeepColor: { value: new THREE.Color(0x0a4d73) },
             uShallowColor: { value: new THREE.Color(0x1b96ad) },
             uFoamColor: { value: new THREE.Color(0xdff5ff) }
@@ -7197,6 +7204,7 @@ var World = class World {
         const uniforms = this.waterUniforms;
         mat.onBeforeCompile = (shader) => {
             shader.uniforms.uTime = uniforms.uTime;
+            shader.uniforms.uTide = uniforms.uTide;
             shader.uniforms.uDeepColor = uniforms.uDeepColor;
             shader.uniforms.uShallowColor = uniforms.uShallowColor;
             shader.uniforms.uFoamColor = uniforms.uFoamColor;
@@ -7205,7 +7213,13 @@ var World = class World {
                 .replace(
                     '#include <common>',
                     `#include <common>
+                    uniform float uTide;
                     varying vec3 vSeaWorldPos;`
+                )
+                .replace(
+                    '#include <begin_vertex>',
+                    `#include <begin_vertex>
+                    transformed.y += uTide;`
                 )
                 .replace(
                     '#include <worldpos_vertex>',
@@ -7400,16 +7414,15 @@ var World = class World {
 
             if (removedAny) {
                 this.colliders = [];
-                for (const chunk of this.activeChunks.values()) {
-                    this.colliders.push(...chunk.chunkColliders);
-                }
-            }
-        }
-
-        this.processChunkQueue(this.isMobile ? 1 : 2, 4);
-
-        this.timer = (this.timer + 1) % 600;
-        this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
+השתמש בקוד בזהירות.
+for (const chunk of this.activeChunks.values()) {
+this.colliders.push(...chunk.chunkColliders);
+}
+}
+}
+this.processChunkQueue(this.isMobile ? 1 : 2, 4);
+this.timer = (this.timer + 1) % 600;
+this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
 const phase = this.trafficPhase;
 if (isNight !== this.lastIsNight) {
 this.lastIsNight = isNight;
@@ -7438,7 +7451,10 @@ updateAmusementAnimations(chunk.animations, timeSec);
 update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
 this.updateChunks(playerPos, isNight, controlMode);
 if (this.waterUniforms) {
-this.waterUniforms.uTime.value = performance.now() * 0.001;
+const t = performance.now() * 0.001;
+this.waterUniforms.uTime.value = t;
+// שפל וגאות אחידים, איטיים ועדינים מאוד על כל הים (±0.014 מ' בלבד — לעולם לא עולים על היבשה)
+this.waterUniforms.uTide.value = Math.sin(t * 0.65) * 0.014;
 this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
 this.waterUniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
 this.waterUniforms.uFoamColor.value.setHex(isNight ? 0x38bdf8 : 0xdff5ff);
@@ -7455,6 +7471,9 @@ c.updateMatrix();
 }
 }
 
+<FollowUp>
+החלף את כל הקובץ **`js/world.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו לכל הים יש שפל וגאות אחידים, עדינים וכמעט בלתי מורגשים מבלי לעלות על היבשה! שלח לי את הקובץ הבא שתרצה שנשדרג.
+</FollowUp>
 
 }
 
