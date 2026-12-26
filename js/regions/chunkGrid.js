@@ -1,8 +1,4 @@
-הבעיה היא שורה אחת ב-js/regions/chunkGrid.js שבגרסה הקודמת נכתבה עם תחביר שבור (const zebraTransforms =;) שגרמה לשגיאת SyntaxError ועצרה את כל הרינדור והבנייה של האזורים!
 
-הנה הקובץ המלא והמתוקן js/regions/chunkGrid.js (מוכן להדבקה ישירה):
-
-javascript
 import * as THREE from 'three';
 import { TextureGenerator } from '../textures.js';
 import { MapData } from '../mapData.js';
