@@ -93,6 +93,32 @@ export class Player {
         }
         return false;
     }
+    // מחשב את עומק הים לפי המרחק מהחוף/היבשה (0 ביבשה -> עד 1.55 מ' בלב הים)
+    getSeaDepthAt(x, z) {
+        const gx = Math.floor(x / 75);
+        const gz = Math.floor(z / 75);
+        if (MapData.getRegionAt(gx, gz) !== 'sea') return 0;
+
+        // בודק מרחק בקו ישר ובאלכסון אל משבצת היבשה הקרובה ביותר
+        let minShoreDist = 45;
+        const step = 3;
+        for (let d = step; d <= 45; d += step) {
+            if (
+                MapData.getRegionAt(Math.floor((x + d) / 75), gz) !== 'sea' ||
+                MapData.getRegionAt(Math.floor((x - d) / 75), gz) !== 'sea' ||
+                MapData.getRegionAt(gx, Math.floor((z + d) / 75)) !== 'sea' ||
+                MapData.getRegionAt(gx, Math.floor((z - d) / 75)) !== 'sea'
+            ) {
+                minShoreDist = d;
+                break;
+            }
+        }
+
+        // מעבר חלק והדרגתי: 0 עד 36 מטר מהחוף מעמיק מ-0.15 מ' עד 1.55 מ'
+        const t = Math.min(1, Math.max(0.08, minShoreDist / 36));
+        return t * 1.55;
+    }
+
     update(controls, colliders = []) {
         if (controls.analog && controls.analog.active) {
             this.mesh.rotation.y -= controls.analog.x * (this.turnSpeed * 0.78);
@@ -101,29 +127,43 @@ export class Player {
             if (controls.keys.right) this.mesh.rotation.y -= this.turnSpeed;
         }
 
-        if (controls.keys.up && this.isGrounded) {
+        const waterDepth = this.getSeaDepthAt(this.mesh.position.x, this.mesh.position.z);
+        const isSwimming = waterDepth >= 1.15;
+        const timeSec = performance.now() * 0.001;
+        const waveBob = waterDepth > 0
+            ? (Math.sin(this.mesh.position.x * 0.08 + timeSec * 1.8) * 0.12 + Math.cos(this.mesh.position.z * 0.07 + timeSec * 1.4) * 0.09)
+            : 0;
+
+        const targetFloorY = -waterDepth + waveBob;
+
+        if (controls.keys.up && this.isGrounded && !isSwimming) {
             this.verticalVelocity = 0.34;
             this.isGrounded = false;
         }
 
-        if (!this.isGrounded || this.mesh.position.y > 0) {
+        if (!this.isGrounded || this.mesh.position.y > targetFloorY + 0.05) {
             this.mesh.position.y += this.verticalVelocity;
             this.verticalVelocity -= 0.018;
-            if (this.mesh.position.y <= 0) {
-                this.mesh.position.y = 0;
+            if (this.mesh.position.y <= targetFloorY) {
+                this.mesh.position.y = targetFloorY;
                 this.verticalVelocity = 0;
                 this.isGrounded = true;
             }
+        } else {
+            // שקיעה / ציפה חלקה בהתאם לעומק המים ולגלים
+            this.mesh.position.y += (targetFloorY - this.mesh.position.y) * 0.18;
+            this.isGrounded = true;
         }
 
         let moveStep = 0;
+        const speedFactor = isSwimming ? 0.68 : (waterDepth > 0.3 ? 0.82 : 1.0);
         if (controls.analog && controls.analog.active) {
             const ay = controls.analog.y;
-            if (ay < 0) moveStep = -ay * this.speed;
-            else if (ay > 0) moveStep = -ay * (this.speed * 0.6);
+            if (ay < 0) moveStep = -ay * this.speed * speedFactor;
+            else if (ay > 0) moveStep = -ay * (this.speed * 0.6 * speedFactor);
         } else {
-            if (controls.keys.forward) moveStep = this.speed;
-            if (controls.keys.backward) moveStep = -this.speed * 0.6;
+            if (controls.keys.forward) moveStep = this.speed * speedFactor;
+            if (controls.keys.backward) moveStep = -this.speed * 0.6 * speedFactor;
         }
 
         if (Math.abs(moveStep) > 0.002) {
@@ -134,20 +174,40 @@ export class Player {
                 this.mesh.position.x = _nextPos.x;
                 this.mesh.position.z = _nextPos.z;
             }
+        }
 
-            if (this.isGrounded) {
+        // אנימציית שחייה מלאה במים עמוקים לעומת הליכה ביבשה/מים רדודים
+        if (isSwimming) {
+            this.mesh.rotation.x += (1.12 - this.mesh.rotation.x) * 0.12;
+            const swimSpeed = Math.abs(moveStep) > 0.002 ? 0.24 : 0.09;
+            this.walkTime += swimSpeed;
+
+            const stroke = Math.sin(this.walkTime);
+            const kick = Math.sin(this.walkTime * 2.0) * 0.45;
+            this.leftArm.rotation.x = -Math.PI * 0.75 + stroke * 0.75;
+            this.rightArm.rotation.x = -Math.PI * 0.75 - stroke * 0.75;
+            this.leftArm.rotation.z = -0.35;
+            this.rightArm.rotation.z = 0.35;
+            this.leftLeg.rotation.x = kick;
+            this.rightLeg.rotation.x = -kick;
+        } else {
+            this.mesh.rotation.x += (0 - this.mesh.rotation.x) * 0.18;
+            this.leftArm.rotation.z *= 0.8;
+            this.rightArm.rotation.z *= 0.8;
+
+            if (Math.abs(moveStep) > 0.002 && this.isGrounded) {
                 this.walkTime += 0.18 * (Math.abs(moveStep) / this.speed);
                 const angle = Math.sin(this.walkTime) * 0.65;
                 this.leftLeg.rotation.x = angle;
                 this.rightLeg.rotation.x = -angle;
                 this.leftArm.rotation.x = -angle * 0.8;
                 this.rightArm.rotation.x = angle * 0.8;
+            } else if (this.isGrounded) {
+                this.leftLeg.rotation.x *= 0.8;
+                this.rightLeg.rotation.x *= 0.8;
+                this.leftArm.rotation.x *= 0.8;
+                this.rightArm.rotation.x *= 0.8;
             }
-        } else if (this.isGrounded) {
-            this.leftLeg.rotation.x *= 0.8;
-            this.rightLeg.rotation.x *= 0.8;
-            this.leftArm.rotation.x *= 0.8;
-            this.rightArm.rotation.x *= 0.8;
         }
     }
 }
