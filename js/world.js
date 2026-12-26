@@ -81,12 +81,13 @@ export class World {
                     uniform vec3 uFoamColor;
                     varying vec3 vSeaWorldPos;
 
-                    float seaWaveHeight(vec2 p, float t) {
-                        float w1 = sin(p.x * 0.14 + p.y * 0.09 + t * 1.45);
-                        float w2 = cos(p.x * 0.08 - p.y * 0.16 + t * 1.15);
-                        float w3 = sin((p.x * 0.27 + p.y * 0.23) - t * 1.9) * 0.5;
-                        float w4 = cos((p.x * 0.52 - p.y * 0.48) + t * 2.4) * 0.25;
-                        return (w1 + w2 + w3 + w4) * 0.36;
+                   float seaWaveHeight(vec2 p, float t) {
+                        float w1 = sin(p.x * 0.38 + p.y * 0.26 + t * 1.5);
+                        float w2 = cos(p.x * 0.24 - p.y * 0.44 + t * 1.2);
+                        float w3 = sin((p.x * 0.72 + p.y * 0.65) - t * 2.0) * 0.55;
+                        float w4 = cos((p.x * 1.35 - p.y * 1.25) + t * 2.5) * 0.35;
+                        float w5 = sin((p.x * 2.20 + p.y * 1.95) - t * 3.1) * 0.20;
+                        return (w1 + w2 + w3 + w4 + w5) * 0.34;
                     }`
                 )
                 .replace(
@@ -94,21 +95,18 @@ export class World {
                     `#include <color_fragment>
                     vec2 p = vSeaWorldPos.xz;
                     float h = seaWaveHeight(p, uTime);
-                    float swell = sin(p.x * 0.022 + uTime * 0.35) * cos(p.y * 0.025 - uTime * 0.28);
-                    float blend = clamp(0.5 + h * 0.45 + swell * 0.25, 0.0, 1.0);
-                    vec3 seaCol = mix(uDeepColor, uShallowColor, blend);
-                    float foam = smoothstep(0.68, 0.96, h + swell * 0.18);
-                    seaCol = mix(seaCol, uFoamColor, foam * 0.55);
-                    diffuseColor.rgb = seaCol;`
+                    float swell = sin(p.x * 0.065 + uTime * 0.4) * cos(p.y * 0.072 - uTime * 0.32);
+                    float blend = clamp(0.5 + h * 0.52 + swell * 0.22, 0.0, 1.0);
+                    diffuseColor.rgb = mix(uDeepColor, uShallowColor, blend);`
                 )
                 .replace(
                     '#include <normal_fragment_maps>',
                     `#include <normal_fragment_maps>
-                    float eps = 0.35;
+                    float eps = 0.16;
                     float hC = seaWaveHeight(vSeaWorldPos.xz, uTime);
                     float hX = seaWaveHeight(vSeaWorldPos.xz + vec2(eps, 0.0), uTime);
                     float hZ = seaWaveHeight(vSeaWorldPos.xz + vec2(0.0, eps), uTime);
-                    vec3 wavePerturb = normalize(vec3((hC - hX) * 1.6, 1.0, (hC - hZ) * 1.6));
+                    vec3 wavePerturb = normalize(vec3((hC - hX) * 2.1, 1.0, (hC - hZ) * 2.1));
                     normal = normalize(normal + (wavePerturb - vec3(0.0, 1.0, 0.0)) * 0.55);`
                 );
         };
