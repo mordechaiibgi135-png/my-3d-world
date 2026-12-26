@@ -1,6 +1,4 @@
-שגיאת התחביר נובעת מפסיק חסר (,) בשורה שמעל volcano: 'הרי געש', בתוך האובייקט names ב-js/main.js!
-הנה הקובץ המלא js/main.js מתחילתו ועד סופו, נקי ותקין להדבקה ישירה:
-javascript
+
 import * as THREE from 'three';
 import { World } from './world.js';
 import { Player } from './player.js';
