@@ -1,4 +1,8 @@
+השגיאה נגרמה מכך שבהודעה הקודמת נכתבו 4 שורות קטועות סביב שורה 201 (const labels = [];, dirs, dirs[d][0], ו-cluster[0]).
 
+הנה הקובץ המלא והנקי js/mapData.js מתחילתו ועד סופו להדבקה ישירה (סמן הכל, מחק והדבק):
+
+javascript
 // אתחול Firebase מול הפרויקט שלך (my-app-builder-live)
 if (typeof window !== 'undefined' && window.firebase) {
     if (!window.firebase.apps.length) {
@@ -196,8 +200,9 @@ export class MapData {
         const subKey = `${gx},${gz}`;
         if (this.customGrid[subKey]) return this.customGrid[subKey];
 
-        const cx = Math.floor((gx + 0.5) / 2);
-        const cz = Math.floor((gz + 0.5) / 2);
+השתמש בקוד בזהירות.
+const cx = Math.floor((gx + 0.5) / 2);
+const cz = Math.floor((gz + 0.5) / 2);
 const key = ${cx},${cz};
 if (PERMANENT_MAP_OVERRIDES[key]) return PERMANENT_MAP_OVERRIDES[key];
 if (cx <= -6) return 'sea';
