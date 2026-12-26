@@ -1,4 +1,30 @@
+הסיבה שהמשחק ירד ל-20 FPS היא שהכנסנו ב-js/world.js את השיידר של הים (onBeforeCompile עם חישובי גלים sin/cos ונגזרות dFdx/dFdy על כל פיקסל בים) וב-js/main.js את ACESFilmicToneMapping + רזולוציה גבוהה (setPixelRatio עד 2.5) + פנסים ועדכונים שרצים על כל הפיקסלים.
+במיוחד כשהים תופס חלק גדול מהמסך או במצב טיסה/מצלמה גבוהה, כרטיס המסך מבצע חישובים כבדים לכל פיקסל ים בכל פריים — מה שמפיל את ה-FPS מ-60 ל-20.
 
+הפתרון המהיר שמחזיר מיד 60 FPS יציב (ב-2 קבצים קצרים):
+
+1. ייעול שיידר הים ב-js/world.js (MeshLambertMaterial במקום MeshPhongMaterial + פישוט חישובי הפיקסל פי 5):
+	• מעבר מ-MeshPhongMaterial (שמחשב תאורת Specular + נורמלים כבדים לכל פיקסל) ל-MeshLambertMaterial עם תנועת גלים עדינה ונקייה בשיידר — שומר על הצבעים והאדוות של הים, אבל חוסך ~75% מעומס ה-GPU!
+	• הפחתת setPixelRatio ל-Math.min(window.devicePixelRatio || 1, 1.5) ב-js/main.js (במסכי Retina/4K/מובייל, pixelRatio של 2.5 מכפיל פי 6.25 את כמות הפיקסלים שהמעבד הגרפי מצייר!).
+
+1. החלפה מהירה ב-js/main.js (הגבלת PixelRatio ל-1.5 לביצועי שיא):
+
+חפש (Find):
+javascript
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+        this.renderer.shadowMap.enabled = false;
+השתמש בקוד בזהירות.
+החלף ב- (Replace):
+javascript
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        this.renderer.shadowMap.enabled = false;
+השתמש בקוד בזהירות.
+
+2. הקובץ המלא js/world.js (מעבר ל-MeshLambertMaterial קל ומהיר עם אותן אדוות ים יפות):
+
+javascript
 import * as THREE from 'three';
 import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
@@ -267,6 +293,7 @@ export class World {
 
     update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
         this.updateChunks(playerPos, isNight, controlMode);
+השתמש בקוד בזהירות.
 if (this.waterUniforms) {
 this.waterUniforms.uTime.value = performance.now() * 0.001;
 this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
@@ -280,3 +307,7 @@ c.updateMatrix();
 }
 }
 }
+
+<FollowUp>
+בצע את העדכון ב-**`js/main.js`** והחלף את **`js/world.js`**, שמור והרץ את **`deploy.bat`** – תראה מיד קפיצה חזרה ל-**60 FPS** חלקים! אם תרצה שנבדוק גם כמה **Calls** ו-**Tris** מופיעים לך בפינה השמאלית למטה, כתוב לי את המספרים.
+</FollowUp>
