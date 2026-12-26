@@ -231,7 +231,7 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
             });
         }
 
-השתמש בקוד בזהירות.
+
 if (region === 'orchards') {
 buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
 } else if (region === 'city') {
