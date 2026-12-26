@@ -212,7 +212,7 @@ class Game {
                 airport: 'שדה התעופה',
                 ancient: 'העיר העתיקה',
                 dunes: 'עיר שעשועים',
-                seaport: 'הנמל הימי',
+                seaport: 'הנמל ימי',
                 forest: 'יער',
                 desert: 'מדבר קניון',
                 mountains: 'הרי שלג',
