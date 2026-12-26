@@ -6855,23 +6855,7 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- chunkGrid.js ---
 {
-מצאתי בדיוק למה זה קורה בקוד (js/regions/chunkGrid.js)!
-תסתכל ב-chunkGrid.js בשורות שמציירות את הכבישים:
-javascript
-const nZ = MapData.getRegionAt(gx, offset < 0 ? gz - 1 : gz + 1);
-if (!isSea(nZ)) { ... }
-השתמש בקוד בזהירות.
-כשמשבצת נמצאת בקצה העולם (gx === -23, gx === 22, gz === -23, או gz === 22), הפונקציה MapData.getRegionAt עבור השכן שמחוץ לגבולות העולם מחזירה לעיתים sea (או undefined), ולכן !isSea(nZ) נכשל או מתנהג בצורה לא עקבית — ופעם יש כביש בקצה העולם ופעם אין!
 
-הפתרון המדויק (ובקובץ המלא של js/regions/chunkGrid.js):
-
-נחליף את בדיקת isSea לשכנים בבדיקה מפורשת שמבדילה בין ים (sea / seaport) לבין קצה העולם (ngX < -23 || ngX > 22 || ngZ < -23 || ngZ > 22):
-• אם המשבצת שייכת לסוג אזור שיש בו כבישים (hasRoads === true), והשכן נמצא מחוץ לגבולות העולם (isOutOfBounds) — תמיד ייסלל שם כביש גבול עקבי לאורך קצה העולם!
-• אם השכן הוא ים אמיתי בתוך העולם (!isOutOfBounds && isSea(neighborRegion)) — לא ייסלל שם כביש והאזור ימשיך עד קו המים!
-
-הנה הקובץ המלא js/regions/chunkGrid.js (מוכן להדבקה ישירה מתחילתו ועד סופו):
-
-javascript
 
 function markShared(item) {
     item.userData.shared = true;
@@ -7075,7 +7059,6 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
         }
 
         if (region === 'orchards') {
-השתמש בקוד בזהירות.
 buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
 } else if (region === 'city') {
 buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
