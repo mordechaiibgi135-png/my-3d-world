@@ -1,9 +1,4 @@
-שגיאת Unexpected identifier 'F' בשורה 243 נגרמה מ-backticks שנקטעו בהדבקה בשורה של לחץ F כדי!
-החלפתי את השורה למחרוזת רגילה ובטוחה ('לחץ F כדי ' + label) כדי ששום תו מיוחד לא יישבר בהדבקה.
 
-הנה הקובץ המלא והנקי js/main.js מתחילתו ועד סופו (מוכן להעתקה והדבקה ישירה):
-
-javascript
 import * as THREE from 'three';
 import { World } from './world.js';
 import { Player } from './player.js';
