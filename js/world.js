@@ -264,7 +264,6 @@ export class World {
         const phase = this.trafficPhase;
 
         if (isNight !== this.lastIsNight) {
-השתמש בקוד בזהירות.
 this.lastIsNight = isNight;
 for (const chunk of this.activeChunks.values()) {
 chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
