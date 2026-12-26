@@ -493,7 +493,7 @@ colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 2.0, 
 function getBalancedMixSlotType(gx, gz) {
 const col = ((gx % 3) + 3) % 3;
 const row = ((gz % 3) + 3) % 3;
-const grid =;
+const grid = ;
 return grid[row * 3 + col];
 }
 export function buildDeclaredBeachSlot(group, colliders, bx, bz, gx, gz, idx) {
