@@ -218,6 +218,7 @@ class Game {
                 mountains: 'הרי השלג',
                 beach: 'רצועת החוף',
                 sea: 'הים הפתוח'
+                
             };
             const nextRegText = names[reg] || 'עולם פתוח';
             if (nextRegText !== this.lastRegionText) {
