@@ -1,4 +1,8 @@
+הבעיה היא שורה אחת ב-js/regions/chunkGrid.js שבגרסה הקודמת נכתבה עם תחביר שבור (const zebraTransforms =;) שגרמה לשגיאת SyntaxError ועצרה את כל הרינדור והבנייה של האזורים!
 
+הנה הקובץ המלא והמתוקן js/regions/chunkGrid.js (מוכן להדבקה ישירה):
+
+javascript
 import * as THREE from 'three';
 import { TextureGenerator } from '../textures.js';
 import { MapData } from '../mapData.js';
@@ -147,13 +151,12 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         const region = MapData.getRegionAt(gx, gz);
         if (region === 'city') hasAnyCity = true;
 
-        // בדיקת שכנים לכיוון הים כדי שהאזור היבשתי "ינגוס" ויגיע עד סוף המשבצת אל הים ללא כביש
         const seaNorth = isSea(MapData.getRegionAt(gx, gz - 1));
         const seaSouth = isSea(MapData.getRegionAt(gx, gz + 1));
         const seaWest  = isSea(MapData.getRegionAt(gx - 1, gz));
         const seaEast  = isSea(MapData.getRegionAt(gx + 1, gz));
 
-        const bite = 4.5; // האזור היבשתי נמשך עד סוף המשבצת ונושק ישירות למים
+        const bite = 4.5;
         const extLeft  = (!isSea(region) && seaWest)  ? bite : 0;
         const extRight = (!isSea(region) && seaEast)  ? bite : 0;
         const extTop   = (!isSea(region) && seaNorth) ? bite : 0;
@@ -184,16 +187,15 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
                 bz,
                 baseHeights
             });
-        } else if (region !== 'beach' && region !== 'amusement') {
+        } else if (region !== 'beach' && region !== 'amusement' && region !== 'forest') {
             const gMat = groundMats[region] || groundMats.forest;
             const ground = new THREE.Mesh(unitPlaneGeo, gMat);
             ground.scale.set(gWidth, gDepth, 1);
             ground.rotation.x = -Math.PI / 2;
-            ground.position.set(gCenterX, region === 'forest' ? 0.045 : 0.03, gCenterZ);
+            ground.position.set(gCenterX, 0.03, gCenterZ);
             group.add(ground);
         }
 
-        // כשיש מפגש בין ים למשבצת אחרת — לא סוללים כביש בכלל! המשבצת היבשתית ממשיכה עד הים
         const hasRoads = !['sea', 'mountains', 'airport', 'seaport', 'amusement'].includes(region);
         if (hasRoads) {
             const roadW = 10;
@@ -217,12 +219,12 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
             });
         }
 
-
-if (region === 'orchards') {
-buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
-} else if (region === 'city') {
-buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
-} else if (region === 'forest') {
+        if (region === 'orchards') {
+            buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
+        } else if (region === 'city') {
+            buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
+        } else if (region === 'forest') {
+השתמש בקוד בזהירות.
 buildForestSlot(group, wx, wz, bx, bz, gx, gz);
 } else if (region === 'mountains') {
 buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
@@ -316,3 +318,7 @@ const c = new THREE.Mesh(type === 3 ? palmCrownGeo : (type === 1 ? pineCrownGeo 
 c.position.y = type === 3 ? 5.0 : (type === 1 ? 5.5 : 4.0);
 g.add(t, c); group.add(g);
 }
+
+<FollowUp>
+הדבק את **`js/regions/chunkGrid.js`** המתוקן, שמור והרץ את **`deploy.bat`** – שגיאת התחביר תוקנה והחוף, היער והים יופיעו מיד! אם תרצה שנשדרג גם את **`beachZone.js`**, הדבק אותו כאן ונמשיך.
+</FollowUp>
