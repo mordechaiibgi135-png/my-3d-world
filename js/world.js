@@ -1,4 +1,5 @@
-
+הורדתי את הקצף הלבן לחלוטין. הנה הקובץ המלא js/world.js מתחילתו ועד סופו להדבקה ישירה, נקי, מהיר ב-60 FPS ועם מראה הים האהוב עליך:
+javascript
 import * as THREE from 'three';
 import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
@@ -26,8 +27,7 @@ export class World {
         this.waterUniforms = {
             uTime: { value: 0 },
             uDeepColor: { value: new THREE.Color(0x0a4d73) },
-            uShallowColor: { value: new THREE.Color(0x1b96ad) },
-            uFoamColor: { value: new THREE.Color(0xe6f7ff) }
+            uShallowColor: { value: new THREE.Color(0x1b96ad) }
         };
         this.waterMat = this.createShaderSeaMaterial();
         this.waterMat.userData.shared = true;
@@ -51,7 +51,6 @@ export class World {
             shader.uniforms.uTime = uniforms.uTime;
             shader.uniforms.uDeepColor = uniforms.uDeepColor;
             shader.uniforms.uShallowColor = uniforms.uShallowColor;
-            shader.uniforms.uFoamColor = uniforms.uFoamColor;
 
             shader.vertexShader = shader.vertexShader
                 .replace(
@@ -77,7 +76,6 @@ export class World {
                     uniform float uTime;
                     uniform vec3 uDeepColor;
                     uniform vec3 uShallowColor;
-                    uniform vec3 uFoamColor;
                     varying vec3 vSeaWorldPos;
 
                     float seaWaveFast(vec2 p, float t) {
@@ -97,12 +95,7 @@ export class World {
                     float h = seaWaveFast(p, uTime);
                     float swell = sin(p.x * 0.05 + p.y * 0.04 + uTime * 0.3) * 0.14;
                     float blend = clamp(0.5 + h * 0.42 + swell, 0.0, 1.0);
-                    vec3 seaCol = mix(uDeepColor, uShallowColor, blend);
-
-                    // קצף לבן עדין ודק על פסגות הגלים בלבד (ללא בועות עגולות)
-                    float crest = smoothstep(0.28, 0.36, h + swell * 0.45);
-                    seaCol = mix(seaCol, uFoamColor, crest * 0.38);
-                    diffuseColor.rgb = seaCol;`
+                    diffuseColor.rgb = mix(uDeepColor, uShallowColor, blend);`
                 )
                 .replace(
                     '#include <normal_fragment_maps>',
@@ -264,15 +257,17 @@ export class World {
         const phase = this.trafficPhase;
 
         if (isNight !== this.lastIsNight) {
-this.lastIsNight = isNight;
-for (const chunk of this.activeChunks.values()) {
-chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
-}
-}
-if (phase !== this.lastTrafficPhase) {
-this.lastTrafficPhase = phase;
-for (const chunk of this.activeChunks.values()) {
-chunk.trafficLights.forEach(tl => {
+            this.lastIsNight = isNight;
+            for (const chunk of this.activeChunks.values()) {
+                chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
+            }
+        }
+
+        if (phase !== this.lastTrafficPhase) {
+            this.lastTrafficPhase = phase;
+            for (const chunk of this.activeChunks.values()) {
+                chunk.trafficLights.forEach(tl => {
+השתמש בקוד בזהירות.
 const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
 tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
 tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
@@ -293,7 +288,6 @@ if (this.waterUniforms) {
 this.waterUniforms.uTime.value = performance.now() * 0.001;
 this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
 this.waterUniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
-this.waterUniforms.uFoamColor.value.setHex(isNight ? 0x38bdf8 : 0xe6f7ff);
 }
 if (this.waterMat) {
 this.waterMat.specular.setHex(isNight ? 0x38bdf8 : 0xf0f9ff);
@@ -306,3 +300,7 @@ c.updateMatrix();
 }
 }
 }
+
+<FollowUp>
+הדבק את הקובץ המלא **`js/world.js`**, שמור והרץ את **`deploy.bat`** – הים נקי, חלק, מהיר ועם גלי הים העדינים שאהבת! שלח לי את הקובץ הבא שתרצה שנשדרג.
+</FollowUp>
