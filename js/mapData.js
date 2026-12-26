@@ -197,7 +197,6 @@ export class MapData {
 
     static getRegionAt(gx, gz) {
         const subKey = `${gx},${gz}`;
-השתמש בקוד בזהירות.
 if (this.customGrid[subKey]) return this.customGrid[subKey];
 const cx = Math.floor((gx + 0.5) / 2);
 const cz = Math.floor((gz + 0.5) / 2);
