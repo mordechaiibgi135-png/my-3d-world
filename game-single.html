@@ -2429,6 +2429,7 @@ var buildCitySlot = function buildCitySlot(group, colliders, lamps, bx, bz, gx, 
 
 }
 
+
 // --- forestZone.js ---
 {
 
@@ -2507,23 +2508,45 @@ function hash2D(n) {
 
 var buildForestSlot = function buildForestSlot(group, wx, wz, bx, bz, gx, gz) {
     const assets = getForestAssets();
+    const isSea = (r) => r === 'sea' || r === 'seaport';
+
+    // בדיקת גבולות הים כדי שהיער "ינגוס" ויכסה את כל המשבצת עד שפת המים
+    const seaWest  = isSea(MapData.getRegionAt(gx - 1, gz));
+    const seaEast  = isSea(MapData.getRegionAt(gx + 1, gz));
+    const seaNorth = isSea(MapData.getRegionAt(gx, gz - 1));
+    const seaSouth = isSea(MapData.getRegionAt(gx, gz + 1));
+
+    const bite = 4.5;
+    const extL = seaWest  ? bite : 0;
+    const extR = seaEast  ? bite : 0;
+    const extT = seaNorth ? bite : 0;
+    const extB = seaSouth ? bite : 0;
 
     const grass = new THREE.Mesh(assets.unitPlane, assets.grassMat);
-    grass.scale.set(75, 75, 1);
+    grass.scale.set(75 + extL + extR, 75 + extT + extB, 1);
     grass.rotation.x = -Math.PI / 2;
-    grass.position.set(bx, 0.04, bz);
+    grass.position.set(bx + (extR - extL) * 0.5, 0.055, bz + (extB - extT) * 0.5);
     group.add(grass);
+
+    // גבולות פיזור העצים מתרחבים עד קצה המשבצת בצדדים שנושקים לים!
+    const minX = seaWest  ? -36.5 : -29;
+    const maxX = seaEast  ?  36.5 :  29;
+    const minZ = seaNorth ? -36.5 : -29;
+    const maxZ = seaSouth ?  36.5 :  29;
 
     const placed = [];
     const cellSeed = gx * 73.1 + gz * 151.7;
 
-    const gridSteps = 11;
-    const cellSpan = 58 / gridSteps;
-    const startOffset = -29 + cellSpan * 0.5;
+    const spanX = maxX - minX;
+    const spanZ = maxZ - minZ;
+    const stepsX = Math.round(spanX / 5.2);
+    const stepsZ = Math.round(spanZ / 5.2);
+    const cellX = spanX / stepsX;
+    const cellZ = spanZ / stepsZ;
 
     let idx = 0;
-    for (let ix = 0; ix < gridSteps; ix++) {
-        for (let iz = 0; iz < gridSteps; iz++) {
+    for (let ix = 0; ix < stepsX; ix++) {
+        for (let iz = 0; iz < stepsZ; iz++) {
             idx++;
             const rSkip = hash2D(cellSeed + idx * 7.13);
             if (rSkip < 0.16) continue;
@@ -2533,8 +2556,8 @@ var buildForestSlot = function buildForestSlot(group, wx, wz, bx, bz, gx, gz) {
             const r3 = hash2D(cellSeed + idx * 47.19 + 9.3);
             const r4 = hash2D(cellSeed + idx * 61.13 + 2.7);
 
-            const px = bx + startOffset + ix * cellSpan + (r1 - 0.5) * (cellSpan * 0.78);
-            const pz = bz + startOffset + iz * cellSpan + (r2 - 0.5) * (cellSpan * 0.78);
+            const px = bx + minX + (ix + 0.5) * cellX + (r1 - 0.5) * (cellX * 0.78);
+            const pz = bz + minZ + (iz + 0.5) * cellZ + (r2 - 0.5) * (cellZ * 0.78);
             const s = 0.52 + r3 * 0.38;
             const hScale = s * (0.85 + r4 * 0.45);
 
