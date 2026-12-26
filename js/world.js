@@ -52,41 +52,50 @@ export class World {
         c.width = size; c.height = size;
         const ctx = c.getContext('2d');
 
-        // בסיס כחול-טורקיז ימי עשיר
-        ctx.fillStyle = '#1b82a8';
+        // 1. בסיס כחול-אוקיינוס עשיר (נראה טבעי ועמוק גם מטיסה גבוהה)
+        ctx.fillStyle = '#11698e';
         ctx.fillRect(0, 0, size, size);
 
-        // כתמי עומק וזרמי מים רכים
-        for (let i = 0; i < 24; i++) {
+        // 2. זרמי עומק כהים ובהירים לניגודיות ברורה מלמעלה
+        for (let i = 0; i < 32; i++) {
             const px = (i * 137 + 31) % size;
             const py = (i * 223 + 53) % size;
-            const rad = 60 + (i % 4) * 28;
+            const rad = 52 + (i % 4) * 26;
             const grad = ctx.createRadialGradient(px, py, 6, px, py, rad);
-            grad.addColorStop(0, i % 2 === 0 ? 'rgba(12, 74, 110, 0.35)' : 'rgba(56, 189, 248, 0.22)');
-            grad.addColorStop(1, 'rgba(27, 130, 168, 0)');
+            grad.addColorStop(0, i % 2 === 0 ? 'rgba(7, 45, 72, 0.48)' : 'rgba(42, 157, 196, 0.36)');
+            grad.addColorStop(1, 'rgba(17, 105, 142, 0)');
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.arc(px, py, rad, 0, Math.PI * 2);
             ctx.fill();
         }
 
-        // רשת אדוות גלים וניצוצות אור עדינים על פני המים
-        for (let y = 0; y < size; y += 8) {
-            for (let x = 0; x < size; x += 16) {
-                const wave = Math.sin(x * 0.05 + y * 0.08) * Math.cos(y * 0.06 - x * 0.03);
-                if (wave > 0.35) {
-                    ctx.fillStyle = `rgba(224, 242, 254, ${(wave - 0.35) * 0.32})`;
-                    ctx.fillRect(x, y, 12, 2.5);
-                } else if (wave < -0.4) {
-                    ctx.fillStyle = `rgba(8, 51, 82, ${(-wave - 0.4) * 0.35})`;
-                    ctx.fillRect(x, y + 2, 14, 3);
+        // 3. רשת אדוות גלים (Caustics) + ראשי קצף עדינים שרואים מצוין גם מטיסה
+        for (let y = 0; y < size; y += 6) {
+            for (let x = 0; x < size; x += 10) {
+                const w1 = Math.sin(x * 0.045 + y * 0.075);
+                const w2 = Math.cos(y * 0.055 - x * 0.035);
+                const wave = w1 * w2;
+
+                if (wave > 0.52) {
+                    // קצף גלים לבן-תכלכל רך על פסגות הגלים
+                    ctx.fillStyle = `rgba(240, 249, 255, ${(wave - 0.52) * 0.95})`;
+                    ctx.fillRect(x, y, 14, 3.2);
+                } else if (wave > 0.22) {
+                    // אדוות אור טורקיז
+                    ctx.fillStyle = `rgba(125, 211, 252, ${(wave - 0.22) * 0.45})`;
+                    ctx.fillRect(x, y, 16, 2.5);
+                } else if (wave < -0.35) {
+                    // שקעי גלים כהים לעומק תלת-ממדי
+                    ctx.fillStyle = `rgba(6, 36, 58, ${(-wave - 0.35) * 0.55})`;
+                    ctx.fillRect(x, y + 2, 18, 3.5);
                 }
             }
         }
 
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(3, 3);
+        tex.repeat.set(8, 8);
         tex.anisotropy = 8;
         tex.needsUpdate = true;
         return tex;
