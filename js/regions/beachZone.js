@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MapData } from '../mapData.js';
 
 let cachedBeachAssets = null;
 const _dummy = new THREE.Object3D();
@@ -90,11 +91,24 @@ export function buildBeachSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getBeachAssets();
     const seed = gx * 41.7 + gz * 89.3 + idx * 17.1;
 
+    const isSea = (r) => r === 'sea' || r === 'seaport';
+    const seaWest  = isSea(MapData.getRegionAt(gx - 1, gz));
+    const seaEast  = isSea(MapData.getRegionAt(gx + 1, gz));
+    const seaNorth = isSea(MapData.getRegionAt(gx, gz - 1));
+    const seaSouth = isSea(MapData.getRegionAt(gx, gz + 1));
+
+    const bite = 4.5;
+    const extL = seaWest  ? bite : 0;
+    const extR = seaEast  ? bite : 0;
+    const extT = seaNorth ? bite : 0;
+    const extB = seaSouth ? bite : 0;
+
     const sand = new THREE.Mesh(a.unitPlane, a.sandMat);
-    sand.scale.set(75, 75, 1);
+    sand.scale.set(75 + extL + extR, 75 + extT + extB, 1);
     sand.rotation.x = -Math.PI / 2;
-    sand.position.set(bx, 0.06, bz);
+    sand.position.set(bx + (extR - extL) * 0.5, 0.06, bz + (extB - extT) * 0.5);
     group.add(sand);
+
     const targetPalms = 4 + Math.floor(beachHash(seed + 5.5) * 3);
     const palms = [];
     for (let attempt = 0; attempt < 40 && palms.length < targetPalms; attempt++) {
