@@ -6855,7 +6855,23 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- chunkGrid.js ---
 {
+מצאתי בדיוק למה זה קורה בקוד (js/regions/chunkGrid.js)!
+תסתכל ב-chunkGrid.js בשורות שמציירות את הכבישים:
+javascript
+const nZ = MapData.getRegionAt(gx, offset < 0 ? gz - 1 : gz + 1);
+if (!isSea(nZ)) { ... }
+השתמש בקוד בזהירות.
+כשמשבצת נמצאת בקצה העולם (gx === -23, gx === 22, gz === -23, או gz === 22), הפונקציה MapData.getRegionAt עבור השכן שמחוץ לגבולות העולם מחזירה לעיתים sea (או undefined), ולכן !isSea(nZ) נכשל או מתנהג בצורה לא עקבית — ופעם יש כביש בקצה העולם ופעם אין!
 
+הפתרון המדויק (ובקובץ המלא של js/regions/chunkGrid.js):
+
+נחליף את בדיקת isSea לשכנים בבדיקה מפורשת שמבדילה בין ים (sea / seaport) לבין קצה העולם (ngX < -23 || ngX > 22 || ngZ < -23 || ngZ > 22):
+• אם המשבצת שייכת לסוג אזור שיש בו כבישים (hasRoads === true), והשכן נמצא מחוץ לגבולות העולם (isOutOfBounds) — תמיד ייסלל שם כביש גבול עקבי לאורך קצה העולם!
+• אם השכן הוא ים אמיתי בתוך העולם (!isOutOfBounds && isSea(neighborRegion)) — לא ייסלל שם כביש והאזור ימשיך עד קו המים!
+
+הנה הקובץ המלא js/regions/chunkGrid.js (מוכן להדבקה ישירה מתחילתו ועד סופו):
+
+javascript
 
 function markShared(item) {
     item.userData.shared = true;
@@ -6965,13 +6981,18 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
     }
 
     let hasAnyCity = false;
-    const isSea = (r) => r === 'sea' || r === 'seaport';
+    const isOutOfBounds = (x, z) => x < -23 || x > 22 || z < -23 || z > 22;
+    const isSeaNeighbor = (x, z) => {
+        if (isOutOfBounds(x, z)) return false;
+        const r = MapData.getRegionAt(x, z);
+        return r === 'sea' || r === 'seaport';
+    };
 
     quarters.forEach(({ qx, qz, gx, gz }, idx) => {
         const bx = wx + qx;
         const bz = wz + qz;
 
-        if (gx < -23 || gx > 22 || gz < -23 || gz > 22) {
+        if (isOutOfBounds(gx, gz)) {
             const voidGround = new THREE.Mesh(unitPlaneGeo, voidMat);
             voidGround.scale.set(qSize, qSize, 1);
             voidGround.rotation.x = -Math.PI / 2;
@@ -6981,18 +7002,19 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
         }
 
         const region = MapData.getRegionAt(gx, gz);
+        const isSea = region === 'sea' || region === 'seaport';
         if (region === 'city') hasAnyCity = true;
 
-        const seaNorth = isSea(MapData.getRegionAt(gx, gz - 1));
-        const seaSouth = isSea(MapData.getRegionAt(gx, gz + 1));
-        const seaWest  = isSea(MapData.getRegionAt(gx - 1, gz));
-        const seaEast  = isSea(MapData.getRegionAt(gx + 1, gz));
+        const seaNorth = isSeaNeighbor(gx, gz - 1);
+        const seaSouth = isSeaNeighbor(gx, gz + 1);
+        const seaWest  = isSeaNeighbor(gx - 1, gz);
+        const seaEast  = isSeaNeighbor(gx + 1, gz);
 
         const bite = 4.5;
-        const extLeft  = (!isSea(region) && seaWest)  ? bite : 0;
-        const extRight = (!isSea(region) && seaEast)  ? bite : 0;
-        const extTop   = (!isSea(region) && seaNorth) ? bite : 0;
-        const extBot   = (!isSea(region) && seaSouth) ? bite : 0;
+        const extLeft  = (!isSea && seaWest)  ? bite : 0;
+        const extRight = (!isSea && seaEast)  ? bite : 0;
+        const extTop   = (!isSea && seaNorth) ? bite : 0;
+        const extBot   = (!isSea && seaSouth) ? bite : 0;
 
         const gWidth  = qSize + extLeft + extRight;
         const gDepth  = qSize + extTop + extBot;
@@ -7028,21 +7050,22 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
             group.add(ground);
         }
 
+        // אם זו משבצת עם כבישים — תמיד יהיה כביש גם בקצה העולם, ורק במפגש עם הים לא יהיה כביש
         const hasRoads = !['sea', 'mountains', 'airport', 'seaport', 'amusement'].includes(region);
         if (hasRoads) {
             const roadW = 10;
 
             [-37.5, 37.5].forEach(offset => {
-                const nZ = MapData.getRegionAt(gx, offset < 0 ? gz - 1 : gz + 1);
-                if (!isSea(nZ)) {
+                const ngZ = offset < 0 ? gz - 1 : gz + 1;
+                if (!isSeaNeighbor(gx, ngZ)) {
                     roadTransforms.push({ x: bx, y: 0.16, z: bz + offset, sx: qSize + roadW, sz: roadW });
                     for (let step = -20; step <= 20; step += 10) {
                         lineTransforms.push({ x: bx + step, y: 0.18, z: bz + offset, sx: 4.5, sz: 0.32 });
                     }
                 }
 
-                const nX = MapData.getRegionAt(offset < 0 ? gx - 1 : gx + 1, gz);
-                if (!isSea(nX)) {
+                const ngX = offset < 0 ? gx - 1 : gx + 1;
+                if (!isSeaNeighbor(ngX, gz)) {
                     roadTransforms.push({ x: bx + offset, y: 0.165, z: bz, sx: roadW, sz: qSize + roadW });
                     for (let step = -20; step <= 20; step += 10) {
                         lineTransforms.push({ x: bx + offset, y: 0.18, z: bz + step, sx: 0.32, sz: 4.5 });
@@ -7052,10 +7075,11 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
         }
 
         if (region === 'orchards') {
-            buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
-        } else if (region === 'city') {
-            buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
-        } else if (region === 'forest') {
+השתמש בקוד בזהירות.
+buildOrchardsSlot(group, colliders, bx, bz, gx, gz, idx);
+} else if (region === 'city') {
+buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
+} else if (region === 'forest') {
 buildForestSlot(group, wx, wz, bx, bz, gx, gz);
 } else if (region === 'mountains') {
 buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
@@ -7150,6 +7174,9 @@ c.position.y = type === 3 ? 5.0 : (type === 1 ? 5.5 : 4.0);
 g.add(t, c); group.add(g);
 }
 
+<FollowUp>
+החלף את כל הקובץ **`js/regions/chunkGrid.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו גבולות העולם עקביים לחלוטין: כל משבצת שיש לה כבישים מקבלת כביש גבול מלא לאורך קצה העולם! שלח לי את הקובץ הבא שתרצה שנשדרג.
+</FollowUp>
 
 }
 
