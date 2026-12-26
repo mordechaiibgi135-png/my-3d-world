@@ -203,7 +203,7 @@ class Game {
                 shopping: 'מתחם הקניות',
                 civic: 'המרכז הציבורי',
                 villas: 'שכונת הווילות',
-                rural: 'הכפר החקלאי',
+                rural: 'כפר החקלאי',
                 orchards: 'פרדסים',
                 hitech: 'מרכז הייטק',
                 industry: 'אזור התעשייה',
