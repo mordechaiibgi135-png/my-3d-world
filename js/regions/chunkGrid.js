@@ -224,7 +224,6 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         } else if (region === 'city') {
             buildCitySlot(group, colliders, lamps, bx, bz, gx, gz, idx);
         } else if (region === 'forest') {
-השתמש בקוד בזהירות.
 buildForestSlot(group, wx, wz, bx, bz, gx, gz);
 } else if (region === 'mountains') {
 buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
@@ -319,6 +318,3 @@ c.position.y = type === 3 ? 5.0 : (type === 1 ? 5.5 : 4.0);
 g.add(t, c); group.add(g);
 }
 
-<FollowUp>
-הדבק את **`js/regions/chunkGrid.js`** המתוקן, שמור והרץ את **`deploy.bat`** – שגיאת התחביר תוקנה והחוף, היער והים יופיעו מיד! אם תרצה שנשדרג גם את **`beachZone.js`**, הדבק אותו כאן ונמשיך.
-</FollowUp>
