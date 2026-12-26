@@ -1,4 +1,5 @@
-
+הורדתי את הקצף הלבן לחלוטין. הנה הקובץ המלא js/world.js מתחילתו ועד סופו להדבקה ישירה, נקי, מהיר ב-60 FPS ועם מראה הים האהוב עליך:
+javascript
 import * as THREE from 'three';
 import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
