@@ -41,10 +41,10 @@ export class World {
     createShaderSeaMaterial() {
         const mat = new THREE.MeshPhongMaterial({
             color: 0x137ca1,
-            specular: 0xf0f9ff,
-            shininess: 95,
+            specular: 0xe0f2fe,
+            shininess: 65,
             transparent: true,
-            opacity: 0.87
+            opacity: 0.86
         });
 
         const uniforms = this.waterUniforms;
@@ -82,16 +82,16 @@ export class World {
                     varying vec3 vSeaWorldPos;
 
                     float seaWaveHeight(vec2 p, float t) {
-                        vec2 q = p * 0.22;
+                        vec2 q = p * 0.48;
                         q += vec2(
-                            sin(p.y * 0.19 + t * 0.85) * 1.35 + cos(p.x * 0.11 - t * 0.6) * 0.85,
-                            cos(p.x * 0.17 - t * 0.75) * 1.35 + sin(p.y * 0.13 + t * 0.65) * 0.85
+                            sin(p.y * 0.24 + t * 0.65) * 0.55 + cos(p.x * 0.16 - t * 0.5) * 0.35,
+                            cos(p.x * 0.22 - t * 0.6) * 0.55 + sin(p.y * 0.18 + t * 0.55) * 0.35
                         );
 
-                        float h = sin(q.x * 1.4 + sin(q.y * 1.1 + t * 1.2) + t * 1.1);
-                        h += sin(q.y * 1.9 + cos(q.x * 1.5 - t * 1.4) - t * 1.3) * 0.65;
-                        h += sin((q.x * 2.7 + q.y * 1.8) + sin(q.x * 2.2 - t * 1.7) + t * 1.8) * 0.35;
-                        return h * 0.32;
+                        float h = sin(q.x * 1.6 + sin(q.y * 1.3 + t * 0.9) + t * 0.95);
+                        h += sin(q.y * 2.2 + cos(q.x * 1.8 - t * 1.1) - t * 1.05) * 0.5;
+                        h += sin((q.x * 3.4 + q.y * 2.5) + t * 1.4) * 0.25;
+                        return h * 0.22;
                     }`
                 )
                 .replace(
@@ -99,19 +99,19 @@ export class World {
                     `#include <color_fragment>
                     vec2 p = vSeaWorldPos.xz;
                     float h = seaWaveHeight(p, uTime);
-                    float swell = sin(p.x * 0.045 + sin(p.y * 0.04 + uTime * 0.3) * 1.5 + uTime * 0.35);
-                    float blend = clamp(0.5 + h * 0.52 + swell * 0.2, 0.0, 1.0);
+                    float swell = sin(p.x * 0.05 + sin(p.y * 0.04 + uTime * 0.25) * 0.8 + uTime * 0.3);
+                    float blend = clamp(0.5 + h * 0.38 + swell * 0.14, 0.0, 1.0);
                     diffuseColor.rgb = mix(uDeepColor, uShallowColor, blend);`
                 )
                 .replace(
                     '#include <normal_fragment_maps>',
                     `#include <normal_fragment_maps>
-                    float eps = 0.22;
+                    float eps = 0.28;
                     float hC = seaWaveHeight(vSeaWorldPos.xz, uTime);
                     float hX = seaWaveHeight(vSeaWorldPos.xz + vec2(eps, 0.0), uTime);
                     float hZ = seaWaveHeight(vSeaWorldPos.xz + vec2(0.0, eps), uTime);
-                    vec3 wavePerturb = normalize(vec3((hC - hX) * 2.0, 1.0, (hC - hZ) * 2.0));
-                    normal = normalize(normal + (wavePerturb - vec3(0.0, 1.0, 0.0)) * 0.65);`
+                    vec3 wavePerturb = normalize(vec3((hC - hX) * 0.85, 1.0, (hC - hZ) * 0.85));
+                    normal = normalize(normal + (wavePerturb - vec3(0.0, 1.0, 0.0)) * 0.32);`
                 );
         };
         return mat;
