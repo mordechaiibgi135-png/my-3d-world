@@ -267,6 +267,7 @@ export class World {
             this.lastTrafficPhase = phase;
             for (const chunk of this.activeChunks.values()) {
                 chunk.trafficLights.forEach(tl => {
+השתמש בקוד בזהירות.
 const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
 tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
 tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
@@ -300,3 +301,6 @@ c.updateMatrix();
 }
 }
 
+<FollowUp>
+הדבק את הקובץ המלא **`js/world.js`**, שמור והרץ את **`deploy.bat`** – הים נקי, חלק, מהיר ועם גלי הים העדינים שאהבת! שלח לי את הקובץ הבא שתרצה שנשדרג.
+</FollowUp>
