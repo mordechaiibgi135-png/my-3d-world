@@ -7125,15 +7125,19 @@ var World = class World {
         this.lastIsNight = null;
 
         this.waterTex = this.createRealisticSeaTexture();
+        this.waterBumpTex = this.waterTex.clone();
+        this.waterBumpTex.repeat.set(11, 11);
+        this.waterBumpTex.needsUpdate = true;
+
         this.waterMat = new THREE.MeshPhongMaterial({
             map: this.waterTex,
-            bumpMap: this.waterTex,
-            bumpScale: 0.48,
-            color: 0x168aad,
-            specular: 0xe0f2fe,
-            shininess: 78,
+            bumpMap: this.waterBumpTex,
+            bumpScale: 0.65,
+            color: 0xffffff,
+            specular: 0xf0f9ff,
+            shininess: 85,
             transparent: true,
-            opacity: 0.84
+            opacity: 0.86
         });
         this.waterMat.userData.shared = true;
 
