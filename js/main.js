@@ -326,7 +326,3 @@ this.lastPerfTime = now;
 }
 }
 new Game();
-
-<FollowUp>
-החלף את כל הקובץ **`js/main.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – שגיאת התחביר תוקנה והמשחק ייטען מיד!
-</FollowUp>
