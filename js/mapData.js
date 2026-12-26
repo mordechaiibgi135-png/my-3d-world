@@ -198,7 +198,7 @@ export class MapData {
 
 const cx = Math.floor((gx + 0.5) / 2);
 const cz = Math.floor((gz + 0.5) / 2);
-const key = ${cx},${cz};
+const key = `${cx},${cz}`;
 if (PERMANENT_MAP_OVERRIDES[key]) return PERMANENT_MAP_OVERRIDES[key];
 if (cx <= -6) return 'sea';
 if (cx === -5) return (cz >= -2 && cz <= 1) ? 'amusement' : 'beach';
