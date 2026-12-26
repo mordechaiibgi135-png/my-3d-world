@@ -323,6 +323,3 @@ this.lastPerfTime = now;
 }
 }
 new Game();
-
-*(ובדוק שגם ב-**`js/regions/chunkGrid.js`** השורה `const zebraTransforms = [];` כתובה עם `[]` ולא ריקה).*
-
