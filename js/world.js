@@ -267,7 +267,6 @@ export class World {
 
     update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
         this.updateChunks(playerPos, isNight, controlMode);
-השתמש בקוד בזהירות.
 if (this.waterUniforms) {
 this.waterUniforms.uTime.value = performance.now() * 0.001;
 this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
