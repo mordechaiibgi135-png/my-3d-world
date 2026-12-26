@@ -5376,7 +5376,19 @@ var buildBeachSlot = function buildBeachSlot(group, colliders, bx, bz, gx, gz, i
 
 // --- declaredBeachZone.js ---
 {
-
+מצאתי בדיוק למה זה קרה!
+בקוד שלך במקור הפונקציה getBalancedMixSlotType הייתה:
+javascript
+function getBalancedMixSlotType(gx, gz) {
+    const col = ((gx % 3) + 3) % 3;
+    const row = ((gz % 3) + 3) % 3;
+    const flatGrid = new Uint8Array([0, 1, 2, 3, 2, 0, 1, 3, 2]);
+    return flatGrid[row * 3 + col];
+}
+השתמש בקוד בזהירות.
+כששלחתי את הקוד המעודכן, תוכן המערך new Uint8Array([0, 1, 2, 3, 2, 0, 1, 3, 2]) הושמט בטעות ונכתב const grid =; (או undefined), ולכן slotType יצא undefined ונפל תמיד לתנאי ה-else האחרון — שהוא addSunSetsSlot (משבצת השמשיות)!
+הנה הקובץ המלא js/regions/declaredBeachZone.js מתוקן לחלוטין עם המערך המקורי המדויק new Uint8Array([0, 1, 2, 3, 2, 0, 1, 3, 2]) (ובלי שום פסיק ריק או מערך חסר), כך שיחס וסדר המשבצות חוזרים בדיוק למקור:
+javascript
 
 let cachedDeclaredAssets = null;
 const _dummy = new THREE.Object3D();
@@ -5607,9 +5619,10 @@ function addInstancedDeclaredPalms(parent, palmList, a) {
             _childDummy.scale.set(0.95, 0.07, 2.3);
             _childDummy.updateMatrix();
             _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
+            if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
+            else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
 
-if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
-else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
+השתמש בקוד בזהירות.
 _childDummy.position.set(0, -0.1, 2.9);
 _childDummy.rotation.set(0.38, 0, 0);
 _childDummy.scale.set(0.68, 0.06, 2.1);
@@ -5621,7 +5634,6 @@ else leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
 }
 parent.add(plantersIM, trunksIM, leafDarkIM, leafLightIM);
 }
-// פיזור עצי דקל עם פלטת עץ באזורים הפנויים מסביב (בלי שמשיות ובלי גלגלי ים)
 function addScatteredPalmsOnly(group, bx, bz, gx, gz, idx, excludeBoxes, a) {
 const seed = Math.abs(gx * 47.3 + gz * 83.9 + idx * 19.7);
 const hash = (n) => {
@@ -5869,10 +5881,8 @@ colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 2.0, 
 function getBalancedMixSlotType(gx, gz) {
 const col = ((gx % 3) + 3) % 3;
 const row = ((gz % 3) + 3) % 3;
-const grid = [
-    
-];
-return grid[row * 3 + col];
+const flatGrid = new Uint8Array([0, 1, 2, 3, 2, 0, 1, 3, 2]);
+return flatGrid[row * 3 + col];
 }
 var buildDeclaredBeachSlot = function buildDeclaredBeachSlot(group, colliders, bx, bz, gx, gz, idx) {
 const a = getDeclaredAssets();
@@ -5897,13 +5907,7 @@ if (slotType === 0) {
 addTowerSquareFence(group, colliders, bx, bz, seaRot, a);
 const g = new THREE.Group();
 g.position.set(bx, 0, bz); g.rotation.y = seaRot;
-const legOffsets = [
-[-2.2, -2.2],
-[2.2, -2.2],
-[-2.2, 2.2],
-[2.2, 2.2]
-];
-legOffsets.forEach(([px, pz]) => {
+[[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([px, pz]) => {
 const leg = new THREE.Mesh(a.unitBox, a.woodDarkMat);
 leg.scale.set(0.38, 4.6, 0.38); leg.position.set(px - 2.5, 2.3, pz); g.add(leg);
 });
@@ -5914,12 +5918,7 @@ railF.scale.set(6.4, 0.16, 0.16); railF.position.set(-2.5, 5.65, 3.7);
 const railL = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
 railL.scale.set(0.16, 0.16, 6.8); railL.position.set(-5.6, 5.65, 0.4);
 const railR = railL.clone(); railR.position.set(0.6, 5.65, 0.4);
-const railPosts = [
-[-5.6, 3.7], [-2.5, 3.7], [0.6, 3.7],
-[-5.6, 0.4], [0.6, 0.4],
-[-5.6, -2.9], [0.6, -2.9]
-];
-railPosts.forEach(([rx, rz]) => {
+[[-5.6, 3.7], [-2.5, 3.7], [0.6, 3.7], [-5.6, 0.4], [0.6, 0.4], [-5.6, -2.9], [0.6, -2.9]].forEach(([rx, rz]) => {
 const post = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
 post.scale.set(0.16, 1.0, 0.16); post.position.set(rx, 5.15, rz);
 g.add(post);
