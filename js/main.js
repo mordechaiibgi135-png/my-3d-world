@@ -234,7 +234,8 @@ class Game {
         let nextPrompt = '';
         if (!this.isPaused) {
             if (this.controlMode === 'player') {
-if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
+                if (this.player.mesh.position.distanceTo(this.economy.shopTriggerPos) < 4) {
+השתמש בקוד בזהירות.
 nextPrompt = 'לחץ F כדי להיכנס לחנות';
 } else {
 const nearVeh = this.fleet.findNearest(this.player.mesh.position, 6.5);
@@ -312,7 +313,7 @@ const fps = Math.round((this.perfFrames * 1000) / (now - this.lastPerfTime));
 const calls = this.renderer.info.render.calls;
 const tris = Math.round(this.renderer.info.render.triangles / 1000);
 if (this.perfEl) {
-this.perfEl.textContent = FPS: ${fps} | Calls: ${calls} | Tris: ${tris}k;
+this.perfEl.textContent = 'FPS: ' + fps + ' | Calls: ' + calls + ' | Tris: ' + tris + 'k';
 }
 this.perfFrames = 0;
 this.lastPerfTime = now;
@@ -320,3 +321,4 @@ this.lastPerfTime = now;
 }
 }
 new Game();
+
