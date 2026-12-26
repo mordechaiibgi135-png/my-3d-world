@@ -7394,17 +7394,13 @@ var World = class World {
 
     update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
         this.updateChunks(playerPos, isNight, controlMode);
-        if (this.waterTex) {
-            const t = performance.now() * 0.00045;
-            this.waterTex.offset.y -= 0.0016;
-            this.waterTex.offset.x += 0.0007;
-            if (this.waterBumpTex) {
-                this.waterBumpTex.offset.y += 0.0011;
-                this.waterBumpTex.offset.x = Math.sin(t) * 0.12;
-            }
+        if (this.waterUniforms) {
+            this.waterUniforms.uTime.value = performance.now() * 0.001;
+            this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
+            this.waterUniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
+            this.waterUniforms.uFoamColor.value.setHex(isNight ? 0x38bdf8 : 0xdff5ff);
         }
         if (this.waterMat) {
-            this.waterMat.color.setHex(isNight ? 0x476b85 : 0xffffff);
             this.waterMat.specular.setHex(isNight ? 0x38bdf8 : 0xf0f9ff);
         }
         for (let i = 0; i < this.clouds.length; i++) {
