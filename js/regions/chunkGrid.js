@@ -145,13 +145,6 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         if (region === 'city') hasAnyCity = true;
 
         if (region === 'sea') {
-            // קרקעית ים חולית עמוקה + פני מים מחולקים לגלים פיזיים זזים
-            const seabed = new THREE.Mesh(unitPlaneGeo, groundMats.beach);
-            seabed.scale.set(qSize, qSize, 1);
-            seabed.rotation.x = -Math.PI / 2;
-            seabed.position.set(bx, -1.6, bz);
-            group.add(seabed);
-
             const seaGeo = new THREE.PlaneGeometry(qSize, qSize, 10, 10);
             seaGeo.rotateX(-Math.PI / 2);
             const posAttr = seaGeo.attributes.position;
