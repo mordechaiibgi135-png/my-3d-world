@@ -7097,6 +7097,8 @@ function addFastTree(group, x, z, type, scale = 1.0) {
 
 // --- world.js ---
 {
+הנה הקובץ המלא js/world.js מתחילתו ועד סופו, מוכן להדבקה ישירה (פשוט סמן הכל, מחק והדבק):
+javascript
 
 const _defaultPos = new THREE.Vector3();
 
@@ -7209,7 +7211,6 @@ var World = class World {
         };
         return mat;
     }
-
 
     disposeGroup(group) {
         group.traverse((obj) => {
@@ -7357,54 +7358,55 @@ var World = class World {
 
         this.timer = (this.timer + 1) % 600;
         this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
-        const phase = this.trafficPhase;
-
-        if (isNight !== this.lastIsNight) {
-            this.lastIsNight = isNight;
-            for (const chunk of this.activeChunks.values()) {
-                chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
-            }
-        }
-
-        if (phase !== this.lastTrafficPhase) {
-            this.lastTrafficPhase = phase;
-            for (const chunk of this.activeChunks.values()) {
-                chunk.trafficLights.forEach(tl => {
-                    const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
-                    tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
-                    tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
-                    tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
-                });
-            }
-        }
-
-        const timeSec = performance.now() * 0.001;
-        for (const chunk of this.activeChunks.values()) {
-            if (chunk.animations && chunk.animations.length > 0) {
-                updateAmusementAnimations(chunk.animations, timeSec);
-            }
-        }
-    }
-
-    update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
-        this.updateChunks(playerPos, isNight, controlMode);
-        if (this.waterUniforms) {
-            this.waterUniforms.uTime.value = performance.now() * 0.001;
-            this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
-            this.waterUniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
-            this.waterUniforms.uFoamColor.value.setHex(isNight ? 0x38bdf8 : 0xdff5ff);
-        }
-        if (this.waterMat) {
-            this.waterMat.specular.setHex(isNight ? 0x38bdf8 : 0xf0f9ff);
-        }
-        for (let i = 0; i < this.clouds.length; i++) {
-            const c = this.clouds[i];
-            c.position.x += 0.05;
-            if (c.position.x > 1600) c.position.x = -1600;
-            c.updateMatrix();
-        }
-    }
+השתמש בקוד בזהירות.
+const phase = this.trafficPhase;
+if (isNight !== this.lastIsNight) {
+this.lastIsNight = isNight;
+for (const chunk of this.activeChunks.values()) {
+chunk.lamps.forEach(bulbMat => { bulbMat.emissiveIntensity = isNight ? 1.8 : 0; });
 }
+}
+if (phase !== this.lastTrafficPhase) {
+this.lastTrafficPhase = phase;
+for (const chunk of this.activeChunks.values()) {
+chunk.trafficLights.forEach(tl => {
+const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
+tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
+tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
+tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
+});
+}
+}
+const timeSec = performance.now() * 0.001;
+for (const chunk of this.activeChunks.values()) {
+if (chunk.animations && chunk.animations.length > 0) {
+updateAmusementAnimations(chunk.animations, timeSec);
+}
+}
+}
+update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
+this.updateChunks(playerPos, isNight, controlMode);
+if (this.waterUniforms) {
+this.waterUniforms.uTime.value = performance.now() * 0.001;
+this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
+this.waterUniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
+this.waterUniforms.uFoamColor.value.setHex(isNight ? 0x38bdf8 : 0xdff5ff);
+}
+if (this.waterMat) {
+this.waterMat.specular.setHex(isNight ? 0x38bdf8 : 0xf0f9ff);
+}
+for (let i = 0; i < this.clouds.length; i++) {
+const c = this.clouds[i];
+c.position.x += 0.05;
+if (c.position.x > 1600) c.position.x = -1600;
+c.updateMatrix();
+}
+}
+}
+
+<FollowUp>
+החלף את כל הקובץ **`js/world.js`** בבלוק המלא הזה, שמור והרץ את **`deploy.bat`** – עכשיו כל הים ייראה נקי, אחיד ויפה בדיוק כמו בנמל ובקו החוף! שלח לי את הקובץ הבא שתרצה שנשדרג.
+</FollowUp>
 
 }
 
