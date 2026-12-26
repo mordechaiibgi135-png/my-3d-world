@@ -196,7 +196,6 @@ export class MapData {
         const subKey = `${gx},${gz}`;
         if (this.customGrid[subKey]) return this.customGrid[subKey];
 
-השתמש בקוד בזהירות.
 const cx = Math.floor((gx + 0.5) / 2);
 const cz = Math.floor((gz + 0.5) / 2);
 const key = ${cx},${cz};
