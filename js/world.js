@@ -26,11 +26,12 @@ export class World {
         this.waterMat = new THREE.MeshPhongMaterial({
             map: this.waterTex,
             bumpMap: this.waterTex,
-            bumpScale: 0.42,
-            color: 0x1a7fa6,
-            specular: 0xdbeafe,
-            shininess: 68,
-            reflectivity: 0.6
+            bumpScale: 0.48,
+            color: 0x168aad,
+            specular: 0xe0f2fe,
+            shininess: 78,
+            transparent: true,
+            opacity: 0.84
         });
         this.waterMat.userData.shared = true;
 
