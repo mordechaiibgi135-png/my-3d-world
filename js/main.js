@@ -201,7 +201,7 @@ class Game {
             const names = {
                 city: 'העיר המרכזית',
                 shopping: 'מתחם הקניות',
-                civic: 'המרכז ציבורי',
+                civic: 'מרכז ציבורי',
                 villas: 'שכונת ווילות',
                 rural: 'כפר חקלאי',
                 orchards: 'פרדסים',
