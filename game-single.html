@@ -7070,7 +7070,6 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
         } else if (region === 'mountains') {
             buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
         } else if (region === 'military') {
-השתמש בקוד בזהירות.
 buildMilitarySlot(group, colliders, bx, bz, gx, gz, idx);
 } else if (region === 'industry') {
 buildIndustrySlot(group, colliders, bx, bz, gx, gz, idx);
@@ -7161,7 +7160,6 @@ c.position.y = type === 3 ? 5.0 : (type === 1 ? 5.5 : 4.0);
 g.add(t, c); group.add(g);
 }
 
-*(ובנוסף, גם ביצועי ה-GPU ו-FPS יעלו עוד יותר כי אין יותר עדכון ורטקסים בכל פריים על משבצות הים — וכל התנועה הגלית מתבצעת חלק על כרטיס המסך!)*
 
 
 }

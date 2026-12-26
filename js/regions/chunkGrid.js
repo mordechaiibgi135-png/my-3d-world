@@ -234,7 +234,6 @@ export function buildGridCell(group, colliders, cx, cz, chunkSize, waterMat) {
         } else if (region === 'mountains') {
             buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx);
         } else if (region === 'military') {
-השתמש בקוד בזהירות.
 buildMilitarySlot(group, colliders, bx, bz, gx, gz, idx);
 } else if (region === 'industry') {
 buildIndustrySlot(group, colliders, bx, bz, gx, gz, idx);
