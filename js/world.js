@@ -1,5 +1,4 @@
-הנה הקובץ המלא js/world.js מתחילתו ועד סופו, מוכן להדבקה ישירה (פשוט סמן הכל, מחק והדבק):
-javascript
+
 import * as THREE from 'three';
 import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
