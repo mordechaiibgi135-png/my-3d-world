@@ -1,4 +1,8 @@
+הבנתי בול — הסרתי את השמשיות הבודדות ואת גלגלי הים מהפיזור, והשארתי אך ורק את עצי הדקל עם פלטת העץ (2 עד 3 עצים בכל משבצת שלא מכילה שמשיות מסודרות), וכמובן השארתי את הרחבת החול עד קו המים!
 
+הנה הקובץ המלא js/regions/declaredBeachZone.js מתחילתו ועד סופו, נקי ותקין להדבקה ישירה:
+
+javascript
 import * as THREE from 'three';
 import { MapData } from '../mapData.js';
 
@@ -231,9 +235,9 @@ function addInstancedDeclaredPalms(parent, palmList, a) {
             _childDummy.scale.set(0.95, 0.07, 2.3);
             _childDummy.updateMatrix();
             _dummy.matrix.multiplyMatrices(_frondGroup.matrix, _childDummy.matrix);
-            if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
-            else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
-
+השתמש בקוד בזהירות.
+if (isUpper) leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
+else leafDarkIM.setMatrixAt(ldIdx++, _dummy.matrix);
 _childDummy.position.set(0, -0.1, 2.9);
 _childDummy.rotation.set(0.38, 0, 0);
 _childDummy.scale.set(0.68, 0.06, 2.1);
@@ -245,7 +249,8 @@ else leafLightIM.setMatrixAt(llIdx++, _dummy.matrix);
 }
 parent.add(plantersIM, trunksIM, leafDarkIM, leafLightIM);
 }
-function addCasualBeachScatter(group, bx, bz, gx, gz, idx, excludeBoxes, a) {
+// פיזור עצי דקל עם פלטת עץ באזורים הפנויים מסביב (בלי שמשיות ובלי גלגלי ים)
+function addScatteredPalmsOnly(group, bx, bz, gx, gz, idx, excludeBoxes, a) {
 const seed = Math.abs(gx * 47.3 + gz * 83.9 + idx * 19.7);
 const hash = (n) => {
 const s = Math.sin(seed + n * 17.31) * 43758.5453;
@@ -260,73 +265,25 @@ return false;
 }
 return true;
 };
-const placedSpots = [];
-const pickSpot = (pad, attemptOffset) => {
-for (let t = 0; t < 35; t++) {
-const lx = (hash(attemptOffset + t * 2) - 0.5) * 56;
-const lz = (hash(attemptOffset + t * 2 + 1) - 0.5) * 56;
-if (!isClear(lx, lz, pad)) continue;
-if (placedSpots.some(p => Math.hypot(p.x - lx, p.z - lz) < pad + p.r)) continue;
-placedSpots.push({ x: lx, z: lz, r: pad });
-return { lx, lz };
-}
-return null;
-};
-const palmCount = 1 + (Math.abs(gx + gz) % 2);
+const palmCount = 2 + (Math.abs(gx + gz) % 2);
 const scatterPalms = [];
 for (let i = 0; i < palmCount; i++) {
-const spot = pickSpot(4.5, 10 + i * 70);
-if (spot) {
+for (let t = 0; t < 35; t++) {
+const lx = (hash(10 + i * 70 + t * 2) - 0.5) * 56;
+const lz = (hash(10 + i * 70 + t * 2 + 1) - 0.5) * 56;
+if (!isClear(lx, lz, 4.5)) continue;
+if (scatterPalms.some(p => Math.hypot((p.x - bx) - lx, (p.z - bz) - lz) < 9.0)) continue;
 scatterPalms.push({
-x: bx + spot.lx,
-z: bz + spot.lz,
+x: bx + lx,
+z: bz + lz,
 scale: 0.52 + hash(90 + i) * 0.16,
 rotY: hash(110 + i) * Math.PI * 2
 });
+break;
 }
 }
 if (scatterPalms.length > 0) {
 addInstancedDeclaredPalms(group, scatterPalms, a);
-}
-const umbCount = 1 + (Math.abs(gx * 2 + idx) % 2);
-const umbColors = [0x0284c7, 0xf59e0b, 0x0d9488, 0xf43f5e];
-const towelColors = [0x38bdf8, 0xfb7185, 0xfacc15, 0x34d399];
-for (let i = 0; i < umbCount; i++) {
-const spot = pickSpot(3.8, 220 + i * 70);
-if (!spot) continue;
-const ug = new THREE.Group();
-ug.position.set(bx + spot.lx, 0, bz + spot.lz);
-ug.rotation.y = hash(310 + i) * Math.PI * 2;
-const pole = new THREE.Mesh(a.poleGeo, a.woodLightMat);
-pole.position.set(0, 1.55, 0);
-pole.rotation.z = (hash(320 + i) - 0.5) * 0.14;
-const canopyMat = a.doubleTintMat.clone();
-canopyMat.color.setHex(umbColors[Math.abs(gx + i) % umbColors.length]);
-const canopy = new THREE.Mesh(a.umbrellaGeo, canopyMat);
-canopy.position.set(0, 3.05, 0);
-canopy.rotation.z = pole.rotation.z;
-const bed = new THREE.Mesh(a.unitBox, a.cabinWhiteMat);
-bed.scale.set(1.05, 0.32, 2.5);
-bed.position.set(1.35, 0.22, 0.3);
-bed.rotation.y = (hash(330 + i) - 0.5) * 0.35;
-const towelMat = a.whiteTintMat.clone();
-towelMat.color.setHex(towelColors[Math.abs(gz + i) % towelColors.length]);
-const towel = new THREE.Mesh(a.unitBox, towelMat);
-towel.scale.set(0.86, 0.05, 1.8);
-towel.position.set(1.35, 0.4, 0.35);
-towel.rotation.y = bed.rotation.y;
-ug.add(pole, canopy, bed, towel);
-group.add(ug);
-}
-const ringCount = 1 + (Math.abs(gz + idx) % 2);
-const ringMats = [a.redMat, a.cabinBlueMat, a.yellowMat, a.cabinTealMat];
-for (let i = 0; i < ringCount; i++) {
-const spot = pickSpot(2.0, 420 + i * 70);
-if (!spot) continue;
-const ring = new THREE.Mesh(a.floatGeo, ringMats[Math.abs(gx + gz + i) % ringMats.length]);
-ring.position.set(bx + spot.lx, 0.35, bz + spot.lz);
-ring.rotation.set(Math.PI / 2, 0, hash(460 + i) * Math.PI * 2);
-group.add(ring);
 }
 }
 function addManagementAndPergolaSlot(group, colliders, bx, bz, rotY, a) {
@@ -540,11 +497,7 @@ colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, 2.0, 
 function getBalancedMixSlotType(gx, gz) {
 const col = ((gx % 3) + 3) % 3;
 const row = ((gz % 3) + 3) % 3;
-const grid = [
-0, 1, 2,
-3, 2, 0,
-1, 3, 2
-];
+const grid =;
 return grid[row * 3 + col];
 }
 export function buildDeclaredBeachSlot(group, colliders, bx, bz, gx, gz, idx) {
@@ -607,13 +560,13 @@ g.add(deck, railF, railL, railR, cabin, roof, buoy);
 addInstancedDeclaredPalms(g, [{ x: 8.0, z: 0, scale: 0.62, rotY: 0.5 }], a);
 group.add(g);
 colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx - 2.5, 4.0, bz), new THREE.Vector3(6.2, 8.0, 6.2)));
-addCasualBeachScatter(group, bx, bz, gx, gz, idx, [{ minX: -17, maxX: 17, minZ: -17, maxZ: 17 }], a);
+addScatteredPalmsOnly(group, bx, bz, gx, gz, idx, [{ minX: -17, maxX: 17, minZ: -17, maxZ: 17 }], a);
 } else if (slotType === 1) {
 addManagementAndPergolaSlot(group, colliders, bx, bz, seaRot, a);
-addCasualBeachScatter(group, bx, bz, gx, gz, idx, [{ minX: -18, maxX: 18, minZ: -20, maxZ: 16 }], a);
+addScatteredPalmsOnly(group, bx, bz, gx, gz, idx, [{ minX: -18, maxX: 18, minZ: -20, maxZ: 16 }], a);
 } else if (slotType === 2) {
 addShopsWithFloatsAndSurfboards(group, colliders, bx, bz, seaRot, a);
-addCasualBeachScatter(group, bx, bz, gx, gz, idx, [{ minX: -22, maxX: 22, minZ: -8, maxZ: 5 }], a);
+addScatteredPalmsOnly(group, bx, bz, gx, gz, idx, [{ minX: -22, maxX: 22, minZ: -8, maxZ: 5 }], a);
 } else {
 addSunSetsSlot(group, bx, bz, seaRot, a);
 }
