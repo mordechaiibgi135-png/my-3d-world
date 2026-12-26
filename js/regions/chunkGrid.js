@@ -1,6 +1,4 @@
-השגיאה _dummy is not defined בשורה 98 נגרמה מכך ששורת ההגדרה const _dummy = new THREE.Object3D(); הושמטה מעל createPlaneInstancedMesh ב-js/regions/chunkGrid.js.
-הנה הקובץ המלא והתקין js/regions/chunkGrid.js מתחילתו ועד סופו להדבקה ישירה:
-javascript
+
 import * as THREE from 'three';
 import { TextureGenerator } from '../textures.js';
 import { MapData } from '../mapData.js';
