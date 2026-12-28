@@ -4025,7 +4025,7 @@ function addContainerStack(group, colliders, x, z, tiers, colorOffset, a) {
 var buildIndustrySlot = function buildIndustrySlot(group, colliders, bx, bz, gx, gz, idx, animations) {
     const a = getIndAssets();
     const variant = (Math.abs(gx * 3 + gz * 5) + idx) % 5;
-    const smokeAnim = (Math.abs(gx * 7 + gz * 13) % 5) === 0 ? animations : null;
+    const smokeAnim = (Math.abs(gx * 7 + gz * 13) % 10) === 0 ? animations : null;
 
     const pad = new THREE.Mesh(a.unitPlane, a.padMat);
     pad.scale.set(64, 64, 1); pad.rotation.x = -Math.PI / 2; pad.position.set(bx, 0.06, bz);
