@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-let cachedStallAssets = null;
+let cachedBoothAssets = null;
 
 function markShared(item) {
     item.userData.shared = true;
@@ -15,18 +15,18 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function createStripedCanopyTex(colorA, colorB) {
+function createAwningTex(colorA, colorB) {
     const c = document.createElement('canvas');
     c.width = 256;
-    c.height = 256;
+    c.height = 128;
     const ctx = c.getContext('2d');
 
     ctx.fillStyle = colorB;
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, 256, 128);
 
     ctx.fillStyle = colorA;
     for (let x = 0; x < 256; x += 32) {
-        ctx.fillRect(x, 0, 16, 256);
+        ctx.fillRect(x, 0, 16, 128);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -34,145 +34,170 @@ function createStripedCanopyTex(colorA, colorB) {
     return tex;
 }
 
-function getStallAssets() {
-    if (cachedStallAssets) return cachedStallAssets;
+function createSignTex(label, bgHex) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 140;
+    const ctx = c.getContext('2d');
 
-    const canopyThemes = [
-        { canopy: createStripedCanopyTex('#dc2626', '#fef2f2'), goods: 0xf97316 }, // אדום-לבן + סחורה כתומה
-        { canopy: createStripedCanopyTex('#2563eb', '#eff6ff'), goods: 0xfacc15 }, // כחול-לבן + סחורה צהובה
-        { canopy: createStripedCanopyTex('#16a34a', '#f0fdf4'), goods: 0xef4444 }, // ירוק-לבן + סחורה אדומה
-        { canopy: createStripedCanopyTex('#d97706', '#fffbeb'), goods: 0x22c55e }, // כתום-שמנת + סחורה ירוקה
-        { canopy: createStripedCanopyTex('#7c3aed', '#f5f3ff'), goods: 0x38bdf8 }, // סגול-לבן + סחורה תכולה
-        { canopy: createStripedCanopyTex('#0d9488', '#f0fdfa'), goods: 0xf43f5e }  // טורקיז-לבן + סחורה ורודה
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 512, 140);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 492, 120);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 58px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 256, 73);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function getBoothAssets() {
+    if (cachedBoothAssets) return cachedBoothAssets;
+
+    const themes = [
+        { label: 'ESPRESSO', bg: '#991b1b', stripe: '#fecaca', wall: 0xf8fafc },
+        { label: 'BAKERY',   bg: '#1e40af', stripe: '#bfdbfe', wall: 0xe2e8f0 },
+        { label: 'GELATO',   bg: '#065f46', stripe: '#a7f3d0', wall: 0xf1f5f9 },
+        { label: 'BURGERS',  bg: '#9a3412', stripe: '#fed7aa', wall: 0xe2e8f0 },
+        { label: 'JUICE',    bg: '#5b21b6', stripe: '#ddd6fe', wall: 0xf8fafc },
+        { label: 'KIOSK',    bg: '#b45309', stripe: '#fef08a', wall: 0xf1f5f9 }
     ];
 
-    const stallThemes = canopyThemes.map(t => ({
-        canopyMat: markShared(new THREE.MeshStandardMaterial({
-            map: t.canopy,
-            roughness: 0.75,
-            metalness: 0.05
+    const boothThemes = themes.map(t => ({
+        wallMat: markShared(new THREE.MeshStandardMaterial({ color: t.wall, roughness: 0.65 })),
+        awningMat: markShared(new THREE.MeshStandardMaterial({
+            map: createAwningTex(t.bg, t.stripe),
+            roughness: 0.72
         })),
-        goodsMat: markShared(new THREE.MeshLambertMaterial({ color: t.goods }))
+        signFaceMat: markShared(new THREE.MeshLambertMaterial({
+            map: createSignTex(t.label, t.bg)
+        })),
+        signEdgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.bg }))
     }));
 
-    cachedStallAssets = {
+    cachedBoothAssets = {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
         trunkGeo: markShared(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 5)),
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
 
-        stallThemes,
-        woodMat: markShared(new THREE.MeshStandardMaterial({ color: 0x855834, roughness: 0.85 })),
-        woodDarkMat: markShared(new THREE.MeshStandardMaterial({ color: 0x54361d, roughness: 0.9 })),
-        poleMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 })),
-        pavingMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.88 })),
-        walkwayMat: markShared(new THREE.MeshStandardMaterial({ color: 0xb8b2a8, roughness: 0.85 })),
+        boothThemes,
+        darkSteelMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 })),
+        counterMat: markShared(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.3 })),
+        glassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.2, metalness: 0.5 })),
+        interiorMat: markShared(new THREE.MeshLambertMaterial({ color: 0x334155 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 })),
+        quarterPadMat: markShared(new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 })),
         grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
         treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
         treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
     };
 
-    return cachedStallAssets;
+    return cachedBoothAssets;
 }
 
-function addMarketStall(group, colliders, x, z, rotY, theme, a) {
-    const sg = new THREE.Group();
-    sg.position.set(x, 0, z);
-    sg.rotation.y = rotY;
-    group.add(sg);
+function addShopBooth(group, colliders, x, z, rotY, theme, a) {
+    const bg = new THREE.Group();
+    bg.position.set(x, 0, z);
+    bg.rotation.y = rotY;
+    group.add(bg);
 
-    const w = 6.4, d = 3.6;
+    const w = 7.4, h = 4.2, d = 5.4;
+    const fz = d * 0.5;
 
-    // 1. דלפק עץ עם מסגרת כהה
-    addPart(sg, a.unitBox, a.woodMat, 0, 0.55, 0, w, 1.1, d);
-    addPart(sg, a.unitBox, a.woodDarkMat, 0, 1.15, 0, w + 0.25, 0.14, d + 0.25);
+    // 1. מבנה החנות הבנוי (קירות + מסגרת גג כהה)
+    addPart(bg, a.unitBox, theme.wallMat, 0, h * 0.5, 0, w, h, d);
+    addPart(bg, a.unitBox, a.darkSteelMat, 0, h + 0.2, 0, w + 0.4, 0.4, d + 0.4);
 
-    // 2. ארגזי סחורה צבעוניים על הדלפק
-    [-1.9, 0, 1.9].forEach(ox => {
-        addPart(sg, a.unitBox, a.goodsMat, ox, 1.42, 0.15, 1.45, 0.42, 1.9);
-    });
+    // 2. אשנב שירות רחב ודלפק חיצוני בחזית (+Z)
+    addPart(bg, a.unitBox, a.darkSteelMat, -0.8, 1.9, fz + 0.04, 3.8, 1.8, 0.14);
+    addPart(bg, a.unitBox, a.interiorMat,  -0.8, 1.9, fz + 0.08, 3.5, 1.5, 0.1);
+    addPart(bg, a.unitBox, a.counterMat,   -0.8, 1.05, fz + 0.35, 4.1, 0.18, 0.7);
 
-    // 3. ארבעה עמודי ברזל דקים בפינות
-    const px = w * 0.5 - 0.15;
-    const pz = d * 0.5 - 0.15;
-    [[-px, -pz, 3.6], [px, -pz, 3.6], [-px, pz, 3.1], [px, pz, 3.1]].forEach(([cx, cz, ch]) => {
-        addPart(sg, a.unitBox, a.poleMat, cx, ch * 0.5, cz, 0.14, ch, 0.14);
-    });
+    // 3. דלת כניסה בצד החזית (מוכנה לכניסה עתידית)
+    addPart(bg, a.unitBox, a.darkSteelMat, 2.2, 1.35, fz + 0.04, 1.4, 2.7, 0.14);
+    addPart(bg, a.unitBox, a.glassMat,     2.2, 1.35, fz + 0.08, 1.15, 2.45, 0.1);
 
-    // 4. גגון בד מפוספס משופע קדימה
-    const canopy = addPart(sg, a.unitBox, theme.canopyMat, 0, 3.4, 0.1, w + 0.9, 0.18, d + 1.1);
-    canopy.rotation.x = 0.13;
+    // 4. סוכך פסים משופע מעל אשנב השירות
+    const awning = addPart(bg, a.unitBox, theme.awningMat, -0.8, 3.05, fz + 0.85, 4.4, 0.16, 1.7);
+    awning.rotation.x = 0.22;
 
-    // קוליידר לדלפק הדוכן
+    // 5. שלט צמוד לקיר מעל הגגון
+    const signMats = [
+        theme.signEdgeMat, theme.signEdgeMat,
+        theme.signEdgeMat, theme.signEdgeMat,
+        theme.signFaceMat, theme.signEdgeMat
+    ];
+    addPart(bg, a.unitBox, signMats, 0, 3.85, fz + 0.07, 5.2, 0.95, 0.14);
+
+    // קוליידר למבנה הדוכן
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(x, 0.7, z),
-        new THREE.Vector3(swap ? d : w, 1.4, swap ? w : d)
+        new THREE.Vector3(x, (h + 0.4) * 0.5, z),
+        new THREE.Vector3(swap ? d : w, h + 0.4, swap ? w : d)
     ));
 }
 
-function addStallQuarter(group, colliders, qx, qz, rotY, seed, a) {
-    const qg = new THREE.Group();
-    qg.position.set(qx, 0, qz);
-    qg.rotation.y = rotY;
-    group.add(qg);
+function addBoothQuarter(group, colliders, qx, qz, rotY, seed, a) {
+    // משטח מרוצף נפרד לכל רבע
+    const pad = new THREE.Mesh(a.unitPlane, a.quarterPadMat);
+    pad.scale.set(22, 22, 1);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(qx, 0.15, qz);
+    group.add(pad);
 
-    // משטח מרוצף נקי לכל רבע
-    const subPad = new THREE.Mesh(a.unitPlane, a.walkwayMat);
-    subPad.scale.set(22, 22, 1);
-    subPad.rotation.x = -Math.PI / 2;
-    subPad.position.set(0, 0.15, 0);
-    qg.add(subPad);
-
-    // 3 דוכנים ברבע (מסודרים בצורת ר' פתוחה כלפי פנים הכיכר)
-    const localStalls = [
-        { ox: -4.2, oz: -5.5, r: 0 },
-        { ox:  4.2, oz: -5.5, r: 0 },
-        { ox: -5.5, oz:  3.2, r: Math.PI * 0.5 }
+    // 2 מבני דוכן-חנות מרווחים בכל רבע הפונים החוצה אל המעברים
+    const offsets = [
+        { ox: -5.2, oz: 2.5, r: 0 },
+        { ox:  5.2, oz: -2.5, r: 0 }
     ];
 
     const cos = Math.cos(rotY);
     const sin = Math.sin(rotY);
 
-    localStalls.forEach((st, i) => {
-        const theme = a.stallThemes[(seed + i) % a.stallThemes.length];
-        const worldX = qx + st.ox * cos + st.oz * sin;
-        const worldZ = qz - st.ox * sin + st.oz * cos;
-        addMarketStall(group, colliders, worldX, worldZ, rotY + st.r, theme, a);
+    offsets.forEach((b, i) => {
+        const theme = a.boothThemes[(seed + i) % a.boothThemes.length];
+        const worldX = qx + b.ox * cos + b.oz * sin;
+        const worldZ = qz - b.ox * sin + b.oz * cos;
+        addShopBooth(group, colliders, worldX, worldZ, rotY + b.r, theme, a);
     });
 }
 
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-    const a = getStallAssets();
+    const a = getBoothAssets();
 
-    // רחבה ראשית בהירה
-    const plaza = new THREE.Mesh(a.unitPlane, a.pavingMat);
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(63, 63, 1);
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(bx, 0.12, bz);
     group.add(plaza);
 
-    // ערוגת דשא עגולה/מרובעת קטנה במרכז הצומת
     const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-    centralLawn.scale.set(9, 9, 1);
+    centralLawn.scale.set(11, 11, 1);
     centralLawn.rotation.x = -Math.PI / 2;
     centralLawn.position.set(bx, 0.18, bz);
     group.add(centralLawn);
 
-    // חלוקה ל-4 רבעים של דוכנים הפונים אל המרכז
+    // חלוקה ל-4 רבעים נפרדים (כמו הפריסה הקודמת)
     const quarters = [
-        { ox: -17.5, oz: -17.5, rotY: 0 },
-        { ox:  17.5, oz: -17.5, rotY: 0 },
-        { ox: -17.5, oz:  17.5, rotY: Math.PI },
-        { ox:  17.5, oz:  17.5, rotY: Math.PI }
+        { ox: -17.8, oz: -17.8, rotY: 0 },
+        { ox:  17.8, oz: -17.8, rotY: 0 },
+        { ox: -17.8, oz:  17.8, rotY: Math.PI },
+        { ox:  17.8, oz:  17.8, rotY: Math.PI }
     ];
 
     quarters.forEach((q, qIdx) => {
         const seed = Math.abs(gx * 5 + gz * 7 + idx * 3 + qIdx * 2);
-        addStallQuarter(group, colliders, bx + q.ox, bz + q.oz, q.rotY, seed, a);
+        addBoothQuarter(group, colliders, bx + q.ox, bz + q.oz, q.rotY, seed, a);
     });
 
-    // 4 עצים בשולי הצומת לשמירה על חיבור טבעי לרחובות
     const treeCoords = [[0, -25], [0, 25], [-25, 0], [25, 0]];
     treeCoords.forEach(([lx, lz]) => {
         const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
