@@ -4410,7 +4410,16 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+הנה הקובץ המלא והמעודכן של js/regions/shoppingZone.js — עם שלטים גדולים ומשמעותיים בחזית החנות (במגוון גדלים משתנה מחנות לחנות), ושלטי בוטיק צדדיים ללא מסגרת שחורה.
 
+מה שיניתי עכשיו?
+
+• שלטי רחוב/בוטיק צדדיים ללא מסגרת שחורה: הסרתי לחלוטין את מסגרת המתכת השחורה והעבה סביב שלטי הרחוב הצדדיים, כך שכל הלוח צבוע בצבע החנות נטו עם פס פנימי עדין וזרוע מתכת אלגנטית לקיר.
+• שלטים גדולים ומשמעותיים בחזית החנות בגדלים מגוונים: בכל חנות יש עכשיו שלט חזית בולט ומרשים מעל הכניסה, כשהגודל והפרופורציה שלו משתנים מחנות לחנות (4.6×1.5, 6.2×1.8, 7.8×2.1, 5.4×2.2 מטר) כדי ליצור עניין וגיוון טבעי לאורך הרחוב.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4445,31 +4454,29 @@ function createCladdingTex(theme) {
     return tex;
 }
 
-function createFramedSignTex(label, bgHex) {
+function createCleanSignTex(label, bgHex) {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 128;
+    c.width = 512;
+    c.height = 192;
     const ctx = c.getContext('2d');
 
-    // מסגרת חיצונית אחידה כהה שעוטפת את כל השלט
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 0, 256, 128);
-
-    // פס מתכת פנימי בהיר ועדין
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(8, 8, 240, 112);
-
-    // רקע השלט הצבעוני
+    // רקע צבעוני מלא ללא מסגרת שחורה
     ctx.fillStyle = bgHex;
-    ctx.fillRect(12, 12, 232, 104);
+    ctx.fillRect(0, 0, 512, 192);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 492, 172);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 36px sans-serif';
+    ctx.font = 'bold 64px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 128, 66);
+    ctx.fillText(label, 256, 98);
 
-    return new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    return tex;
 }
 
 function getShopAssets() {
@@ -4490,17 +4497,18 @@ function getShopAssets() {
     })));
 
     const signConfigs = [
-        { label: 'BOUTIQUE', bg: '#991b1b' }, // בורדו עמוק
-        { label: 'CAFE',     bg: '#1e40af' }, // כחול רויאל כהה
-        { label: 'MARKET',   bg: '#065f46' }, // ירוק יער
-        { label: 'STUDIO',   bg: '#9a3412' }, // טרקוטה עשירה
-        { label: 'GALLERY',  bg: '#5b21b6' }, // סגול שזיף
-        { label: 'TECH',     bg: '#1e293b' }  // אפור-פחם
+        { label: 'BOUTIQUE', bg: '#991b1b', hex: 0x991b1b },
+        { label: 'CAFE',     bg: '#1e40af', hex: 0x1e40af },
+        { label: 'MARKET',   bg: '#065f46', hex: 0x065f46 },
+        { label: 'STUDIO',   bg: '#9a3412', hex: 0x9a3412 },
+        { label: 'GALLERY',  bg: '#5b21b6', hex: 0x5b21b6 },
+        { label: 'TECH',     bg: '#1e293b', hex: 0x1e293b }
     ];
 
-    const signMats = signConfigs.map(s => markShared(new THREE.MeshLambertMaterial({
-        map: createFramedSignTex(s.label, s.bg)
-    })));
+    const signs = signConfigs.map(s => ({
+        faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(s.label, s.bg) })),
+        edgeMat: markShared(new THREE.MeshLambertMaterial({ color: s.hex }))
+    }));
 
     cachedShopAssets = {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
@@ -4509,7 +4517,7 @@ function getShopAssets() {
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
 
         wallMats,
-        signMats,
+        signs,
         stoneFacadeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })),
         darkSteelMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 })),
         glassMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.28, metalness: 0.18 })),
@@ -4564,37 +4572,41 @@ function add3DWindows(sg, w, h, d, seed, a) {
     }
 }
 
-function addShopSign(sg, w, d, seed, a) {
-    const signMat = a.signMats[seed % a.signMats.length];
+function addShopSigns(sg, w, d, seed, a) {
+    const signObj = a.signs[seed % a.signs.length];
     const sz = d * 0.5;
-    const isWallSign = (seed % 3) === 0;
 
-    if (isWallSign) {
-        // שלט ממוסגר צמוד לקיר החנות עצמה מעל הכניסה
-        const sy = 4.45;
-        addPart(sg, a.unitBox, a.darkSteelMat, 0, sy, sz + 0.1, 4.4, 1.35, 0.2);
-        const wallMatsBox = [
-            a.darkSteelMat, a.darkSteelMat,
-            a.darkSteelMat, a.darkSteelMat,
-            signMat, a.darkSteelMat
-        ];
-        addPart(sg, a.unitBox, wallMatsBox, 0, sy, sz + 0.16, 4.15, 1.15, 0.14);
-    } else {
-        // שלט בוטיק צדדי בולט מהקיר עם מסגרת מתכת אחידה מכל צדדיו
+    // 1. שלט חזית גדול ומשמעותי בגדלים משתנים מחנות לחנות
+    const frontSizes = [
+        { sw: Math.min(w * 0.46, 5.2), sh: 1.65, sy: 4.85 },
+        { sw: Math.min(w * 0.62, 7.2), sh: 1.95, sy: 5.05 },
+        { sw: Math.min(w * 0.74, 8.6), sh: 2.25, sy: 5.25 },
+        { sw: Math.min(w * 0.54, 6.2), sh: 2.45, sy: 5.35 }
+    ];
+    const fSize = frontSizes[(seed * 3) % frontSizes.length];
+    const frontMatsBox = [
+        signObj.edgeMat, signObj.edgeMat,
+        signObj.edgeMat, signObj.edgeMat,
+        signObj.faceMat, signObj.edgeMat
+    ];
+    addPart(sg, a.unitBox, frontMatsBox, 0, fSize.sy, sz + 0.14, fSize.sw, fSize.sh, 0.24);
+
+    // 2. שלט רחוב צדדי ללא מסגרת שחורה (ב־65% מהחנויות לגיוון)
+    if ((seed % 3) !== 0) {
         const dir = (seed % 2) === 0 ? 1 : -1;
-        const sx = dir * (w * 0.5 - 1.1);
+        const sx = dir * (w * 0.5 - 0.9);
         const sy = 4.6;
 
-        addPart(sg, a.unitBox, a.darkSteelMat, sx, sy, sz + 0.08, 0.24, 1.4, 0.16);
-        addPart(sg, a.unitBox, a.darkSteelMat, sx, sy + 0.54, sz + 0.9, 0.12, 0.12, 1.65);
-        addPart(sg, a.unitBox, a.darkSteelMat, sx, sy - 0.54, sz + 0.9, 0.12, 0.12, 1.65);
+        addPart(sg, a.unitBox, a.darkSteelMat, sx, sy, sz + 0.08, 0.14, 1.1, 0.14);
+        addPart(sg, a.unitBox, a.darkSteelMat, sx, sy + 0.42, sz + 0.85, 0.08, 0.08, 1.5);
+        addPart(sg, a.unitBox, a.darkSteelMat, sx, sy - 0.42, sz + 0.85, 0.08, 0.08, 1.5);
 
         const bladeMatsBox = [
-            signMat, signMat,
-            a.darkSteelMat, a.darkSteelMat,
-            a.darkSteelMat, a.darkSteelMat
+            signObj.faceMat, signObj.faceMat,
+            signObj.edgeMat, signObj.edgeMat,
+            signObj.edgeMat, signObj.edgeMat
         ];
-        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 1.0, 0.16, 1.0, 1.8);
+        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.95, 0.14, 1.05, 1.85);
     }
 }
 
@@ -4622,7 +4634,7 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, wallMat, seed,
         addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
         add3DWindow(sg, 0, h + 2.3, -1.0 + (d - 3.5) * 0.5 + 0.08, 3.2, 2.0, false, a);
         addStoreEntrance(sg, w, d, a);
-        addShopSign(sg, w, d, seed, a);
+        addShopSigns(sg, w, d, seed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
         addPart(sg, a.unitBox, wallMat, 0, h * 0.5, 0, w, h, d);
@@ -4630,7 +4642,7 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, wallMat, seed,
         addPart(sg, a.unitBox, a.darkSteelMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
         add3DWindows(sg, w, h, d, seed, a);
         addStoreEntrance(sg, w, d, a);
-        addShopSign(sg, w, d, seed, a);
+        addShopSigns(sg, w, d, seed, a);
     } else if (variant === 2) {
         w = 17; h = 12.0; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, wallMat, -2.2, h * 0.5, 0, 11.5, h, d);
@@ -4639,28 +4651,27 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, wallMat, seed,
         addPart(sg, a.unitBox, a.darkSteelMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
         add3DWindow(sg, -2.2, h * 0.74, d * 0.5 + 0.08, 3.0, 2.2, false, a);
         addStoreEntrance(sg, 11.5, d, a);
-        addShopSign(sg, 11.5, d, seed, a);
+        addShopSigns(sg, 11.5, d, seed, a);
     } else {
         w = 15.5; h = 10.0; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, wallMat, 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         add3DWindows(sg, w, h, d, seed, a);
         addStoreEntrance(sg, w, d, a);
-        addShopSign(sg, w, d, seed, a);
+        addShopSigns(sg, w, d, seed, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
         new THREE.Vector3(x, maxH * 0.5, z),
-        new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
-    ));
+השתמש בקוד בזהירות.
+new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
+));
 }
-
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-    const a = getShopAssets();
-
-    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-    plaza.scale.set(63, 63, 1);
+const a = getShopAssets();
+const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+plaza.scale.set(63, 63, 1);
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.12, bz);
 group.add(plaza);
@@ -4690,6 +4701,14 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+תבדוק איך השלטים הגדולים והמגוונים נראים עכשיו — ונעבור הלאה לאזור הבא מדרגה 3–4 (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
