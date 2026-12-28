@@ -244,6 +244,3 @@ colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, hillY
 }
 }
 
-<FollowUp>
-תבדוק איך הרי הבזלת והעצים השרופים נראים עכשיו — ונעבור הלאה ל**שיפור עיצובי או פיצול של האזור/קובץ הבא** שתרצה!
-</FollowUp>
