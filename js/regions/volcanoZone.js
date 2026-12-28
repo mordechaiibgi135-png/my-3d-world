@@ -236,7 +236,6 @@ export function buildVolcanoSlot(group, colliders, bx, bz, cx, cz, gx, gz, idx, 
         const hill = new THREE.Mesh(a.basaltHillGeo, a.mountainMat);
         hill.scale.set(r, h, r);
         hill.position.set(bx, 0, bz);
-השתמש בקוד בזהירות.
 hill.rotation.y = volcanoHash(seed + 7.3) * Math.PI * 2;
 group.add(hill);
 addBurnedTrees(group, a, bx, bz, seed, 5, r * 0.95);
