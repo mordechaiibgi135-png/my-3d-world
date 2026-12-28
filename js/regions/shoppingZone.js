@@ -258,7 +258,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 
     const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
     centralLawn.scale.set(13, 13, 1);
-השתמש בקוד בזהירות.
 centralLawn.rotation.x = -Math.PI / 2;
 centralLawn.position.set(bx, 0.18, bz);
 group.add(centralLawn);
