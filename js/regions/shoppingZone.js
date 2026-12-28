@@ -296,4 +296,3 @@ group.add(trunk, crown);
 });
 }
 
-<
