@@ -263,6 +263,3 @@ addVolcanicPlain(group, colliders, a, bx, bz, seed);
 }
 }
 
-<FollowUp>
-תבדוק איך הלוע וכתר הלבה נראים עכשיו — ונעבור הלאה ל**שיפור או פיצול של האזור/קובץ הבא** שתרצה!
-</FollowUp>
