@@ -260,7 +260,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-השתמש בקוד בזהירות.
 plaza.scale.set(63, 63, 1);
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.12, bz);
