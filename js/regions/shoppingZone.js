@@ -1,140 +1,10 @@
 import * as THREE from 'three';
 
-let cachedShopAssets = null;
+let cachedMarketAssets = null;
 
 function markShared(item) {
     item.userData.shared = true;
     return item;
-}
-
-function drawGlassDoor(ctx, x, y, w, h, frameHex) {
-    ctx.fillStyle = frameHex;
-    ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-
-    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-    grad.addColorStop(0, '#5a7a99');
-    grad.addColorStop(0.5, '#88a8c7');
-    grad.addColorStop(1, '#4a6885');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x, y, w, h);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.beginPath();
-    ctx.moveTo(x + w * 0.14, y);
-    ctx.lineTo(x + w * 0.44, y);
-    ctx.lineTo(x + w * 0.22, y + h);
-    ctx.lineTo(x, y + h);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = frameHex;
-    ctx.fillRect(x + w * 0.5 - 1, y, 2, h);
-}
-
-function createFacadeTex(theme, hasDoor) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-
-    ctx.fillStyle = theme.wall;
-    ctx.fillRect(0, 0, 256, 256);
-
-    ctx.fillStyle = theme.slat;
-    if (theme.cladding === 'slats') {
-        for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 2.5, 256);
-    } else if (theme.cladding === 'blocks') {
-        for (let y = 0; y < 256; y += 32) ctx.fillRect(0, y, 256, 2);
-    } else {
-        for (let y = 0; y < 256; y += 64) ctx.fillRect(0, y, 256, 1.5);
-    }
-
-    ctx.fillStyle = theme.frame;
-    ctx.fillRect(0, 124, 256, 7);
-
-    if (hasDoor) {
-        drawGlassDoor(ctx, 102, 168, 52, 88, theme.frame);
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
-    return tex;
-}
-
-function createCleanSignTex(label, bgHex) {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 192;
-    const ctx = c.getContext('2d');
-
-    ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, 512, 192);
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(10, 10, 492, 172);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 74px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, 256, 98);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
-    return tex;
-}
-
-function getShopAssets() {
-    if (cachedShopAssets) return cachedShopAssets;
-
-    const configs = [
-        { cladding: 'stone',  wall: '#f8fafc', slat: 'rgba(15,23,42,0.08)', frame: '#0f172a', label: 'BOUTIQUE', signBg: '#991b1b', signHex: 0x991b1b },
-        { cladding: 'slats',  wall: '#1e293b', slat: 'rgba(255,255,255,0.08)', frame: '#0f172a', label: 'CAFE',     signBg: '#1e40af', signHex: 0x1e40af },
-        { cladding: 'blocks', wall: '#e2e8f0', slat: 'rgba(15,23,42,0.12)', frame: '#1e293b', label: 'MARKET',   signBg: '#065f46', signHex: 0x065f46 },
-        { cladding: 'slats',  wall: '#334155', slat: 'rgba(255,255,255,0.07)', frame: '#0f172a', label: 'STUDIO',   signBg: '#9a3412', signHex: 0x9a3412 },
-        { cladding: 'stone',  wall: '#f1f5f9', slat: 'rgba(15,23,42,0.10)', frame: '#1e293b', label: 'GALLERY',  signBg: '#5b21b6', signHex: 0x5b21b6 },
-        { cladding: 'blocks', wall: '#0f172a', slat: 'rgba(255,255,255,0.09)', frame: '#020617', label: 'TECH',     signBg: '#b45309', signHex: 0xb45309 }
-    ];
-
-    const themeSets = configs.map(t => ({
-        sign: {
-            faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg) })),
-            edgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.signHex }))
-        },
-        plain: markShared(new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: createFacadeTex(t, false),
-            roughness: 0.45,
-            metalness: 0.15
-        })),
-        frontDoor: markShared(new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: createFacadeTex(t, true),
-            roughness: 0.45,
-            metalness: 0.15
-        }))
-    }));
-
-    cachedShopAssets = {
-        unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
-        unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
-        trunkGeo: markShared(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 5)),
-        crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
-
-        themeSets,
-        roofWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })),
-        roofBlackMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 })),
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 })),
-        grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
-        treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
-        treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
-    };
-    return cachedShopAssets;
-}
-
-function buildBoxMaterials(theme) {
-    return [theme.plain, theme.plain, theme.plain, theme.plain, theme.frontDoor, theme.plain];
 }
 
 function addPart(parent, geo, mat, x, y, z, w, h, d) {
@@ -145,73 +15,156 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function addSideBladeSign(sg, cx, w, d, theme, seed, a) {
-    const signObj = theme.sign;
-    const sz = d * 0.5;
-    const safeSeed = Math.abs(Math.floor(seed));
-    const dir = (safeSeed % 2) === 0 ? 1 : -1;
-    const sx = cx + dir * (w * 0.5 - 0.85);
-    const sy = 4.6;
+function createAwningTex(bgHex, stripeHex) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d');
 
-    // פלטת עיגון צמודה לקיר + זרועות חיבור + שלט רחוב צדדי ללא מסגרת שחורה
-    addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.02, 0.18, 1.15, 0.12);
-    addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.55, 0.08, 0.08, 1.0);
-    addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.55, 0.08, 0.08, 1.0);
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 256, 128);
 
-    const bladeMatsBox = [
-        signObj.faceMat, signObj.faceMat,
-        signObj.edgeMat, signObj.edgeMat,
-        signObj.edgeMat, signObj.edgeMat
-    ];
-    addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.98, 0.14, 1.05, 1.76);
+    ctx.fillStyle = stripeHex;
+    for (let x = 0; x < 256; x += 32) {
+        ctx.fillRect(x, 0, 14, 128);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
 }
 
-function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a) {
-    const sg = new THREE.Group();
-    sg.position.set(x, 0, z);
-    sg.rotation.y = rotY;
-    group.add(sg);
+function createSignTex(label, bgHex) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 160;
+    const ctx = c.getContext('2d');
 
-    let w = 16, h = 10, d = 14, maxH = h;
-    const safeSeed = Math.abs(Math.floor(seed));
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 512, 160);
 
-    if (variant === 0) {
-        w = 17; h = 9.6; d = 14.5; maxH = 13.8;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
-        addPart(sg, a.unitBox, theme.plain, 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
-        addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
-        addSideBladeSign(sg, 0, w, d, theme, safeSeed, a);
-    } else if (variant === 1) {
-        w = 16; h = 11.0; d = 15; maxH = 12.2;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
-        addSideBladeSign(sg, 0, w, d, theme, safeSeed, a);
-    } else if (variant === 2) {
-        w = 17; h = 11.8; d = 14.5; maxH = h;
-        const mainCx = -2.2, mainW = 11.5;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme), mainCx, h * 0.5, 0, mainW, h, d);
-        addPart(sg, a.unitBox, a.roofWhiteMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
-        addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
-        addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
-        addSideBladeSign(sg, mainCx, mainW, d, theme, safeSeed, a);
-    } else {
-        w = 15.5; h = 10.2; d = 14.5; maxH = h;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addSideBladeSign(sg, 0, w, d, theme, safeSeed, a);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(12, 12, 488, 136);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 64px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 256, 84);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function getMarketAssets() {
+    if (cachedMarketAssets) return cachedMarketAssets;
+
+    const stallThemes = [
+        { label: 'SPICES',  bg: '#991b1b', stripe: '#fca5a5' },
+        { label: 'BAKERY',  bg: '#9a3412', stripe: '#fdba74' },
+        { label: 'PRODUCE', bg: '#065f46', stripe: '#6ee7b7' },
+        { label: 'COFFEE',  bg: '#1e3a8a', stripe: '#93c5fd' },
+        { label: 'CRAFT',   bg: '#5b21b6', stripe: '#c4b5fd' },
+        { label: 'OLIVES',  bg: '#3f6212', stripe: '#bef264' }
+    ];
+
+    const awnings = stallThemes.map(t =>
+        markShared(new THREE.MeshStandardMaterial({
+            map: createAwningTex(t.bg, t.stripe),
+            roughness: 0.75,
+            metalness: 0.05
+        }))
+    );
+
+    const signs = stallThemes.map(t =>
+        markShared(new THREE.MeshLambertMaterial({
+            map: createSignTex(t.label, t.bg)
+        }))
+    );
+
+    cachedMarketAssets = {
+        unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
+        unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
+        trunkGeo: markShared(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 5)),
+        crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
+
+        stoneWallMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe7e0d5, roughness: 0.85 })),
+        darkFrameMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.55, metalness: 0.35 })),
+        pergolaWoodMat: markShared(new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.85 })),
+        counterMat: markShared(new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.7 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.88 })),
+        grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
+        treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
+        treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true })),
+        awnings,
+        signs
+    };
+
+    return cachedMarketAssets;
+}
+
+function addBazaarWing(group, colliders, x, z, rotY, length, depth, themeIdx, a) {
+    const wg = new THREE.Group();
+    wg.position.set(x, 0, z);
+    wg.rotation.y = rotY;
+    group.add(wg);
+
+    const wallH = 5.4;
+    const awningMat = a.awnings[themeIdx % a.awnings.length];
+    const signMat = a.signs[themeIdx % a.signs.length];
+
+    // גוף האגף האחורי והקירות
+    addPart(wg, a.unitBox, a.stoneWallMat, 0, wallH * 0.5, -depth * 0.2, length, wallH, depth * 0.6);
+    addPart(wg, a.unitBox, a.darkFrameMat, 0, wallH + 0.25, -depth * 0.2, length + 0.4, 0.5, depth * 0.68);
+
+    // סוכך ודוכנים הפונים אל הרחבה המרכזית
+    const awning = addPart(wg, a.unitBox, awningMat, 0, 3.65, depth * 0.32, length - 1.2, 0.35, depth * 0.55);
+    awning.rotation.x = 0.16;
+
+    // שלט חזית משולב בקורה (לא מרחף)
+    const signMats = [
+        a.darkFrameMat, a.darkFrameMat,
+        a.darkFrameMat, a.darkFrameMat,
+        signMat, a.darkFrameMat
+    ];
+    addPart(wg, a.unitBox, signMats, 0, 4.55, depth * 0.15, Math.min(length * 0.52, 9.5), 1.35, 0.25);
+
+    // עמודי תמיכה לסוכך ודוכני מכירה נמוכים
+    const postCount = 4;
+    for (let i = 0; i < postCount; i++) {
+        const t = postCount === 1 ? 0 : (i / (postCount - 1)) - 0.5;
+        const px = t * (length - 2.4);
+        addPart(wg, a.unitBox, a.darkFrameMat, px, 1.8, depth * 0.55, 0.28, 3.6, 0.28);
+        addPart(wg, a.unitBox, a.counterMat, px, 0.65, depth * 0.42, (length / postCount) - 1.4, 1.3, 1.3);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(x, maxH * 0.5, z),
-        new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
+        new THREE.Vector3(x, (wallH + 0.5) * 0.5, z),
+        new THREE.Vector3(swap ? depth : length, wallH + 0.5, swap ? length : depth)
     ));
 }
 
+function addPergolaConnector(group, x, z, rotY, span, a) {
+    const pg = new THREE.Group();
+    pg.position.set(x, 0, z);
+    pg.rotation.y = rotY;
+    group.add(pg);
+
+    const beamY = 5.1;
+    addPart(pg, a.unitBox, a.pergolaWoodMat, 0, beamY, 0, span, 0.32, 3.2);
+
+    const slats = 7;
+    for (let i = 0; i < slats; i++) {
+        const sx = ((i / (slats - 1)) - 0.5) * (span - 0.8);
+        addPart(pg, a.unitBox, a.darkFrameMat, sx, beamY + 0.22, 0, 0.22, 0.24, 3.6);
+    }
+}
+
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-    const a = getShopAssets();
+    const a = getMarketAssets();
 
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(63, 63, 1);
@@ -220,26 +173,26 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     group.add(plaza);
 
     const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-    centralLawn.scale.set(13, 13, 1);
+    centralLawn.scale.set(12, 12, 1);
     centralLawn.rotation.x = -Math.PI / 2;
     centralLawn.position.set(bx, 0.18, bz);
     group.add(centralLawn);
 
-    const pavilions = [
-        { ox: -17.8, oz: -17.8, rotY: 0 },
-        { ox:  17.8, oz: -17.8, rotY: 0 },
-        { ox: -17.8, oz:  17.8, rotY: Math.PI },
-        { ox:  17.8, oz:  17.8, rotY: Math.PI }
-    ];
+    const baseSeed = Math.abs(gx * 5 + gz * 7 + idx * 3);
 
-    pavilions.forEach((p, sIdx) => {
-        const seed = Math.abs(gx * 5 + gz * 7 + idx * 3 + sIdx);
-        const variant = seed % 4;
-        const theme = a.themeSets[(Math.abs(gx * 2 + gz) + sIdx) % a.themeSets.length];
-        addRetailPavilion(group, colliders, bx + p.ox, bz + p.oz, p.rotY, variant, theme, seed, a);
-    });
+    // 4 אגפי שוק מקורה סביב הרחבה (פונים פנימה)
+    addBazaarWing(group, colliders, bx,       bz - 21.5, 0,               28, 7.2, baseSeed,     a);
+    addBazaarWing(group, colliders, bx,       bz + 21.5, Math.PI,         28, 7.2, baseSeed + 1, a);
+    addBazaarWing(group, colliders, bx - 21.5, bz,       Math.PI / 2,     28, 7.2, baseSeed + 2, a);
+    addBazaarWing(group, colliders, bx + 21.5, bz,       -Math.PI / 2,    28, 7.2, baseSeed + 3, a);
 
-    const treeCoords = [[0, -24], [0, 24], [-24, 0], [24, 0]];
+    // פרגולות הצללה שמחברות בין הפינות
+    addPergolaConnector(group, bx - 18.5, bz - 18.5, Math.PI / 4,      10.5, a);
+    addPergolaConnector(group, bx + 18.5, bz - 18.5, -Math.PI / 4,     10.5, a);
+    addPergolaConnector(group, bx - 18.5, bz + 18.5, -Math.PI / 4,     10.5, a);
+    addPergolaConnector(group, bx + 18.5, bz + 18.5, Math.PI / 4,      10.5, a);
+
+    const treeCoords = [[0, -27], [0, 27], [-27, 0], [27, 0]];
     treeCoords.forEach(([lx, lz]) => {
         const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
         trunk.position.set(bx + lx, 1.2, bz + lz);
