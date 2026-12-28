@@ -4410,7 +4410,17 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+העברתי את כל מתחם הקניות (js/regions/shoppingZone.js) לגווני שחור-לבן יוקרתיים ואחידים, כשהגגות שאהבת נשארים בדיוק אותו דבר, והשלטים משמשים כנגיעת צבע עדינה ומאופקת (או פחם/אבן) שמשתלבת בהרמוניה מושלמת.
 
+מה שיניתי עכשיו?
+
+• פלטת שחור-לבן אדריכלית מלאה לכל הקירות: החלפתי את כל הצבעים העזים ב־4 גוונים מונוכרומטיים נקיים ומדויקים (#f8fafc לבן-שלג, #e2e8f0 אפור-אבן בהיר, #1e293b שחור-פחם, #334155 אפור-גרפיט כהה) עם חיפוי הפסים/בלוקים העדין, בדיוק בשפה של הגגות שאהבת.
+• גגות שחור-לבן בדיוק כפי שאהבת: נשמרו כותרות הגג הלבנות (#f8fafc) והשחורות (#1e293b).
+• שלטים מונוכרומטיים מנוגדים: חנות לבנה מקבלת שלט שחור-פחם חד עם טקסט לבן, וחנות שחורה מקבלת שלט לבן-אבן נקי עם טקסט כהה — כך שכל המתחם נראה כמו קומפלקס קניות יוקרתי ומודרני ברמה 1.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4439,7 +4449,7 @@ function createFacadeTex(theme, layout) {
     ctx.fillStyle = theme.wall;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.13)';
+    ctx.fillStyle = theme.slat;
     if (theme.cladding === 'slats') {
         for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 2.5, 256);
     } else if (theme.cladding === 'blocks') {
@@ -4448,22 +4458,22 @@ function createFacadeTex(theme, layout) {
         for (let y = 0; y < 256; y += 64) ctx.fillRect(0, y, 256, 1.5);
     }
 
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = theme.frame;
     ctx.fillRect(0, 124, 256, 7);
 
     if (layout === 'frontSign' || layout === 'frontBlade') {
-        drawMatchingOpening(ctx, 102, 168, 52, 88, '#1e293b');
+        drawMatchingOpening(ctx, 102, 168, 52, 88, theme.frame);
     }
 
     if (layout === 'frontBlade' || layout === 'upper1') {
-        drawMatchingOpening(ctx, 102, 42, 52, 54, '#1e293b');
+        drawMatchingOpening(ctx, 102, 42, 52, 54, theme.frame);
     } else if (layout === 'upper2' || layout === 'both') {
-        drawMatchingOpening(ctx, 42, 42, 50, 54, '#1e293b');
-        drawMatchingOpening(ctx, 164, 42, 50, 54, '#1e293b');
+        drawMatchingOpening(ctx, 42, 42, 50, 54, theme.frame);
+        drawMatchingOpening(ctx, 164, 42, 50, 54, theme.frame);
     }
 
     if (layout === 'both') {
-        drawMatchingOpening(ctx, 100, 162, 56, 60, '#1e293b');
+        drawMatchingOpening(ctx, 100, 162, 56, 60, theme.frame);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -4471,7 +4481,7 @@ function createFacadeTex(theme, layout) {
     return tex;
 }
 
-function createCleanSignTex(label, bgHex) {
+function createCleanSignTex(label, bgHex, textHex) {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 192;
@@ -4480,11 +4490,11 @@ function createCleanSignTex(label, bgHex) {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, 512, 192);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = textHex === '#ffffff' ? 'rgba(255,255,255,0.4)' : 'rgba(15,23,42,0.35)';
+    ctx.lineWidth = 5;
     ctx.strokeRect(10, 10, 492, 172);
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = textHex;
     ctx.font = 'bold 74px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -4498,21 +4508,21 @@ function createCleanSignTex(label, bgHex) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    // צבעים בהירים-חיים (לא חיוורים) + שלט תואם בדיוק לצבע החנות
+    // פלטת שחור-לבן אדריכלית אחידה ויוקרתית (כמו הגגות שאהבת)
     const configs = [
-        { cladding: 'stone',  wall: '#f87171', label: 'BOUTIQUE', signBg: '#dc2626', signHex: 0xdc2626 },
-        { cladding: 'slats',  wall: '#60a5fa', label: 'CAFE',     signBg: '#2563eb', signHex: 0x2563eb },
-        { cladding: 'blocks', wall: '#34d399', label: 'MARKET',   signBg: '#059669', signHex: 0x059669 },
-        { cladding: 'stone',  wall: '#fb923c', label: 'STUDIO',   signBg: '#ea580c', signHex: 0xea580c },
-        { cladding: 'slats',  wall: '#a78bfa', label: 'GALLERY',  signBg: '#7c3aed', signHex: 0x7c3aed },
-        { cladding: 'blocks', wall: '#facc15', label: 'TECH',     signBg: '#ca8a04', signHex: 0xca8a04 }
+        { cladding: 'stone',  wall: '#f8fafc', slat: 'rgba(15,23,42,0.08)', frame: '#0f172a', label: 'BOUTIQUE', signBg: '#0f172a', signText: '#ffffff', signHex: 0x0f172a },
+        { cladding: 'slats',  wall: '#1e293b', slat: 'rgba(255,255,255,0.08)', frame: '#0f172a', label: 'CAFE',     signBg: '#f8fafc', signText: '#0f172a', signHex: 0xf8fafc },
+        { cladding: 'blocks', wall: '#e2e8f0', slat: 'rgba(15,23,42,0.12)', frame: '#1e293b', label: 'MARKET',   signBg: '#1e293b', signText: '#ffffff', signHex: 0x1e293b },
+        { cladding: 'slats',  wall: '#334155', slat: 'rgba(255,255,255,0.07)', frame: '#0f172a', label: 'STUDIO',   signBg: '#f1f5f9', signText: '#0f172a', signHex: 0xf1f5f9 },
+        { cladding: 'stone',  wall: '#f1f5f9', slat: 'rgba(15,23,42,0.10)', frame: '#1e293b', label: 'GALLERY',  signBg: '#0f172a', signText: '#ffffff', signHex: 0x0f172a },
+        { cladding: 'blocks', wall: '#0f172a', slat: 'rgba(255,255,255,0.09)', frame: '#020617', label: 'TECH',     signBg: '#f8fafc', signText: '#0f172a', signHex: 0xf8fafc }
     ];
 
     const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
     const themeSets = configs.map(t => {
         const set = {
             sign: {
-                faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg) })),
+                faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg, t.signText) })),
                 edgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.signHex }))
             }
         };
@@ -4520,8 +4530,8 @@ function getShopAssets() {
             set[l] = markShared(new THREE.MeshStandardMaterial({
                 color: 0xffffff,
                 map: createFacadeTex(t, l),
-                roughness: 0.52,
-                metalness: 0.08
+                roughness: 0.5,
+                metalness: 0.12
             }));
         });
         return set;
@@ -4639,27 +4649,25 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
         new THREE.Vector3(x, maxH * 0.5, z),
-        new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
-    ));
+השתמש בקוד בזהירות.
+new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
+));
 }
-
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-    const a = getShopAssets();
-
-    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-    plaza.scale.set(63, 63, 1);
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(bx, 0.12, bz);
-    group.add(plaza);
-
-    const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-    centralLawn.scale.set(13, 13, 1);
+const a = getShopAssets();
+const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+plaza.scale.set(63, 63, 1);
+plaza.rotation.x = -Math.PI / 2;
+plaza.position.set(bx, 0.12, bz);
+group.add(plaza);
+const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+centralLawn.scale.set(13, 13, 1);
 centralLawn.rotation.x = -Math.PI / 2;
 centralLawn.position.set(bx, 0.18, bz);
 group.add(centralLawn);
@@ -4683,7 +4691,6 @@ crown.position.set(bx + lx, 3.2, bz + lz);
 group.add(trunk, crown);
 });
 }
-
 
 }
 
