@@ -1,14 +1,4 @@
-הנה הקובץ המלא והמעודכן של js/regions/shoppingZone.js — עם שלטי בוטיק בצבעים שונים ויוקרתיים, מסגרת מתכת אחידה שעוטפת את כל לוח השלט מכל הצדדים, ולפעמים שלט קיר שטוח על חזית החנות עצמה (או שילוב).
 
-מה שיניתי עכשיו?
-
-• שלטים בצבעים שונים ומאופקים: 6 צבעים יוקרתיים ומובחנים (#991b1b בורדו, #1e40af כחול עמוק, #065f46 ירוק-יער, #9a3412 טרקוטה, #5b21b6 סגול-שזיף, #1e293b פחם) עם טקסט לבן חד.
-• מסגרת מתכת אחידה שעוטפת את כל השלט: גם בטקסטורה עצמה וגם במבנה התלת־ממדי (darkSteelMat שעוטף את כל היקף השלט מסביב), כך שהשלט נראה ממוסגר ומדויק מכל זווית.
-• גיוון בין שלט צדדי בולט לשלט קיר על החנות: חלק מהחנויות מקבלות שלט בוטיק צדדי בולט (Blade Sign), וחלק מקבלות שלט ממוסגר על קיר החזית עצמו (מעל הגגון או בצד הקיר).
-
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -260,7 +250,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(63, 63, 1);
-השתמש בקוד בזהירות.
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.12, bz);
 group.add(plaza);
