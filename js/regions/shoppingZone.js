@@ -257,7 +257,6 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     ));
 }
 
-השתמש בקוד בזהירות.
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 const a = getShopAssets();
 const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
