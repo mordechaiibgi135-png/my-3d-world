@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -53,7 +52,6 @@ function createFacadeTex(theme, hasDoor) {
     ctx.fillStyle = theme.frame;
     ctx.fillRect(0, 124, 256, 7);
 
-    // דלת הכניסה בחזית בלבד (ללא חלונות על אף קיר)
     if (hasDoor) {
         drawGlassDoor(ctx, 102, 168, 52, 88, theme.frame);
     }
@@ -147,47 +145,25 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
+function addSideBladeSign(sg, cx, w, d, theme, seed, a) {
     const signObj = theme.sign;
     const sz = d * 0.5;
     const safeSeed = Math.abs(Math.floor(seed));
+    const dir = (safeSeed % 2) === 0 ? 1 : -1;
+    const sx = cx + dir * (w * 0.5 - 0.85);
+    const sy = 4.6;
 
-    if (hasBladeSign) {
-        const dir = (safeSeed % 2) === 0 ? 1 : -1;
-        const sx = cx + dir * (w * 0.5 - 0.85);
-        const sy = 4.6;
+    // פלטת עיגון צמודה לקיר + זרועות חיבור + שלט רחוב צדדי ללא מסגרת שחורה
+    addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.02, 0.18, 1.15, 0.12);
+    addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.55, 0.08, 0.08, 1.0);
+    addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.55, 0.08, 0.08, 1.0);
 
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.02, 0.18, 1.15, 0.12);
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.55, 0.08, 0.08, 1.0);
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.55, 0.08, 0.08, 1.0);
-
-        const bladeMatsBox = [
-            signObj.faceMat, signObj.faceMat,
-            signObj.edgeMat, signObj.edgeMat,
-            signObj.edgeMat, signObj.edgeMat
-        ];
-        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.98, 0.14, 1.05, 1.76);
-    } else {
-        const frontSizes = [
-            { sw: Math.min(w * 0.68, 8.2),  sh: 2.35 },
-            { sw: Math.min(w * 0.80, 10.5), sh: 2.85 },
-            { sw: Math.min(w * 0.88, 12.2), sh: 3.25 },
-            { sw: Math.min(w * 0.74, 9.2),  sh: 3.10 }
-        ];
-        const fSize = frontSizes[(safeSeed * 3) % frontSizes.length];
-        const doorTop = h * 0.35;
-        const maxTop = h - 0.45;
-        const availH = Math.max(1.8, maxTop - (doorTop + 0.55));
-        const finalH = Math.min(fSize.sh, availH);
-        const sy = doorTop + 0.55 + finalH * 0.5;
-
-        const frontMatsBox = [
-            signObj.edgeMat, signObj.edgeMat,
-            signObj.edgeMat, signObj.edgeMat,
-            signObj.faceMat, signObj.edgeMat
-        ];
-        addPart(sg, a.unitBox, frontMatsBox, cx, sy, sz + 0.06, fSize.sw, finalH, 0.14);
-    }
+    const bladeMatsBox = [
+        signObj.faceMat, signObj.faceMat,
+        signObj.edgeMat, signObj.edgeMat,
+        signObj.edgeMat, signObj.edgeMat
+    ];
+    addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.98, 0.14, 1.05, 1.76);
 }
 
 function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a) {
@@ -198,7 +174,6 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
 
     let w = 16, h = 10, d = 14, maxH = h;
     const safeSeed = Math.abs(Math.floor(seed));
-    const hasBladeSign = (safeSeed % 2) === 0;
 
     if (variant === 0) {
         w = 17; h = 9.6; d = 14.5; maxH = 13.8;
@@ -206,13 +181,13 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
+        addSideBladeSign(sg, 0, w, d, theme, safeSeed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
         addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
+        addSideBladeSign(sg, 0, w, d, theme, safeSeed, a);
     } else if (variant === 2) {
         w = 17; h = 11.8; d = 14.5; maxH = h;
         const mainCx = -2.2, mainW = 11.5;
@@ -220,12 +195,12 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.roofWhiteMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
         addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
-        addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, safeSeed, a);
+        addSideBladeSign(sg, mainCx, mainW, d, theme, safeSeed, a);
     } else {
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
+        addSideBladeSign(sg, 0, w, d, theme, safeSeed, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
@@ -252,22 +227,24 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 
     const pavilions = [
         { ox: -17.8, oz: -17.8, rotY: 0 },
-{ ox:  17.8, oz: -17.8, rotY: 0 },
-{ ox: -17.8, oz:  17.8, rotY: Math.PI },
-{ ox:  17.8, oz:  17.8, rotY: Math.PI }
-];
-pavilions.forEach((p, sIdx) => {
-const seed = Math.abs(gx * 5 + gz * 7 + idx * 3 + sIdx);
-const variant = seed % 4;
-const theme = a.themeSets[(Math.abs(gx * 2 + gz) + sIdx) % a.themeSets.length];
-addRetailPavilion(group, colliders, bx + p.ox, bz + p.oz, p.rotY, variant, theme, seed, a);
-});
-const treeCoords = [[0, -24], [0, 24], [-24, 0], [24, 0]];
-treeCoords.forEach(([lx, lz]) => {
-const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
-trunk.position.set(bx + lx, 1.2, bz + lz);
-const crown = new THREE.Mesh(a.crownGeo, a.treeCrownMat);
-crown.position.set(bx + lx, 3.2, bz + lz);
-group.add(trunk, crown);
-});
+        { ox:  17.8, oz: -17.8, rotY: 0 },
+        { ox: -17.8, oz:  17.8, rotY: Math.PI },
+        { ox:  17.8, oz:  17.8, rotY: Math.PI }
+    ];
+
+    pavilions.forEach((p, sIdx) => {
+        const seed = Math.abs(gx * 5 + gz * 7 + idx * 3 + sIdx);
+        const variant = seed % 4;
+        const theme = a.themeSets[(Math.abs(gx * 2 + gz) + sIdx) % a.themeSets.length];
+        addRetailPavilion(group, colliders, bx + p.ox, bz + p.oz, p.rotY, variant, theme, seed, a);
+    });
+
+    const treeCoords = [[0, -24], [0, 24], [-24, 0], [24, 0]];
+    treeCoords.forEach(([lx, lz]) => {
+        const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
+        trunk.position.set(bx + lx, 1.2, bz + lz);
+        const crown = new THREE.Mesh(a.crownGeo, a.treeCrownMat);
+        crown.position.set(bx + lx, 3.2, bz + lz);
+        group.add(trunk, crown);
+    });
 }
