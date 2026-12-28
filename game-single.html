@@ -4408,333 +4408,206 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 }
 }
 
-// --- shoppingZone.js ---
+// --- shoppingAssets.js ---
 {
 
-
 let cachedShopAssets = null;
-const _dummy = new THREE.Object3D();
 
-function markShared(item) {
+var markShared = function markShared(item) {
     item.userData.shared = true;
     return item;
 }
 
-function sharpenTexture(tex, rx = 1, ry = 1) {
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(rx, ry);
-    tex.anisotropy = 8;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = true;
-    tex.needsUpdate = true;
-    return tex;
-}
-
-function createSidewalkPlazaTex() {
-    const size = 512;
+function createPromenadeTex() {
+    const size = 256;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#a8b0ba';
+    ctx.fillStyle = '#cfc7bc';
     ctx.fillRect(0, 0, size, size);
 
-    const tile = 64;
+    const tile = 32;
     for (let y = 0; y < size; y += tile) {
         for (let x = 0; x < size; x += tile) {
-            const alt = ((x / tile + y / tile) % 2) === 0;
-            ctx.fillStyle = alt ? 'rgba(255, 255, 255, 0.04)' : 'rgba(30, 41, 59, 0.05)';
+            ctx.fillStyle = ((x / tile + y / tile) % 2 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(68,64,60,0.06)';
             ctx.fillRect(x, y, tile, tile);
         }
     }
 
-    ctx.strokeStyle = 'rgba(51, 65, 85, 0.22)';
-    ctx.lineWidth = 2;
-    for (let x = 0; x <= size; x += tile) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
-    }
-    for (let y = 0; y <= size; y += tile) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(87, 83, 78, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i <= size; i += tile) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
     }
 
-    return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    return tex;
 }
 
-function createWallVariantSet(wallHex) {
-    const variants = ['empty', 'windowOnly', 'doorOnly', 'doorAndWindow', 'twoWindowsDoor'];
-    const size = 512;
-
-    const drawOpening = (ctx, x, y, w, h, isDoor) => {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(x - 4, y - 4, w + 8, h + 4);
-        if (!isDoor) {
-            ctx.fillStyle = '#f7f2e8';
-            ctx.fillRect(x - 8, y + h, w + 16, 8);
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
-            ctx.fillRect(x - 6, y + h + 8, w + 12, 5);
-        }
-
-        const gGrad = ctx.createLinearGradient(x, y, x, y + h);
-        gGrad.addColorStop(0, isDoor ? '#273a4f' : '#3a5570');
-        gGrad.addColorStop(0.55, isDoor ? '#466280' : '#6485a6');
-        gGrad.addColorStop(1, isDoor ? '#2b3e52' : '#4a6885');
-        ctx.fillStyle = gGrad;
-        ctx.fillRect(x, y, w, h);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x, y, w, h);
-        ctx.clip();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.beginPath();
-        ctx.moveTo(x - 20, y + h * 0.65);
-        ctx.lineTo(x + w + 20, y + h * 0.15);
-        ctx.lineTo(x + w + 20, y + h * 0.38);
-        ctx.lineTo(x - 20, y + h * 0.88);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.fillRect(x, y, w, 7);
-
-        if (isDoor) {
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(x + w * 0.5 - 2, y, 4, h);
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(x + w * 0.5 - 8, y + h * 0.52, 3, 22);
-            ctx.fillRect(x + w * 0.5 + 5, y + h * 0.52, 3, 22);
-        }
-    };
-
-    return variants.map(variant => {
-        const c = document.createElement('canvas');
-        c.width = size; c.height = size;
-        const ctx = c.getContext('2d');
-
-        ctx.fillStyle = wallHex;
-        ctx.fillRect(0, 0, size, size);
-
-        for (let i = 0; i < 18; i++) {
-            const px = (i * 137 + 29) % size;
-            const py = (i * 223 + 47) % size;
-            const rad = 55 + (i % 4) * 22;
-            const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
-            grad.addColorStop(0, i % 2 === 0 ? 'rgba(95, 80, 62, 0.11)' : 'rgba(255, 255, 255, 0.14)');
-            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(px, py, rad, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        for (let i = 0; i < 1200; i++) {
-            const gx = (i * 97) % size;
-            const gy = (i * 193) % size;
-            ctx.fillStyle = i % 2 === 0 ? 'rgba(60, 50, 40, 0.06)' : 'rgba(255, 255, 255, 0.08)';
-            ctx.fillRect(gx, gy, 2, 2);
-        }
-
-        ctx.fillStyle = 'rgba(30, 41, 59, 0.18)';
-        ctx.fillRect(0, 18, size, 8);
-        ctx.fillStyle = '#f7f2e8';
-        ctx.fillRect(0, 0, size, 18);
-
-        ctx.fillStyle = '#57534e';
-        ctx.fillRect(0, size - 24, size, 24);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-        ctx.fillRect(0, size - 24, size, 3);
-
-        if (variant === 'windowOnly') {
-            drawOpening(ctx, 166, 150, 180, 215, false);
-        } else if (variant === 'doorOnly') {
-            drawOpening(ctx, 206, 145, 100, size - 169, true);
-        } else if (variant === 'doorAndWindow') {
-            drawOpening(ctx, 100, 145, 96, size - 169, true);
-            drawOpening(ctx, 250, 155, 165, 210, false);
-        } else if (variant === 'twoWindowsDoor') {
-            drawOpening(ctx, 212, 145, 88, size - 169, true);
-            drawOpening(ctx, 48, 155, 122, 210, false);
-            drawOpening(ctx, 342, 155, 122, 210, false);
-        }
-
-        const tex = sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
-        return markShared(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }));
-    });
+function createShopSignTex(title, bgHex, textHex = '#ffffff') {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, 248, 56);
+    ctx.fillStyle = textHex;
+    ctx.font = 'bold 26px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, 128, 33);
+    return new THREE.CanvasTexture(c);
 }
 
-function createGableRoofGeo() {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.5, 0);
-    shape.lineTo(0.5, 0);
-    shape.lineTo(0, 1);
-    shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
-    geo.translate(0, 0, -0.5);
-    return geo;
-}
-
-function getShopAssets() {
+var getShopAssets = function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
-    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
-    const gableGeo = markShared(createGableRoofGeo());
-
-    const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createSidewalkPlazaTex(), roughness: 0.88 }));
-
-    const baseWallSet = createWallVariantSet('#f4f1ea');
-    const softPalette = [
-        0xbfd3e6, // כחול-אפרפר עדין
-        0xc6dec6, // ירוק-מרווה עדין
-        0xe8c7c8, // ורוד-פודרה עדין
-        0xebd8b0, // חרדל-קרם עדין
-        0xd4cce3, // לבנדר-אפור רך
-        0xede4d3  // שמנת-חמה
-    ];
-
-    const roofPalette = [
-        0xc29356, // חרדל-חול מאופק
-        0x5a7fa3, // כחול-אפרפר רגוע
-        0x5b8266, // ירוק-מרווה טבעי
-        0xb86b52, // טרקוטה-חמר רכה
-        0x7e7294, // סגול-מעושן עדין
-        0x5d8b96, // טורקיז-אבן רגוע
-        0xa85d68, // בורדו-פודרה מאופק
-        0xb59a5b  // אוקר-אבן חם
-    ];
-
-    const coloredThemes = softPalette.map((hex, i) => {
-        const wallVariants = baseWallSet.map(baseMat => {
-            const m = baseMat.clone();
-            m.color.setHex(hex);
-            return markShared(m);
-        });
-        return { wallVariants };
-    });
-
-    const colorfulRoofs = roofPalette.map(hex =>
-        markShared(new THREE.MeshLambertMaterial({ color: hex }))
-    );
-
-    const poleMat = markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-    const sharedBulbMat = markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }));
-    const treeTrunkMat = markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
-    const treeCrownMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }));
-
-    const poleGeo = markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5));
-    const bulbGeo = markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45));
-    const trunkGeo = markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5));
-    const crownGeo = markShared(new THREE.DodecahedronGeometry(1.4));
-
     cachedShopAssets = {
-        unitBox, unitPlane, gableGeo, plazaMat, coloredThemes, colorfulRoofs,
-        poleMat, sharedBulbMat, treeTrunkMat, treeCrownMat,
-        poleGeo, bulbGeo, trunkGeo, crownGeo
+        unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
+        unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
+        cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 12)),
+        crownGeo: markShared(new THREE.DodecahedronGeometry(1.3, 1)),
+
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createPromenadeTex(), roughness: 0.85 })),
+        promenadeStripMat: markShared(new THREE.MeshLambertMaterial({ color: 0xdfd8ce })),
+        creamWallMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.75 })),
+        sandWallMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe7dec8, roughness: 0.78 })),
+        frameMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.3 })),
+        roofMat: markShared(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })),
+        glassMat: markShared(new THREE.MeshStandardMaterial({
+            color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.28, roughness: 0.15, metalness: 0.6
+        })),
+        awningMats: [
+            markShared(new THREE.MeshLambertMaterial({ color: 0xb85d43 })), // טרקוטה חמה
+            markShared(new THREE.MeshLambertMaterial({ color: 0x3b6e8c })), // כחול-אפרפר אלגנטי
+            markShared(new THREE.MeshLambertMaterial({ color: 0x4d7c5b }))  // ירוק-זית מאופק
+        ],
+        signMats: [
+            markShared(new THREE.MeshBasicMaterial({ map: createShopSignTex('MALL PLAZA', '#1e293b', '#f8fafc') })),
+            markShared(new THREE.MeshBasicMaterial({ map: createShopSignTex('BOUTIQUE', '#9a4630', '#fffbeb') })),
+            markShared(new THREE.MeshBasicMaterial({ map: createShopSignTex('CAFE & BAKERY', '#2c5268', '#f8fafc') })),
+            markShared(new THREE.MeshBasicMaterial({ map: createShopSignTex('TECH STORE', '#1e3a5f', '#e0f2fe') }))
+        ],
+        woodMat: markShared(new THREE.MeshLambertMaterial({ color: 0x784b2a })),
+        foliageMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2d6a4f, flatShading: true })),
+        waterMat: markShared(new THREE.MeshBasicMaterial({ color: 0x38bdf8 })),
+        bulbMat: markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 }))
     };
     return cachedShopAssets;
 }
 
-function buildWallMaterials(wallSet, seed) {
-    const s = Math.abs(Math.floor(seed)) || 0;
-    const len = wallSet.length;
-    const w0 = wallSet[(s + 1) % len];
-    const w1 = wallSet[(s + 2) % len];
-    const w2 = wallSet[(s + 3) % len];
-    const w3 = wallSet[(s + 4) % len];
-
-    return [
-        w0,         // +X
-        w1,         // -X
-        wallSet[0], // +Y
-        wallSet[0], // -Y
-        w2,         // +Z
-        w3          // -Z
-    ];
 }
 
-function addVariedStore(group, colliders, kind, x, z, rotY, seed, a) {
+// --- shoppingZone.js ---
+{
+
+const _dummy = new THREE.Object3D();
+
+function addPart(parent, geo, mat, x, y, z, w, h, d, rx = 0) {
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    if (rx) m.rotation.x = rx;
+    parent.add(m);
+    return m;
+}
+
+function addStorefrontBuilding(group, colliders, cfg, a) {
+    const { x, z, rotY, w, h, d, wallMat, awningMat, signMat, isAnchor } = cfg;
     const sg = new THREE.Group();
     sg.position.set(x, 0, z);
     sg.rotation.y = rotY;
     group.add(sg);
 
-    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-    const pushBoxCollider = (w, h, d) => {
-        colliders.push(new THREE.Box3().setFromCenterAndSize(
-            new THREE.Vector3(x, h * 0.5, z),
-            new THREE.Vector3(swap ? d : w, h, swap ? w : d)
-        ));
-    };
+    // גוף המבנה הראשי וגג עם מסגרת עליונה
+    addPart(sg, a.unitBox, wallMat, 0, h * 0.5, 0, w, h, d);
+    addPart(sg, a.unitBox, a.frameMat, 0, h + 0.25, 0, w + 0.5, 0.5, d + 0.5);
+    addPart(sg, a.unitBox, a.roofMat, 0, h + 0.55, 0, w - 0.6, 0.2, d - 0.6);
 
-    const theme = a.coloredThemes[Math.abs(seed) % a.coloredThemes.length];
-    const wallSet = theme.wallVariants;
-    const roofMat = a.colorfulRoofs[Math.abs(seed * 5 + 3) % a.colorfulRoofs.length];
-
-    if (kind === 'supermarket') {
-        const w = 24, h = 6.5, d = 14;
-        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
-        body.scale.set(w, h, d);
-        body.position.set(0, h * 0.5, 0);
-
-        const roof = new THREE.Mesh(a.unitBox, roofMat);
-        roof.scale.set(w + 0.3, 0.5, d + 0.3);
-        roof.position.set(0, h + 0.25, 0);
-
-        sg.add(body, roof);
-        pushBoxCollider(w, h, d);
-
-    } else if (kind === 'fashion') {
-        const w1 = 17, h1 = 6.0, d1 = 15;
-        const b1 = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
-        b1.scale.set(w1, h1, d1);
-        b1.position.set(0, h1 * 0.5, 0);
-
-        const r1 = new THREE.Mesh(a.unitBox, roofMat);
-        r1.scale.set(w1 + 0.3, 0.45, d1 + 0.3);
-        r1.position.set(0, h1 + 0.22, 0);
-
-        const b2 = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed + 2));
-        b2.scale.set(12, 4.2, 10);
-        b2.position.set(0, h1 + 2.3, -1.5);
-
-        const r2 = new THREE.Mesh(a.unitBox, roofMat);
-        r2.scale.set(12.3, 0.45, 10.3);
-        r2.position.set(0, h1 + 4.6, -1.5);
-
-        sg.add(b1, r1, b2, r2);
-        pushBoxCollider(w1, h1 + 4.2, d1);
-
-    } else if (kind === 'bakery') {
-        const w = 13, h = 5.6, d = 12;
-        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
-        body.scale.set(w, h, d);
-        body.position.set(0, h * 0.5, 0);
-
-        const gable = new THREE.Mesh(a.gableGeo, roofMat);
-        gable.scale.set(w + 0.6, 2.4, d + 0.6);
-        gable.position.set(0, h, 0);
-
-        sg.add(body, gable);
-        pushBoxCollider(w, h, d);
-
-    } else {
-        const w = 15, h = 11.2, d = 15;
-        const body = new THREE.Mesh(a.unitBox, buildWallMaterials(wallSet, seed));
-        body.scale.set(w, h, d);
-        body.position.set(0, h * 0.5, 0);
-
-        const roof = new THREE.Mesh(a.unitBox, roofMat);
-        roof.scale.set(w + 0.3, 0.5, d + 0.3);
-        roof.position.set(0, h + 0.25, 0);
-
-        sg.add(body, roof);
-        pushBoxCollider(w, h, d);
+    // ויטרינות זכוכית רחבות ומסגרות בחזית (+Z)
+    const fz = d * 0.5 + 0.04;
+    const bays = isAnchor ? 3 : 2;
+    const bayW = (w - 2.4) / bays;
+    for (let i = 0; i < bays; i++) {
+        const bx = -w * 0.5 + 1.2 + bayW * (i + 0.5);
+        addPart(sg, a.unitBox, a.frameMat, bx, 1.9, fz, bayW - 0.5, 3.4, 0.16);
+        addPart(sg, a.unitBox, a.glassMat, bx, 1.9, fz + 0.05, bayW - 0.9, 3.0, 0.1);
     }
+
+    // סוכך בולט ושלט תלת-ממדי מעל החזית
+    addPart(sg, a.unitBox, awningMat, 0, 3.85, fz + 0.85, w - 0.8, 0.18, 1.9, 0.24);
+    addPart(sg, a.unitBox, a.frameMat, 0, 4.75, fz + 0.15, Math.min(w * 0.65, 9.5), 1.1, 0.22);
+    addPart(sg, a.unitPlane, signMat, 0, 4.75, fz + 0.28, Math.min(w * 0.65, 9.5) - 0.3, 0.85, 1);
+
+    // קומה שנייה מדורגת לבניין העוגן הגדול
+    if (isAnchor) {
+        const h2 = 4.2, w2 = w * 0.68, d2 = d * 0.72;
+        addPart(sg, a.unitBox, a.sandWallMat, 0, h + h2 * 0.5 + 0.5, -1.0, w2, h2, d2);
+        addPart(sg, a.unitBox, a.frameMat, 0, h + h2 + 0.7, -1.0, w2 + 0.5, 0.45, d2 + 0.5);
+        addPart(sg, a.unitBox, a.glassMat, 0, h + 2.3, -1.0 + d2 * 0.5 + 0.05, w2 * 0.72, 2.2, 0.12);
+    }
+
+    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, (isAnchor ? h + 4.2 : h) * 0.5, z),
+        new THREE.Vector3(swap ? d : w, isAnchor ? h + 4.2 : h, swap ? w : d)
+    ));
 }
+
+function addPromenadeDetails(group, bx, bz, rotY, a, lamps) {
+    const pg = new THREE.Group();
+    pg.position.set(bx, 0, bz);
+    pg.rotation.y = rotY;
+    group.add(pg);
+
+    // שדרת מדרחוב מרכזית ומזרקה קטנה במרכז
+    addPart(pg, a.unitPlane, a.promenadeStripMat, 0, 0.08, 0, 62, 1, 14, -Math.PI / 2);
+    addPart(pg, a.cylGeo, a.frameMat, 0, 0.35, 0, 3.2, 0.7, 3.2);
+    addPart(pg, a.cylGeo, a.waterMat, 0, 0.62, 0, 2.7, 0.25, 2.7);
+    addPart(pg, a.cylGeo, a.creamWallMat, 0, 1.1, 0, 0.55, 1.4, 0.55);
+
+    // ספסלים ועציצים לאורך המדרחוב
+    [-14, 14].forEach(ox => {
+        [-4.2, 4.2].forEach(oz => {
+            addPart(pg, a.unitBox, a.woodMat, ox, 0.45, oz, 3.2, 0.16, 0.85);
+            addPart(pg, a.unitBox, a.frameMat, ox - 1.2, 0.25, oz, 0.2, 0.45, 0.7);
+            addPart(pg, a.unitBox, a.frameMat, ox + 1.2, 0.25, oz, 0.2, 0.45, 0.7);
+        });
+    });
+
+    const treeCoords = [[-22, -4.5], [22, -4.5], [-22, 4.5], [22, 4.5]];
+    const potsIM = new THREE.InstancedMesh(a.unitBox, a.frameMat, treeCoords.length);
+    const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.foliageMat, treeCoords.length);
+    treeCoords.forEach(([tx, tz], i) => {
+        _dummy.position.set(tx, 0.45, tz);
+        _dummy.scale.set(1.5, 0.9, 1.5);
+        _dummy.updateMatrix();
+        potsIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(tx, 2.2, tz);
+        _dummy.scale.set(0.95, 1.1, 0.95);
+        _dummy.updateMatrix();
+        crownsIM.setMatrixAt(i, _dummy.matrix);
+    });
+    pg.add(potsIM, crownsIM);
+
+    [-26, 26].forEach(lx => {
+        addPart(pg, a.cylGeo, a.frameMat, lx, 2.8, 0, 0.12, 5.6, 0.12);
+        addPart(pg, a.unitBox, a.bulbMat, lx, 5.7, 0, 0.65, 0.22, 0.65);
+    });
+    if (Array.isArray(lamps) && !lamps.includes(a.bulbMat)) lamps.push(a.bulbMat);
+}
+
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps = null) {
     const a = getShopAssets();
+    const rotSteps = Math.abs(gx + gz) % 2;
+    const rotY = rotSteps * (Math.PI / 2);
 
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(75, 75, 1);
@@ -4742,98 +4615,26 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
     plaza.position.set(bx, 0.06, bz);
     group.add(plaza);
 
-    const slots = [
-        { ox: -16.5, oz: -16.5, rotY: 0 },
-        { ox:  16.5, oz: -16.5, rotY: Math.PI / 2 },
-        { ox: -16.5, oz:  16.5, rotY: -Math.PI / 2 },
-        { ox:  16.5, oz:  16.5, rotY: Math.PI }
-    ];
-    const kinds = ['supermarket', 'fashion', 'bakery', 'tech'];
-    const shift = Math.abs(gx * 3 + gz * 5 + idx) % 4;
+    addPromenadeDetails(group, bx, bz, rotY, a, lamps);
 
-    for (let i = 0; i < 4; i++) {
-        const s = slots[i];
-        const kind = kinds[(i + shift) % 4];
-        const wallSeed = Math.abs(gx * 7 + gz * 11 + idx * 3 + i * 2);
-        addVariedStore(group, colliders, kind, bx + s.ox, bz + s.oz, s.rotY, wallSeed, a);
-    }
-
-    const lampDefs = [
-        { x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
-        { x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
-        { x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
-        { x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
-    ];
-
-    const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
-    const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
-    const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
-    const armLen = 1.6;
-
-    for (let i = 0; i < lampDefs.length; i++) {
-        const l = lampDefs[i];
-        _dummy.rotation.set(0, 0, 0);
-
-        _dummy.position.set(l.x, 3.18, l.z);
-        _dummy.scale.set(1, 1, 1);
-        _dummy.updateMatrix();
-        polesIM.setMatrixAt(i, _dummy.matrix);
-
-        _dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
-        _dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
-        _dummy.updateMatrix();
-        armsIM.setMatrixAt(i, _dummy.matrix);
-
-        _dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
-        _dummy.scale.set(1, 1, 1);
-        _dummy.updateMatrix();
-        bulbsIM.setMatrixAt(i, _dummy.matrix);
-    }
-    group.add(polesIM, armsIM, bulbsIM);
-    if (Array.isArray(lamps) && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
-
-    const seedBase = Math.abs(gx * 37.3 + gz * 91.7 + idx * 13.1);
-    const hash = (n) => {
-        const s = Math.sin(seedBase + n * 17.31) * 43758.5453;
-        return s - Math.floor(s);
+    // בניין עוגן ראשי בצד אחד + שורת 3 חנויות בוטיק מולו (כולם פונים למדרחוב)
+    const anchorCfg = {
+        x: 0, z: -17.5, rotY: 0, w: 38, h: 6.4, d: 15,
+        wallMat: a.creamWallMat, awningMat: a.awningMats[0], signMat: a.signMats[0], isAnchor: true
     };
+    const shops = [
+        { x: -16, z: 17.5, rotY: Math.PI, w: 14, h: 5.8, d: 13, wallMat: a.sandWallMat, awningMat: a.awningMats[1], signMat: a.signMats[1] },
+        { x: 0,   z: 17.5, rotY: Math.PI, w: 14, h: 6.2, d: 13, wallMat: a.creamWallMat, awningMat: a.awningMats[2], signMat: a.signMats[2] },
+        { x: 16,  z: 17.5, rotY: Math.PI, w: 14, h: 5.8, d: 13, wallMat: a.sandWallMat, awningMat: a.awningMats[0], signMat: a.signMats[3] }
+    ];
 
-    const maxTrees = 2 + (Math.abs(gx + gz + idx) % 2);
-    const chosenTrees = [];
-    for (let attempt = 0; attempt < 24 && chosenTrees.length < maxTrees; attempt++) {
-        const lx = (hash(attempt * 2) - 0.5) * 54;
-        const lz = (hash(attempt * 2 + 1) - 0.5) * 54;
-
-        const nearBuildingX = Math.abs(Math.abs(lx) - 16.5) < 14.5;
-        const nearBuildingZ = Math.abs(Math.abs(lz) - 16.5) < 14.5;
-        if (nearBuildingX && nearBuildingZ) continue;
-
-        const tooClose = chosenTrees.some(t => Math.hypot(t.lx - lx, t.lz - lz) < 14.0);
-        if (tooClose) continue;
-
-        chosenTrees.push({ lx, lz, sc: 0.85 + hash(attempt * 5 + 3) * 0.35 });
-    }
-
-    if (chosenTrees.length > 0) {
-        const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, chosenTrees.length);
-        const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, chosenTrees.length);
-
-        for (let i = 0; i < chosenTrees.length; i++) {
-            const t = chosenTrees[i];
-            _dummy.rotation.set(0, t.lx, 0);
-            _dummy.scale.set(t.sc, t.sc, t.sc);
-
-            _dummy.position.set(bx + t.lx, 1.0 * t.sc, bz + t.lz);
-            _dummy.updateMatrix();
-            trunksIM.setMatrixAt(i, _dummy.matrix);
-
-            _dummy.position.set(bx + t.lx, 2.8 * t.sc, bz + t.lz);
-            _dummy.updateMatrix();
-            crownsIM.setMatrixAt(i, _dummy.matrix);
-        }
-        group.add(trunksIM, crownsIM);
-    }
+    const rotateOffset = (ox, oz) => rotSteps === 0 ? [ox, oz] : [oz, -ox];
+    [anchorCfg, ...shops].forEach(cfg => {
+        const [rx, rz] = rotateOffset(cfg.x, cfg.z);
+        addStorefrontBuilding(group, colliders, { ...cfg, x: bx + rx, z: bz + rz, rotY: cfg.rotY + rotY }, a);
+    });
 }
+
 }
 
 // --- amusementZone.js ---
