@@ -7455,9 +7455,92 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
 }
 
 
-// --- world.js ---
+// --- seaShader.js ---
 {
 
+var createSeaSystem = function createSeaSystem() {
+    const uniforms = {
+        uTime: { value: 0 },
+        uDeepColor: { value: new THREE.Color(0x0a4d73) },
+        uShallowColor: { value: new THREE.Color(0x1b96ad) }
+    };
+
+    const material = new THREE.MeshPhongMaterial({
+        color: 0x137ca1,
+        specular: 0xe0f2fe,
+        shininess: 65
+    });
+    material.userData.shared = true;
+
+    material.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = uniforms.uTime;
+        shader.uniforms.uDeepColor = uniforms.uDeepColor;
+        shader.uniforms.uShallowColor = uniforms.uShallowColor;
+
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>\nvarying vec3 vSeaWorldPos;`)
+            .replace(
+                '#include <worldpos_vertex>',
+                `#include <worldpos_vertex>
+                vec4 wp = vec4(transformed, 1.0);
+                #ifdef USE_INSTANCING
+                    wp = instanceMatrix * wp;
+                #endif
+                wp = modelMatrix * wp;
+                vSeaWorldPos = wp.xyz;`
+            );
+
+        shader.fragmentShader = shader.fragmentShader
+            .replace(
+                '#include <common>',
+                `#include <common>
+                uniform float uTime;
+                uniform vec3 uDeepColor;
+                uniform vec3 uShallowColor;
+                varying vec3 vSeaWorldPos;
+
+                float seaWaveFast(vec2 p, float t) {
+                    vec2 q = p * 0.48 + vec2(
+                        sin(p.y * 0.24 + t * 0.65) * 0.55,
+                        cos(p.x * 0.22 - t * 0.60) * 0.55
+                    );
+                    float h = sin(q.x * 1.6 + sin(q.y * 1.3 + t * 0.9) + t * 0.95);
+                    h += sin(q.y * 2.2 - t * 1.05) * 0.5;
+                    return h * 0.24;
+                }`
+            )
+            .replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>
+                vec2 p = vSeaWorldPos.xz;
+                float h = seaWaveFast(p, uTime);
+                float swell = sin(p.x * 0.05 + p.y * 0.04 + uTime * 0.3) * 0.14;
+                float blend = clamp(0.5 + h * 0.42 + swell, 0.0, 1.0);
+                diffuseColor.rgb = mix(uDeepColor, uShallowColor, blend);`
+            )
+            .replace(
+                '#include <normal_fragment_maps>',
+                `#include <normal_fragment_maps>
+                float hVal = seaWaveFast(vSeaWorldPos.xz, uTime);
+                vec3 wavePerturb = normalize(vec3(-dFdx(hVal) * 2.4, 1.0, -dFdy(hVal) * 2.4));
+                normal = normalize(normal + (wavePerturb - vec3(0.0, 1.0, 0.0)) * 0.34);`
+            );
+    };
+
+    const update = (timeSec, isNight) => {
+        uniforms.uTime.value = timeSec;
+        uniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
+        uniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
+        material.specular.setHex(isNight ? 0x38bdf8 : 0xf0f9ff);
+    };
+
+    return { material, update };
+}
+
+}
+
+// --- world.js ---
+{
 
 const _defaultPos = new THREE.Vector3();
 
@@ -7479,13 +7562,8 @@ var World = class World {
         this.lastIsNight = null;
         this.lastAnimTime = performance.now() * 0.001;
 
-        this.waterUniforms = {
-            uTime: { value: 0 },
-            uDeepColor: { value: new THREE.Color(0x0a4d73) },
-            uShallowColor: { value: new THREE.Color(0x1b96ad) }
-        };
-        this.waterMat = this.createShaderSeaMaterial();
-        this.waterMat.userData.shared = true;
+        this.seaSystem = createSeaSystem();
+        this.waterMat = this.seaSystem.material;
 
         this.setupEnvironment();
         this.setupLights();
@@ -7494,87 +7572,13 @@ var World = class World {
         this.processChunkQueue(1, 16);
     }
 
-    createShaderSeaMaterial() {
-        const mat = new THREE.MeshPhongMaterial({
-            color: 0x137ca1,
-            specular: 0xe0f2fe,
-            shininess: 65
-        });
-
-        const uniforms = this.waterUniforms;
-        mat.onBeforeCompile = (shader) => {
-            shader.uniforms.uTime = uniforms.uTime;
-            shader.uniforms.uDeepColor = uniforms.uDeepColor;
-            shader.uniforms.uShallowColor = uniforms.uShallowColor;
-
-            shader.vertexShader = shader.vertexShader
-                .replace(
-                    '#include <common>',
-                    `#include <common>
-                    varying vec3 vSeaWorldPos;`
-                )
-                .replace(
-                    '#include <worldpos_vertex>',
-                    `#include <worldpos_vertex>
-                    vec4 wp = vec4(transformed, 1.0);
-                    #ifdef USE_INSTANCING
-                        wp = instanceMatrix * wp;
-                    #endif
-                    wp = modelMatrix * wp;
-                    vSeaWorldPos = wp.xyz;`
-                );
-
-            shader.fragmentShader = shader.fragmentShader
-                .replace(
-                    '#include <common>',
-                    `#include <common>
-                    uniform float uTime;
-                    uniform vec3 uDeepColor;
-                    uniform vec3 uShallowColor;
-                    varying vec3 vSeaWorldPos;
-
-                    float seaWaveFast(vec2 p, float t) {
-                        vec2 q = p * 0.48 + vec2(
-                            sin(p.y * 0.24 + t * 0.65) * 0.55,
-                            cos(p.x * 0.22 - t * 0.60) * 0.55
-                        );
-                        float h = sin(q.x * 1.6 + sin(q.y * 1.3 + t * 0.9) + t * 0.95);
-                        h += sin(q.y * 2.2 - t * 1.05) * 0.5;
-                        return h * 0.24;
-                    }`
-                )
-                .replace(
-                    '#include <color_fragment>',
-                    `#include <color_fragment>
-                    vec2 p = vSeaWorldPos.xz;
-                    float h = seaWaveFast(p, uTime);
-                    float swell = sin(p.x * 0.05 + p.y * 0.04 + uTime * 0.3) * 0.14;
-                    float blend = clamp(0.5 + h * 0.42 + swell, 0.0, 1.0);
-                    diffuseColor.rgb = mix(uDeepColor, uShallowColor, blend);`
-                )
-                .replace(
-                    '#include <normal_fragment_maps>',
-                    `#include <normal_fragment_maps>
-                    float hVal = seaWaveFast(vSeaWorldPos.xz, uTime);
-                    vec3 wavePerturb = normalize(vec3(-dFdx(hVal) * 2.4, 1.0, -dFdy(hVal) * 2.4));
-                    normal = normalize(normal + (wavePerturb - vec3(0.0, 1.0, 0.0)) * 0.34);`
-                );
-        };
-        return mat;
-    }
-
     disposeGroup(group) {
         group.traverse((obj) => {
-            if (obj.geometry && !obj.geometry.userData?.shared) {
-                obj.geometry.dispose();
-            }
+            if (obj.geometry && !obj.geometry.userData?.shared) obj.geometry.dispose();
             if (obj.material) {
-                if (Array.isArray(obj.material)) {
-                    for (let i = 0; i < obj.material.length; i++) {
-                        if (!obj.material[i].userData?.shared) obj.material[i].dispose();
-                    }
-                } else if (!obj.material.userData?.shared) {
-                    obj.material.dispose();
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                for (let i = 0; i < mats.length; i++) {
+                    if (!mats[i].userData?.shared) mats[i].dispose();
                 }
             }
         });
@@ -7639,25 +7643,18 @@ var World = class World {
 
         if (rebuildColliders) {
             this.colliders = [];
-            for (const chunk of this.activeChunks.values()) {
-                this.colliders.push(...chunk.chunkColliders);
-            }
+            for (const chunk of this.activeChunks.values()) this.colliders.push(...chunk.chunkColliders);
             this.lastTrafficPhase = '';
             this.lastIsNight = null;
         }
     }
 
     updateChunks(playerPos, isNight, controlMode) {
-        const radius = this.isMobile
-            ? (controlMode === 'plane' ? 2 : 1)
-            : (controlMode === 'plane' ? 3 : 2);
-
+        const radius = this.isMobile ? (controlMode === 'plane' ? 2 : 1) : (controlMode === 'plane' ? 3 : 2);
         if (this.scene.fog) {
-            if (this.isMobile) {
-                this.scene.fog.density = controlMode === 'plane' ? 0.0085 : 0.0115;
-            } else {
-                this.scene.fog.density = controlMode === 'plane' ? 0.0062 : 0.0085;
-            }
+            this.scene.fog.density = this.isMobile
+                ? (controlMode === 'plane' ? 0.0085 : 0.0115)
+                : (controlMode === 'plane' ? 0.0062 : 0.0085);
         }
 
         const pCx = Math.round(playerPos.x / this.chunkSize);
@@ -7674,13 +7671,9 @@ var World = class World {
                     const cx = pCx + dx;
                     const cz = pCz + dz;
                     if (Math.abs(cx) > 11 || Math.abs(cz) > 11) continue;
-
                     const cKey = `${cx},${cz}`;
                     needed.add(cKey);
-
-                    if (!this.activeChunks.has(cKey)) {
-                        newTasks.push({ cx, cz, cKey, dist: Math.hypot(dx, dz) });
-                    }
+                    if (!this.activeChunks.has(cKey)) newTasks.push({ cx, cz, cKey, dist: Math.hypot(dx, dz) });
                 }
             }
 
@@ -7699,17 +7692,17 @@ var World = class World {
 
             if (removedAny) {
                 this.colliders = [];
-                for (const chunk of this.activeChunks.values()) {
-                    this.colliders.push(...chunk.chunkColliders);
-                }
+                for (const chunk of this.activeChunks.values()) this.colliders.push(...chunk.chunkColliders);
             }
         }
 
         this.processChunkQueue(this.isMobile ? 1 : 2, 4);
+        this.updateLightsAndAnimations(isNight);
+    }
 
+    updateLightsAndAnimations(isNight) {
         this.timer = (this.timer + 1) % 600;
-        this.trafficPhase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
-        const phase = this.trafficPhase;
+        const phase = this.timer < 250 ? 'green' : (this.timer < 300 ? 'yellow' : 'red');
 
         if (isNight !== this.lastIsNight) {
             this.lastIsNight = isNight;
@@ -7722,51 +7715,41 @@ var World = class World {
             this.lastTrafficPhase = phase;
             for (const chunk of this.activeChunks.values()) {
                 chunk.trafficLights.forEach(tl => {
-const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
-tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
-tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
-tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
-});
-}
-}
-const timeSec = performance.now() * 0.001;
-const dt = Math.min(timeSec - this.lastAnimTime, 0.05);
-this.lastAnimTime = timeSec;
-for (const chunk of this.activeChunks.values()) {
-if (!chunk.animations || chunk.animations.length === 0) continue;
-const amusementItems = [];
-for (let i = 0; i < chunk.animations.length; i++) {
-const anim = chunk.animations[i];
-if (typeof anim === 'function') {
-anim(dt, timeSec);
-} else {
-amusementItems.push(anim);
-}
-}
-if (amusementItems.length > 0) {
-updateAmusementAnimations(amusementItems, timeSec);
-}
-}
-}
-update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
-this.updateChunks(playerPos, isNight, controlMode);
-if (this.waterUniforms) {
-this.waterUniforms.uTime.value = performance.now() * 0.001;
-this.waterUniforms.uDeepColor.value.setHex(isNight ? 0x041e30 : 0x0a4d73);
-this.waterUniforms.uShallowColor.value.setHex(isNight ? 0x0c4a6e : 0x1b96ad);
-}
-if (this.waterMat) {
-this.waterMat.specular.setHex(isNight ? 0x38bdf8 : 0xf0f9ff);
-}
-for (let i = 0; i < this.clouds.length; i++) {
-const c = this.clouds[i];
-c.position.x += 0.05;
-if (c.position.x > 1600) c.position.x = -1600;
-c.updateMatrix();
-}
-}
-}
+                    const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
+                    tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
+                    tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
+                    tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
+                });
+            }
+        }
 
+        const timeSec = performance.now() * 0.001;
+        const dt = Math.min(timeSec - this.lastAnimTime, 0.05);
+        this.lastAnimTime = timeSec;
+
+        for (const chunk of this.activeChunks.values()) {
+            if (!chunk.animations || chunk.animations.length === 0) continue;
+            const amusementItems = [];
+            for (let i = 0; i < chunk.animations.length; i++) {
+                const anim = chunk.animations[i];
+                if (typeof anim === 'function') anim(dt, timeSec);
+                else amusementItems.push(anim);
+            }
+            if (amusementItems.length > 0) updateAmusementAnimations(amusementItems, timeSec);
+        }
+    }
+
+    update(playerPos = _defaultPos, isNight = false, controlMode = 'player') {
+        this.updateChunks(playerPos, isNight, controlMode);
+        this.seaSystem.update(performance.now() * 0.001, isNight);
+        for (let i = 0; i < this.clouds.length; i++) {
+            const c = this.clouds[i];
+            c.position.x += 0.05;
+            if (c.position.x > 1600) c.position.x = -1600;
+            c.updateMatrix();
+        }
+    }
+}
 
 }
 
