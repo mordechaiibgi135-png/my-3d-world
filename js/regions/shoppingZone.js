@@ -1,4 +1,8 @@
+הגדרתי צבע שולט, חי וברור למרכז הקניות — כחול-טורקיז ימי / כחול אדריכלי עשיר (#2b6cb0, #2c7a7b, #3182ce, #285e61) בתוך js/regions/shoppingZone.js, כך שמרגע שמסתכלים מרחוק אי אפשר להתבלבל — זה נראה כמו אזור מסחרי מודרני ומרשים בעל זהות צבע חזקה (לא לבן, לא שחור, ולא בז' חיוור).
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -87,12 +91,12 @@ function createCleanSignTex(label, bgHex) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    // גוון שולט ואחיד לכל מרכז הקניות: אבן חול-טרוורטין חמה (לא לבן ולא שחור)
+    // צבע שולט, עשיר וברור למרכז הקניות: טורקיז-כחול אדריכלי עמוק (מובחן מרחוק)
     const themes = [
-        { cladding: 'stone',  wall: '#c9b79c', slat: 'rgba(68,51,34,0.16)', frame: '#3e3226' },
-        { cladding: 'slats',  wall: '#bfa98a', slat: 'rgba(68,51,34,0.24)', frame: '#3e3226' },
-        { cladding: 'blocks', wall: '#b59e7e', slat: 'rgba(68,51,34,0.20)', frame: '#33281e' },
-        { cladding: 'stone',  wall: '#d2c2a8', slat: 'rgba(68,51,34,0.14)', frame: '#4a3c2e' }
+        { cladding: 'stone',  wall: '#2b6cb0', slat: 'rgba(15,23,42,0.22)', frame: '#1a365d' },
+        { cladding: 'slats',  wall: '#2c7a7b', slat: 'rgba(15,23,42,0.26)', frame: '#1d4044' },
+        { cladding: 'blocks', wall: '#3182ce', slat: 'rgba(15,23,42,0.20)', frame: '#1e3a5f' },
+        { cladding: 'stone',  wall: '#285e61', slat: 'rgba(15,23,42,0.24)', frame: '#16383a' }
     ];
 
     const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
@@ -102,8 +106,8 @@ function getShopAssets() {
             set[l] = markShared(new THREE.MeshStandardMaterial({
                 color: 0xffffff,
                 map: createFacadeTex(t, l),
-                roughness: 0.55,
-                metalness: 0.08
+                roughness: 0.48,
+                metalness: 0.15
             }));
         });
         return set;
@@ -111,7 +115,7 @@ function getShopAssets() {
 
     const signConfigs = [
         { label: 'BOUTIQUE', bg: '#991b1b', hex: 0x991b1b },
-        { label: 'CAFE',     bg: '#1e40af', hex: 0x1e40af },
+        { label: 'CAFE',     bg: '#b45309', hex: 0xb45309 },
         { label: 'MARKET',   bg: '#065f46', hex: 0x065f46 },
         { label: 'STUDIO',   bg: '#9a3412', hex: 0x9a3412 },
         { label: 'GALLERY',  bg: '#5b21b6', hex: 0x5b21b6 },
@@ -131,8 +135,8 @@ function getShopAssets() {
 
         themeSets,
         signs,
-        trimStoneMat: markShared(new THREE.MeshStandardMaterial({ color: 0xdfd3c0, roughness: 0.6 })),
-        darkBronzeMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3e3226, roughness: 0.5, metalness: 0.35 })),
+        trimStoneMat: markShared(new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.5, metalness: 0.2 })),
+        darkBronzeMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1a365d, roughness: 0.45, metalness: 0.4 })),
         plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })),
         grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
         treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
@@ -179,7 +183,6 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
         ];
         addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.95, 0.14, 1.05, 1.85);
     } else {
-        // שלטי חזית ענקיים במגוון גדלים, צמודים לקיר וברווח בטוח מעל הדלת ומתחת לגג
         const frontSizes = [
             { sw: Math.min(w * 0.68, 8.2),  sh: 2.35 },
             { sw: Math.min(w * 0.80, 10.5), sh: 2.85 },
@@ -251,8 +254,9 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-plaza.scale.set(63, 63, 1);
-plaza.rotation.x = -Math.PI / 2;
+    plaza.scale.set(63, 63, 1);
+    plaza.rotation.x = -Math.PI / 2;
+השתמש בקוד בזהירות.
 plaza.position.set(bx, 0.12, bz);
 group.add(plaza);
 const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
@@ -281,3 +285,11 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
