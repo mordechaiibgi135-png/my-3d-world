@@ -4524,132 +4524,127 @@ var getShopAssets = function getShopAssets() {
 // --- shoppingZone.js ---
 {
 
-const _dummy = new THREE.Object3D();
-
-function addPart(parent, geo, mat, x, y, z, w, h, d, rx = 0) {
+function addBox(parent, geo, mat, x, y, z, w, h, d) {
     const m = new THREE.Mesh(geo, mat);
     m.scale.set(w, h, d);
     m.position.set(x, y, z);
-    if (rx) m.rotation.x = rx;
     parent.add(m);
     return m;
 }
 
-function addStorefrontBuilding(group, colliders, cfg, a) {
-    const { x, z, rotY, w, h, d, wallMat, awningMat, signMat, isAnchor } = cfg;
+function addEntrancePortal(sg, w, d, signMat, a) {
+    const fz = d * 0.5;
+    // מפתן כניסה מוגבה + מסגרת פלדה כהה + דלת כפולה מוכנה לכניסה עתידית
+    addBox(sg, a.unitBox, a.walkwayMat, 0, 0.08, fz + 1.1, 4.4, 0.16, 2.2);
+    addBox(sg, a.unitBox, a.steelDarkMat, 0, 1.55, fz + 0.06, 3.0, 3.1, 0.22);
+    addBox(sg, a.unitBox, a.doorInteriorMat, 0, 1.45, fz + 0.08, 2.5, 2.8, 0.14);
+    addBox(sg, a.unitBox, a.steelDarkMat, 0, 1.45, fz + 0.16, 0.12, 2.8, 0.08);
+
+    // גגון פלדה דק ומודרני + שלט חנות מעל הכניסה
+    addBox(sg, a.unitBox, a.steelDarkMat, 0, 3.35, fz + 0.9, 5.2, 0.18, 1.8);
+    addBox(sg, a.unitBox, a.steelDarkMat, 0, 4.25, fz + 0.14, Math.min(w * 0.55, 7.2), 1.05, 0.2);
+    const signPlane = new THREE.Mesh(a.unitPlane, signMat);
+    signPlane.scale.set(Math.min(w * 0.55, 7.2) - 0.24, 0.82, 1);
+    signPlane.position.set(0, 4.25, fz + 0.26);
+    sg.add(signPlane);
+
+    // ויטרינות זכוכית משני צידי הדלת
+    const sideOffset = w * 0.28;
+    const winW = Math.max(2.6, w * 0.28);
+    [-sideOffset, sideOffset].forEach(wx => {
+        if (Math.abs(wx) + winW * 0.5 < w * 0.46) {
+            addBox(sg, a.unitBox, a.steelDarkMat, wx, 1.75, fz + 0.04, winW, 2.6, 0.14);
+            addBox(sg, a.unitBox, a.glassDarkMat, wx, 1.75, fz + 0.09, winW - 0.3, 2.3, 0.08);
+        }
+    });
+}
+
+function addDetachedStore(group, colliders, kind, x, z, rotY, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0, z);
     sg.rotation.y = rotY;
     group.add(sg);
 
-    // גוף המבנה הראשי וגג עם מסגרת עליונה
-    addPart(sg, a.unitBox, wallMat, 0, h * 0.5, 0, w, h, d);
-    addPart(sg, a.unitBox, a.frameMat, 0, h + 0.25, 0, w + 0.5, 0.5, d + 0.5);
-    addPart(sg, a.unitBox, a.roofMat, 0, h + 0.55, 0, w - 0.6, 0.2, d - 0.6);
+    let w = 15, h = 5.4, d = 12, totalH = h;
 
-    // ויטרינות זכוכית רחבות ומסגרות בחזית (+Z)
-    const fz = d * 0.5 + 0.04;
-    const bays = isAnchor ? 3 : 2;
-    const bayW = (w - 2.4) / bays;
-    for (let i = 0; i < bays; i++) {
-        const bx = -w * 0.5 + 1.2 + bayW * (i + 0.5);
-        addPart(sg, a.unitBox, a.frameMat, bx, 1.9, fz, bayW - 0.5, 3.4, 0.16);
-        addPart(sg, a.unitBox, a.glassMat, bx, 1.9, fz + 0.05, bayW - 0.9, 3.0, 0.1);
-    }
+    if (kind === 'market') {
+        w = 19; h = 5.6; d = 13; totalH = h;
+        addBox(sg, a.unitBox, a.stuccoLightMat, 0, h * 0.5, 0, w, h, d);
+        addBox(sg, a.unitBox, a.woodMat, 0, h * 0.5, d * 0.5 - 0.1, w - 0.4, h - 0.2, 0.25);
+        addBox(sg, a.unitBox, a.roofDarkMat, 0, h + 0.25, 0, w + 0.4, 0.5, d + 0.4);
+        addEntrancePortal(sg, w, d, a.signs.market, a);
 
-    // סוכך בולט ושלט תלת-ממדי מעל החזית
-    addPart(sg, a.unitBox, awningMat, 0, 3.85, fz + 0.85, w - 0.8, 0.18, 1.9, 0.24);
-    addPart(sg, a.unitBox, a.frameMat, 0, 4.75, fz + 0.15, Math.min(w * 0.65, 9.5), 1.1, 0.22);
-    addPart(sg, a.unitPlane, signMat, 0, 4.75, fz + 0.28, Math.min(w * 0.65, 9.5) - 0.3, 0.85, 1);
+    } else if (kind === 'fashion') {
+        w = 15; h = 5.2; d = 12; totalH = 8.8;
+        addBox(sg, a.unitBox, a.stuccoLightMat, 0, h * 0.5, 0, w, h, d);
+        addBox(sg, a.unitBox, a.steelDarkMat, 0, h + 0.15, 0, w + 0.4, 0.3, d + 0.4);
+        // קומה שנייה נסוגה מעט לאחור
+        addBox(sg, a.unitBox, a.concreteMat, 0, h + 1.8, -1.0, w - 3.2, 3.4, d - 2.4);
+        addBox(sg, a.unitBox, a.glassDarkMat, 0, h + 1.8, -1.0 + (d - 2.4) * 0.5 + 0.04, w - 5.2, 2.0, 0.1);
+        addBox(sg, a.unitBox, a.roofDarkMat, 0, h + 3.6, -1.0, w - 2.8, 0.3, d - 2.0);
+        addEntrancePortal(sg, w, d, a.signs.fashion, a);
 
-    // קומה שנייה מדורגת לבניין העוגן הגדול
-    if (isAnchor) {
-        const h2 = 4.2, w2 = w * 0.68, d2 = d * 0.72;
-        addPart(sg, a.unitBox, a.sandWallMat, 0, h + h2 * 0.5 + 0.5, -1.0, w2, h2, d2);
-        addPart(sg, a.unitBox, a.frameMat, 0, h + h2 + 0.7, -1.0, w2 + 0.5, 0.45, d2 + 0.5);
-        addPart(sg, a.unitBox, a.glassMat, 0, h + 2.3, -1.0 + d2 * 0.5 + 0.05, w2 * 0.72, 2.2, 0.12);
+    } else if (kind === 'cafe') {
+        w = 13; h = 4.8; d = 11; totalH = h + 2.0;
+        addBox(sg, a.unitBox, a.woodMat, 0, h * 0.5, 0, w, h, d);
+        const gable = new THREE.Mesh(a.gableGeo, a.roofDarkMat);
+        gable.scale.set(w + 0.8, 2.0, d + 0.8);
+        gable.position.set(0, h, 0);
+        sg.add(gable);
+        addEntrancePortal(sg, w, d, a.signs.cafe, a);
+        // שולחן ישיבה חיצוני קטן ליד הכניסה
+        addBox(sg, a.cylGeo, a.steelDarkMat, 4.4, 0.4, d * 0.5 + 2.0, 0.8, 0.8, 0.8);
+        addBox(sg, a.cylGeo, a.woodMat, 4.4, 0.82, d * 0.5 + 2.0, 1.3, 0.08, 1.3);
+
+    } else {
+        w = 15; h = 5.8; d = 12; totalH = h;
+        addBox(sg, a.unitBox, a.concreteMat, 0, h * 0.5, 0, w, h, d);
+        addBox(sg, a.unitBox, a.steelDarkMat, 0, h + 0.3, 0, w + 0.6, 0.6, d + 0.6);
+        addEntrancePortal(sg, w, d, a.signs.tech, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(x, (isAnchor ? h + 4.2 : h) * 0.5, z),
-        new THREE.Vector3(swap ? d : w, isAnchor ? h + 4.2 : h, swap ? w : d)
+        new THREE.Vector3(x, totalH * 0.5, z),
+        new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
     ));
-}
-
-function addPromenadeDetails(group, bx, bz, rotY, a, lamps) {
-    const pg = new THREE.Group();
-    pg.position.set(bx, 0, bz);
-    pg.rotation.y = rotY;
-    group.add(pg);
-
-    // שדרת מדרחוב מרכזית ומזרקה קטנה במרכז
-    addPart(pg, a.unitPlane, a.promenadeStripMat, 0, 0.08, 0, 62, 1, 14, -Math.PI / 2);
-    addPart(pg, a.cylGeo, a.frameMat, 0, 0.35, 0, 3.2, 0.7, 3.2);
-    addPart(pg, a.cylGeo, a.waterMat, 0, 0.62, 0, 2.7, 0.25, 2.7);
-    addPart(pg, a.cylGeo, a.creamWallMat, 0, 1.1, 0, 0.55, 1.4, 0.55);
-
-    // ספסלים ועציצים לאורך המדרחוב
-    [-14, 14].forEach(ox => {
-        [-4.2, 4.2].forEach(oz => {
-            addPart(pg, a.unitBox, a.woodMat, ox, 0.45, oz, 3.2, 0.16, 0.85);
-            addPart(pg, a.unitBox, a.frameMat, ox - 1.2, 0.25, oz, 0.2, 0.45, 0.7);
-            addPart(pg, a.unitBox, a.frameMat, ox + 1.2, 0.25, oz, 0.2, 0.45, 0.7);
-        });
-    });
-
-    const treeCoords = [[-22, -4.5], [22, -4.5], [-22, 4.5], [22, 4.5]];
-    const potsIM = new THREE.InstancedMesh(a.unitBox, a.frameMat, treeCoords.length);
-    const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.foliageMat, treeCoords.length);
-    treeCoords.forEach(([tx, tz], i) => {
-        _dummy.position.set(tx, 0.45, tz);
-        _dummy.scale.set(1.5, 0.9, 1.5);
-        _dummy.updateMatrix();
-        potsIM.setMatrixAt(i, _dummy.matrix);
-
-        _dummy.position.set(tx, 2.2, tz);
-        _dummy.scale.set(0.95, 1.1, 0.95);
-        _dummy.updateMatrix();
-        crownsIM.setMatrixAt(i, _dummy.matrix);
-    });
-    pg.add(potsIM, crownsIM);
-
-    [-26, 26].forEach(lx => {
-        addPart(pg, a.cylGeo, a.frameMat, lx, 2.8, 0, 0.12, 5.6, 0.12);
-        addPart(pg, a.unitBox, a.bulbMat, lx, 5.7, 0, 0.65, 0.22, 0.65);
-    });
-    if (Array.isArray(lamps) && !lamps.includes(a.bulbMat)) lamps.push(a.bulbMat);
 }
 
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx, lamps = null) {
     const a = getShopAssets();
-    const rotSteps = Math.abs(gx + gz) % 2;
-    const rotY = rotSteps * (Math.PI / 2);
 
-    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-    plaza.scale.set(75, 75, 1);
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(bx, 0.06, bz);
-    group.add(plaza);
+    // ריצוף רחב של מתחם הקניות + שבילי הליכה מצטלבים בין 4 החנויות הנפרדות
+    addBox(group, a.unitPlane, a.pavingMat, bx, 0.05, bz, 75, 1, 75).rotation.x = -Math.PI / 2;
+    addBox(group, a.unitPlane, a.walkwayMat, bx, 0.065, bz, 64, 1, 10).rotation.x = -Math.PI / 2;
+    addBox(group, a.unitPlane, a.walkwayMat, bx, 0.065, bz, 10, 1, 64).rotation.x = -Math.PI / 2;
 
-    addPromenadeDetails(group, bx, bz, rotY, a, lamps);
-
-    // בניין עוגן ראשי בצד אחד + שורת 3 חנויות בוטיק מולו (כולם פונים למדרחוב)
-    const anchorCfg = {
-        x: 0, z: -17.5, rotY: 0, w: 38, h: 6.4, d: 15,
-        wallMat: a.creamWallMat, awningMat: a.awningMats[0], signMat: a.signMats[0], isAnchor: true
-    };
-    const shops = [
-        { x: -16, z: 17.5, rotY: Math.PI, w: 14, h: 5.8, d: 13, wallMat: a.sandWallMat, awningMat: a.awningMats[1], signMat: a.signMats[1] },
-        { x: 0,   z: 17.5, rotY: Math.PI, w: 14, h: 6.2, d: 13, wallMat: a.creamWallMat, awningMat: a.awningMats[2], signMat: a.signMats[2] },
-        { x: 16,  z: 17.5, rotY: Math.PI, w: 14, h: 5.8, d: 13, wallMat: a.sandWallMat, awningMat: a.awningMats[0], signMat: a.signMats[3] }
+    // 4 חנויות עצמאיות עם מרווחים גדולים ביניהן, כל אחת פונה לשביל המרכזי
+    const placements = [
+        { ox: -17.5, oz: -17.0, rotY: 0 },
+        { ox:  17.5, oz: -17.0, rotY: 0 },
+        { ox: -17.5, oz:  17.0, rotY: Math.PI },
+        { ox:  17.5, oz:  17.0, rotY: Math.PI }
     ];
+    const kinds = ['market', 'fashion', 'cafe', 'tech'];
+    const shift = Math.abs(gx * 3 + gz * 5 + idx) % 4;
 
-    const rotateOffset = (ox, oz) => rotSteps === 0 ? [ox, oz] : [oz, -ox];
-    [anchorCfg, ...shops].forEach(cfg => {
-        const [rx, rz] = rotateOffset(cfg.x, cfg.z);
-        addStorefrontBuilding(group, colliders, { ...cfg, x: bx + rx, z: bz + rz, rotY: cfg.rotY + rotY }, a);
+    placements.forEach((p, i) => {
+        const kind = kinds[(i + shift) % 4];
+        addDetachedStore(group, colliders, kind, bx + p.ox, bz + p.oz, p.rotY, a);
     });
+
+    // תאורת רחוב נמוכה ועצים בעציצים בצומת השבילים
+    [[-6.5, -6.5], [6.5, 6.5]].forEach(([lx, lz]) => {
+        addBox(group, a.cylGeo, a.steelDarkMat, bx + lx, 2.4, bz + lz, 0.1, 4.8, 0.1);
+        addBox(group, a.unitBox, a.bulbMat, bx + lx, 4.85, bz + lz, 0.55, 0.18, 0.55);
+    });
+    [[6.5, -6.5], [-6.5, 6.5]].forEach(([tx, tz]) => {
+        addBox(group, a.unitBox, a.concreteMat, bx + tx, 0.4, bz + tz, 1.4, 0.8, 1.4);
+        const crown = new THREE.Mesh(a.crownGeo, a.foliageMat);
+        crown.position.set(bx + tx, 2.0, bz + tz);
+        group.add(crown);
+    });
+    if (Array.isArray(lamps) && !lamps.includes(a.bulbMat)) lamps.push(a.bulbMat);
 }
 
 }
