@@ -1,4 +1,13 @@
+תיקנתי את הריצוד של התושבת שמחברת את שלטי הרחוב לקיר, והחזרתי לכל השלטים (גם לשלטי הרחוב וגם לשלטי החזית הגדולים) את הצבעים העשירים והמובחנים — תוך שמירה על המבנים בשחור-לבן והגגות האחידים.
 
+מה תיקנתי עכשיו ב־js/regions/shoppingZone.js?
+
+• ביטול הריצוד של חיבור השלט לקיר: פלטת החיבור לקיר (z = sz + 0.07, depth = 0.14) חפפה בדיוק במישור הקיר (z = sz), מה שגרם לריצוד. הזזתי את פלטת החיבור מעט החוצה (z = sz + 0.09, depth = 0.16) וחיברתי את הזרועות האופקיות ואת לוח השלט עם מרווחים נקיים בלי שום חפיפת משטחים.
+• השלטים עצמם צבעוניים ובולטים על רקע הבניינים בשחור-לבן: החזרתי לשלטים (גם לשלטי הרחוב הצדדיים וגם לשלטי החזית הגדולים) את 6 הצבעים העשירים והיפים (#991b1b בורדו, #1e40af כחול רויאל, #065f46 ירוק יער, #9a3412 טרקוטה, #5b21b6 סגול שזיף, #b45309 אוקר-חם), כך שהם קופצים לעין ומוסיפים חיים על הרקע הנקי של החנויות.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -60,7 +69,7 @@ function createFacadeTex(theme, layout) {
     return tex;
 }
 
-function createCleanSignTex(label, bgHex, textHex) {
+function createCleanSignTex(label, bgHex) {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 192;
@@ -69,11 +78,11 @@ function createCleanSignTex(label, bgHex, textHex) {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, 512, 192);
 
-    ctx.strokeStyle = textHex === '#ffffff' ? 'rgba(255,255,255,0.4)' : 'rgba(15,23,42,0.35)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
     ctx.lineWidth = 5;
     ctx.strokeRect(10, 10, 492, 172);
 
-    ctx.fillStyle = textHex;
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 74px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -88,19 +97,19 @@ function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
     const configs = [
-        { cladding: 'stone',  wall: '#f8fafc', slat: 'rgba(15,23,42,0.08)', frame: '#0f172a', label: 'BOUTIQUE', signBg: '#0f172a', signText: '#ffffff', signHex: 0x0f172a },
-        { cladding: 'slats',  wall: '#1e293b', slat: 'rgba(255,255,255,0.08)', frame: '#0f172a', label: 'CAFE',     signBg: '#f8fafc', signText: '#0f172a', signHex: 0xf8fafc },
-        { cladding: 'blocks', wall: '#e2e8f0', slat: 'rgba(15,23,42,0.12)', frame: '#1e293b', label: 'MARKET',   signBg: '#1e293b', signText: '#ffffff', signHex: 0x1e293b },
-        { cladding: 'slats',  wall: '#334155', slat: 'rgba(255,255,255,0.07)', frame: '#0f172a', label: 'STUDIO',   signBg: '#f1f5f9', signText: '#0f172a', signHex: 0xf1f5f9 },
-        { cladding: 'stone',  wall: '#f1f5f9', slat: 'rgba(15,23,42,0.10)', frame: '#1e293b', label: 'GALLERY',  signBg: '#0f172a', signText: '#ffffff', signHex: 0x0f172a },
-        { cladding: 'blocks', wall: '#0f172a', slat: 'rgba(255,255,255,0.09)', frame: '#020617', label: 'TECH',     signBg: '#f8fafc', signText: '#0f172a', signHex: 0xf8fafc }
+        { cladding: 'stone',  wall: '#f8fafc', slat: 'rgba(15,23,42,0.08)', frame: '#0f172a', label: 'BOUTIQUE', signBg: '#991b1b', signHex: 0x991b1b },
+        { cladding: 'slats',  wall: '#1e293b', slat: 'rgba(255,255,255,0.08)', frame: '#0f172a', label: 'CAFE',     signBg: '#1e40af', signHex: 0x1e40af },
+        { cladding: 'blocks', wall: '#e2e8f0', slat: 'rgba(15,23,42,0.12)', frame: '#1e293b', label: 'MARKET',   signBg: '#065f46', signHex: 0x065f46 },
+        { cladding: 'slats',  wall: '#334155', slat: 'rgba(255,255,255,0.07)', frame: '#0f172a', label: 'STUDIO',   signBg: '#9a3412', signHex: 0x9a3412 },
+        { cladding: 'stone',  wall: '#f1f5f9', slat: 'rgba(15,23,42,0.10)', frame: '#1e293b', label: 'GALLERY',  signBg: '#5b21b6', signHex: 0x5b21b6 },
+        { cladding: 'blocks', wall: '#0f172a', slat: 'rgba(255,255,255,0.09)', frame: '#020617', label: 'TECH',     signBg: '#b45309', signHex: 0xb45309 }
     ];
 
     const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
     const themeSets = configs.map(t => {
         const set = {
             sign: {
-                faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg, t.signText) })),
+                faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg) })),
                 edgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.signHex }))
             }
         };
@@ -160,16 +169,17 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
         const sx = cx + dir * (w * 0.5 - 0.85);
         const sy = 4.6;
 
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.07, 0.14, 1.1, 0.14);
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.85, 0.08, 0.08, 1.5);
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.85, 0.08, 0.08, 1.5);
+        // הפרדת מישורים ברורה ללא שום חפיפה שגורמת לריצוד
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.09, 0.16, 1.15, 0.14);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.92, 0.08, 0.08, 1.48);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.92, 0.08, 0.08, 1.48);
 
         const bladeMatsBox = [
             signObj.faceMat, signObj.faceMat,
             signObj.edgeMat, signObj.edgeMat,
             signObj.edgeMat, signObj.edgeMat
         ];
-        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.95, 0.14, 1.05, 1.85);
+        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 1.08, 0.14, 1.05, 1.76);
     } else {
         const frontSizes = [
             { sw: Math.min(w * 0.68, 8.2),  sh: 2.35 },
@@ -189,7 +199,7 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
             signObj.edgeMat, signObj.edgeMat,
             signObj.faceMat, signObj.edgeMat
         ];
-        addPart(sg, a.unitBox, frontMatsBox, cx, sy, sz + 0.07, fSize.sw, finalH, 0.14);
+        addPart(sg, a.unitBox, frontMatsBox, cx, sy, sz + 0.09, fSize.sw, finalH, 0.14);
     }
 }
 
@@ -233,8 +243,9 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-colliders.push(new THREE.Box3().setFromCenterAndSize(
-new THREE.Vector3(x, maxH * 0.5, z),
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, maxH * 0.5, z),
+השתמש בקוד בזהירות.
 new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
 ));
 }
@@ -271,3 +282,11 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
