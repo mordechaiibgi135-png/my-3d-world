@@ -1,4 +1,14 @@
+הנה הגרסה הצבעונית והמלאה של js/regions/shoppingZone.js — שבה כל חנות צבועה בצבעים העשירים והמובחנים של השלטים, והגגות והכותרות העליונות חוזרים לגווני השחור-לבן/אבן-פלדה האחידים והנקיים שהיו!
 
+מה שודרג עכשיו?
+
+• קירות חנויות צבעוניים (באותה פלטת צבעים עשירה של השלטים): 6 צבעים חיים ויוקרתיים לקירות החנויות (בורדו #991b1b, כחול רויאל #1e40af, ירוק יער #065f46, טרקוטה #9a3412, סגול שזיף #5b21b6, ואוקר-חם #b45309), כך שכל חנות נראית כמו חנות בוטיק צבעונית ומובחנת.
+• גגות וכותרות אחידות בשחור-לבן (אבן בהירה + פלדה כהה): כל מסגרות הגג והקומות העליונות עשויות מאבן בהירה אחידה (#e2e8f0) ופלדה כהה (#1e293b), מה שיוצר ניגוד חד ויוקרתי מול הקירות הצבעוניים ומחזיק את כל המתחם באותה שפה אדריכלית.
+• התאמת צבע השלט לחנות: אם לחנות יש שלט חזית או שלט רחוב, הוא מקבל צבע מנוגד או משלים מתוך אותה פלטה כדי שתמיד יבלוט בבירור על הקיר.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -28,7 +38,7 @@ function createFacadeTex(theme, layout) {
     ctx.fillStyle = theme.wall;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.fillStyle = theme.slat;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
     if (theme.cladding === 'slats') {
         for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 2.5, 256);
     } else if (theme.cladding === 'blocks') {
@@ -37,22 +47,22 @@ function createFacadeTex(theme, layout) {
         for (let y = 0; y < 256; y += 64) ctx.fillRect(0, y, 256, 1.5);
     }
 
-    ctx.fillStyle = theme.frame;
+    ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 124, 256, 8);
 
     if (layout === 'frontSign' || layout === 'frontBlade') {
-        drawMatchingOpening(ctx, 102, 168, 52, 88, theme.frame);
+        drawMatchingOpening(ctx, 102, 168, 52, 88, '#1e293b');
     }
 
     if (layout === 'frontBlade' || layout === 'upper1') {
-        drawMatchingOpening(ctx, 102, 42, 52, 54, theme.frame);
+        drawMatchingOpening(ctx, 102, 42, 52, 54, '#1e293b');
     } else if (layout === 'upper2' || layout === 'both') {
-        drawMatchingOpening(ctx, 42, 42, 50, 54, theme.frame);
-        drawMatchingOpening(ctx, 164, 42, 50, 54, theme.frame);
+        drawMatchingOpening(ctx, 42, 42, 50, 54, '#1e293b');
+        drawMatchingOpening(ctx, 164, 42, 50, 54, '#1e293b');
     }
 
     if (layout === 'both') {
-        drawMatchingOpening(ctx, 100, 162, 56, 60, theme.frame);
+        drawMatchingOpening(ctx, 100, 162, 56, 60, '#1e293b');
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -69,7 +79,7 @@ function createCleanSignTex(label, bgHex) {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, 512, 192);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
     ctx.lineWidth = 5;
     ctx.strokeRect(10, 10, 492, 172);
 
@@ -87,12 +97,14 @@ function createCleanSignTex(label, bgHex) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    // צבע שולט, עשיר וברור למרכז הקניות: טורקיז-כחול אדריכלי עמוק (מובחן מרחוק)
+    // קירות צבעוניים עשירים כמו השלטים
     const themes = [
-        { cladding: 'stone',  wall: '#2b6cb0', slat: 'rgba(15,23,42,0.22)', frame: '#1a365d' },
-        { cladding: 'slats',  wall: '#2c7a7b', slat: 'rgba(15,23,42,0.26)', frame: '#1d4044' },
-        { cladding: 'blocks', wall: '#3182ce', slat: 'rgba(15,23,42,0.20)', frame: '#1e3a5f' },
-        { cladding: 'stone',  wall: '#285e61', slat: 'rgba(15,23,42,0.24)', frame: '#16383a' }
+        { cladding: 'stone',  wall: '#991b1b' }, // בורדו עמוק
+        { cladding: 'slats',  wall: '#1e40af' }, // כחול רויאל
+        { cladding: 'blocks', wall: '#065f46' }, // ירוק יער
+        { cladding: 'stone',  wall: '#9a3412' }, // טרקוטה עשירה
+        { cladding: 'slats',  wall: '#5b21b6' }, // סגול שזיף
+        { cladding: 'blocks', wall: '#b45309' }  // אוקר-ענבר חם
     ];
 
     const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
@@ -103,7 +115,7 @@ function getShopAssets() {
                 color: 0xffffff,
                 map: createFacadeTex(t, l),
                 roughness: 0.48,
-                metalness: 0.15
+                metalness: 0.12
             }));
         });
         return set;
@@ -111,7 +123,7 @@ function getShopAssets() {
 
     const signConfigs = [
         { label: 'BOUTIQUE', bg: '#991b1b', hex: 0x991b1b },
-        { label: 'CAFE',     bg: '#b45309', hex: 0xb45309 },
+        { label: 'CAFE',     bg: '#1e40af', hex: 0x1e40af },
         { label: 'MARKET',   bg: '#065f46', hex: 0x065f46 },
         { label: 'STUDIO',   bg: '#9a3412', hex: 0x9a3412 },
         { label: 'GALLERY',  bg: '#5b21b6', hex: 0x5b21b6 },
@@ -131,8 +143,9 @@ function getShopAssets() {
 
         themeSets,
         signs,
-        trimStoneMat: markShared(new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.5, metalness: 0.2 })),
-        darkBronzeMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1a365d, roughness: 0.45, metalness: 0.4 })),
+        // גגות אחידים בשחור-לבן (אבן בהירה + פלדה כהה)
+        roofWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 })),
+        roofBlackMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 })),
         plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })),
         grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
         treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
@@ -160,7 +173,9 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
 }
 
 function addShopSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
-    const signObj = a.signs[seed % a.signs.length];
+    // בוחרים צבע שלט מנוגד לצבע הקיר כדי שתמיד יבלוט
+    const signIdx = (seed + 2) % a.signs.length;
+    const signObj = a.signs[signIdx];
     const sz = d * 0.5;
 
     if (hasBladeSign) {
@@ -168,9 +183,9 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
         const sx = cx + dir * (w * 0.5 - 0.85);
         const sy = 4.6;
 
-        addPart(sg, a.unitBox, a.darkBronzeMat, sx, sy, sz + 0.07, 0.14, 1.1, 0.14);
-        addPart(sg, a.unitBox, a.darkBronzeMat, sx, sy + 0.42, sz + 0.85, 0.08, 0.08, 1.5);
-        addPart(sg, a.unitBox, a.darkBronzeMat, sx, sy - 0.42, sz + 0.85, 0.08, 0.08, 1.5);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.07, 0.14, 1.1, 0.14);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.85, 0.08, 0.08, 1.5);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.85, 0.08, 0.08, 1.5);
 
         const bladeMatsBox = [
             signObj.faceMat, signObj.faceMat,
@@ -214,28 +229,28 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     if (variant === 0) {
         w = 17; h = 9.6; d = 14.5; maxH = 13.8;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.trimStoneMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
+        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed + 1, 'upper1'), 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
-        addPart(sg, a.unitBox, a.trimStoneMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
+        addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
         addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.trimStoneMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addPart(sg, a.unitBox, a.darkBronzeMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
+        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
+        addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
         addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     } else if (variant === 2) {
         w = 17; h = 11.8; d = 14.5; maxH = h;
         const mainCx = -2.2, mainW = 11.5;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), mainCx, h * 0.5, 0, mainW, h, d);
-        addPart(sg, a.unitBox, a.trimStoneMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
+        addPart(sg, a.unitBox, a.roofWhiteMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
-        addPart(sg, a.unitBox, a.darkBronzeMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
+        addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
         addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, seed, a);
     } else {
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.trimStoneMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
+        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     }
 
@@ -249,9 +264,10 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
-    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-    plaza.scale.set(63, 63, 1);
-    plaza.rotation.x = -Math.PI / 2;
+השתמש בקוד בזהירות.
+const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+plaza.scale.set(63, 63, 1);
+plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.12, bz);
 group.add(plaza);
 const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
@@ -280,3 +296,11 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+תבדוק איך מתחם הקניות הצבעוני עם הגגות האחידים נראה עכשיו — ונעבור הלאה לאזור הבא מדרגה 3–4 (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
