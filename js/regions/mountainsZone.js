@@ -2,27 +2,39 @@ import * as THREE from 'three';
 
 let cachedMtnAssets = null;
 
+function markShared(item) {
+    item.userData.shared = true;
+    return item;
+}
+
 function getMtnAssets() {
     if (cachedMtnAssets) return cachedMtnAssets;
 
-    const rockGeo = new THREE.ConeGeometry(1, 1, 9);
-    const snowCapGeo = new THREE.ConeGeometry(1, 1, 9);
-    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.34, 3.0, 6);
-    const tierGeo = new THREE.ConeGeometry(1.0, 1.0, 7);
+    const rockGeo = markShared(new THREE.ConeGeometry(1, 1, 9));
+    const snowCapGeo = markShared(new THREE.ConeGeometry(1, 1, 9));
+    const trunkGeo = markShared(new THREE.CylinderGeometry(0.18, 0.34, 3.0, 6));
+    const tierGeo = markShared(new THREE.ConeGeometry(1.0, 1.0, 7));
 
-    const rockMidMat = new THREE.MeshStandardMaterial({ color: 0x64748b, flatShading: true, roughness: 0.88 });
-    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true, roughness: 0.75 });
+    const rockMidMat = markShared(new THREE.MeshStandardMaterial({ color: 0x64748b, flatShading: true, roughness: 0.88 }));
+    const snowMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true, roughness: 0.75 }));
+    const snowParticleMat = markShared(new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.55,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+    }));
 
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 });
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 }));
     const frostedPineMats = [
-        new THREE.MeshStandardMaterial({ color: 0xdbeafe, flatShading: true, roughness: 0.8 }),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, flatShading: true, roughness: 0.8 }),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true, roughness: 0.82 })
+        markShared(new THREE.MeshStandardMaterial({ color: 0xdbeafe, flatShading: true, roughness: 0.8 })),
+        markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, flatShading: true, roughness: 0.8 })),
+        markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true, roughness: 0.82 }))
     ];
 
     cachedMtnAssets = {
         rockGeo, snowCapGeo, trunkGeo, tierGeo,
-        rockMidMat, snowMat, trunkMat, frostedPineMats
+        rockMidMat, snowMat, snowParticleMat, trunkMat, frostedPineMats
     };
     return cachedMtnAssets;
 }
@@ -32,7 +44,44 @@ function mtnHash(n) {
     return s - Math.floor(s);
 }
 
-export function buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx) {
+function addSnowfall(group, animations, bx, bz, seed, maxHeight) {
+    const a = getMtnAssets();
+    const count = 90;
+    const positions = new Float32Array(count * 3);
+    const speeds = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+        positions[i * 3] = bx + (mtnHash(seed + i * 7.1) - 0.5) * 74;
+        positions[i * 3 + 1] = mtnHash(seed + i * 13.7) * maxHeight;
+        positions[i * 3 + 2] = bz + (mtnHash(seed + i * 19.3) - 0.5) * 74;
+        speeds[i] = 3.5 + mtnHash(seed + i * 29.1) * 3.0;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const snowPoints = new THREE.Points(geo, a.snowParticleMat);
+    snowPoints.frustumCulled = false;
+    group.add(snowPoints);
+
+    if (animations) {
+        animations.push((dt = 0.016, time = 0) => {
+            const posAttr = geo.attributes.position;
+            const arr = posAttr.array;
+            for (let i = 0; i < count; i++) {
+                const idx = i * 3;
+                arr[idx] += Math.sin(time * 1.4 + i) * 0.6 * dt;
+                arr[idx + 1] -= speeds[i] * dt;
+                arr[idx + 2] += Math.cos(time * 1.1 + i) * 0.6 * dt;
+                if (arr[idx + 1] < 0.2) {
+                    arr[idx + 1] = maxHeight;
+                }
+            }
+            posAttr.needsUpdate = true;
+        });
+    }
+}
+
+export function buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx, animations) {
     const a = getMtnAssets();
     const cellSeed = gx * 41.3 + gz * 89.7;
 
@@ -53,6 +102,7 @@ export function buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx) {
         snow.rotation.y = rot;
 
         group.add(peak, snow);
+        addSnowfall(group, animations, bx, bz, cellSeed + 99, h + 15);
     } else {
         const groups = [[], [], []];
         const placed = [];
@@ -120,5 +170,7 @@ export function buildMountainsSlot(group, bx, bz, cx, cz, gx, gz, idx) {
             });
             group.add(crowns);
         });
+
+        addSnowfall(group, animations, bx, bz, cellSeed + 199, 45);
     }
 }
