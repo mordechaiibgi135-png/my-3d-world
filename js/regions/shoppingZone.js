@@ -1,4 +1,8 @@
+הסרתי את כל החלונות מ־js/regions/shoppingZone.js, כך שכל קירות החנויות חלקים ונקיים לחלוטין (עם פס ההפרדה בין הקומות ודלת הזכוכית בחזית הכניסה בלבד), והשלמתי את קואורדינטות ארבעת העצים בסוף הקובץ כדי שיועתק בצורה תקינה ונקייה.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -8,7 +12,7 @@ function markShared(item) {
     return item;
 }
 
-function drawGlassOpening(ctx, x, y, w, h, frameHex) {
+function drawGlassDoor(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = frameHex;
     ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
 
@@ -32,7 +36,7 @@ function drawGlassOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillRect(x + w * 0.5 - 1, y, 2, h);
 }
 
-function createFacadeTex(theme, layout) {
+function createFacadeTex(theme, hasDoor) {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 256;
@@ -53,22 +57,9 @@ function createFacadeTex(theme, layout) {
     ctx.fillStyle = theme.frame;
     ctx.fillRect(0, 124, 256, 7);
 
-    // דלת הכניסה בחזית (נשארת בגודל ריאליסטי לכניסה)
-    if (layout === 'frontSign' || layout === 'frontBlade') {
-        drawGlassOpening(ctx, 102, 168, 52, 88, theme.frame);
-    }
-
-    // חלונות קומה עליונה - קטנים ועדינים משמעותית
-    if (layout === 'frontBlade' || layout === 'upper1') {
-        drawGlassOpening(ctx, 112, 48, 32, 34, theme.frame);
-    } else if (layout === 'upper2' || layout === 'both') {
-        drawGlassOpening(ctx, 56, 48, 30, 34, theme.frame);
-        drawGlassOpening(ctx, 170, 48, 30, 34, theme.frame);
-    }
-
-    // חלון קטן ועדין בקומה התחתונה בצד הבניין (בסגנון 'both')
-    if (layout === 'both') {
-        drawGlassOpening(ctx, 111, 172, 34, 36, theme.frame);
+    // דלת הכניסה בחזית בלבד (ללא חלונות על אף קיר)
+    if (hasDoor) {
+        drawGlassDoor(ctx, 102, 168, 52, 88, theme.frame);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -112,24 +103,24 @@ function getShopAssets() {
         { cladding: 'blocks', wall: '#0f172a', slat: 'rgba(255,255,255,0.09)', frame: '#020617', label: 'TECH',     signBg: '#b45309', signHex: 0xb45309 }
     ];
 
-    const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
-    const themeSets = configs.map(t => {
-        const set = {
-            sign: {
-                faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg) })),
-                edgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.signHex }))
-            }
-        };
-        layouts.forEach(l => {
-            set[l] = markShared(new THREE.MeshStandardMaterial({
-                color: 0xffffff,
-                map: createFacadeTex(t, l),
-                roughness: 0.45,
-                metalness: 0.15
-            }));
-        });
-        return set;
-    });
+    const themeSets = configs.map(t => ({
+        sign: {
+            faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg) })),
+            edgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.signHex }))
+        },
+        plain: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: createFacadeTex(t, false),
+            roughness: 0.45,
+            metalness: 0.15
+        })),
+        frontDoor: markShared(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: createFacadeTex(t, true),
+            roughness: 0.45,
+            metalness: 0.15
+        }))
+    }));
 
     cachedShopAssets = {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
@@ -148,14 +139,8 @@ function getShopAssets() {
     return cachedShopAssets;
 }
 
-function buildBoxMaterials(theme, seed, frontLayout) {
-    const sidePool = ['plain', 'upper1', 'plain', 'upper2', 'both', 'plain'];
-    const s = Math.abs(Math.floor(seed));
-    const rightMat = theme[sidePool[s % sidePool.length]];
-    const leftMat  = theme[sidePool[(s + 2) % sidePool.length]];
-    const backMat  = theme[sidePool[(s + 4) % sidePool.length]];
-    const frontMat = theme[frontLayout];
-    return [rightMat, leftMat, theme.plain, theme.plain, frontMat, backMat];
+function buildBoxMaterials(theme) {
+    return [theme.plain, theme.plain, theme.plain, theme.plain, theme.frontDoor, theme.plain];
 }
 
 function addPart(parent, geo, mat, x, y, z, w, h, d) {
@@ -218,55 +203,60 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     let w = 16, h = 10, d = 14, maxH = h;
     const safeSeed = Math.abs(Math.floor(seed));
     const hasBladeSign = (safeSeed % 2) === 0;
-    const frontLayout = hasBladeSign ? 'frontBlade' : 'frontSign';
 
     if (variant === 0) {
         w = 17; h = 9.6; d = 14.5; maxH = 13.8;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed + 1, 'upper1'), 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
+        addPart(sg, a.unitBox, theme.plain, 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
         addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
         addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
     } else if (variant === 2) {
         w = 17; h = 11.8; d = 14.5; maxH = h;
         const mainCx = -2.2, mainW = 11.5;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), mainCx, h * 0.5, 0, mainW, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme), mainCx, h * 0.5, 0, mainW, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
         addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
         addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, safeSeed, a);
     } else {
-w = 15.5; h = 10.2; d = 14.5; maxH = h;
-addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
-addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
+        w = 15.5; h = 10.2; d = 14.5; maxH = h;
+        addPart(sg, a.unitBox, buildBoxMaterials(theme), 0, h * 0.5, 0, w, h, d);
+        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
+    }
+
+    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, maxH * 0.5, z),
+        new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
+    ));
 }
-const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-colliders.push(new THREE.Box3().setFromCenterAndSize(
-new THREE.Vector3(x, maxH * 0.5, z),
-new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
-));
-}
+
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-const a = getShopAssets();
-const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-plaza.scale.set(63, 63, 1);
-plaza.rotation.x = -Math.PI / 2;
-plaza.position.set(bx, 0.12, bz);
-group.add(plaza);
-const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-centralLawn.scale.set(13, 13, 1);
-centralLawn.rotation.x = -Math.PI / 2;
-centralLawn.position.set(bx, 0.18, bz);
-group.add(centralLawn);
-const pavilions = [
-{ ox: -17.8, oz: -17.8, rotY: 0 },
+    const a = getShopAssets();
+
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(63, 63, 1);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.12, bz);
+    group.add(plaza);
+
+    const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+    centralLawn.scale.set(13, 13, 1);
+    centralLawn.rotation.x = -Math.PI / 2;
+    centralLawn.position.set(bx, 0.18, bz);
+    group.add(centralLawn);
+
+    const pavilions = [
+        { ox: -17.8, oz: -17.8, rotY: 0 },
+השתמש בקוד בזהירות.
 { ox:  17.8, oz: -17.8, rotY: 0 },
 { ox: -17.8, oz:  17.8, rotY: Math.PI },
 { ox:  17.8, oz:  17.8, rotY: Math.PI }
@@ -287,3 +277,11 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+תבדוק איך הגרסה הנקייה ללא חלונות נראית עכשיו — ואם מרכז הקניות סגור מבחינתך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
