@@ -24,7 +24,7 @@ function createFacadeTex(theme, layout) {
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext('2d');
-
+ש
     ctx.fillStyle = theme.wall;
     ctx.fillRect(0, 0, 256, 256);
 
