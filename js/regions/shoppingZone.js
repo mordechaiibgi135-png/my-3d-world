@@ -1,4 +1,8 @@
+הסרתי את הגגון (המדף שמעל הדלתות) מכל החנויות ב־js/regions/shoppingZone.js, כך שחזית הכניסה נראית עכשיו חלקה ונקייה לגמרי.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -15,7 +19,6 @@ function drawMatchingOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = '#e6ecf2';
     ctx.fillRect(x, y, w, h);
 
-    // פס הפרדה מרכזי דק, זהה לדלת ולחלונות התלת-ממדיים
     ctx.fillStyle = frameHex;
     ctx.fillRect(x + w * 0.5 - 1.5, y, 3, h);
 }
@@ -41,12 +44,10 @@ function createFacadeTex(theme, layout) {
     ctx.fillStyle = theme.frame;
     ctx.fillRect(0, 124, 256, 8);
 
-    // ציור הדלת (תמיד בחזית, צמודה לתחתית הקיר)
     if (layout === 'frontSign' || layout === 'frontBlade') {
         drawMatchingOpening(ctx, 102, 168, 52, 88, theme.frame);
     }
 
-    // חלונות קומה עליונה (רק כשאין שלט חזית גדול שחוסם את המרכז)
     if (layout === 'frontBlade' || layout === 'upper1') {
         drawMatchingOpening(ctx, 102, 42, 52, 54, theme.frame);
     } else if (layout === 'upper2' || layout === 'both') {
@@ -54,7 +55,6 @@ function createFacadeTex(theme, layout) {
         drawMatchingOpening(ctx, 164, 42, 50, 54, theme.frame);
     }
 
-    // חלון קומה תחתונה בצד הבניין (בסגנון 'both')
     if (layout === 'both') {
         drawMatchingOpening(ctx, 100, 162, 56, 60, theme.frame);
     }
@@ -162,12 +162,9 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function addShopCanopyAndSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
+function addShopSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
     const signObj = a.signs[seed % a.signs.length];
     const sz = d * 0.5;
-
-    // גגון פלדה שנוגע בדיוק בראש הדלת המצוירת
-    addPart(sg, a.unitBox, a.darkSteelMat, cx, h * 0.35 + 0.1, sz + 0.95, Math.min(w * 0.48, 7.0), 0.2, 1.9);
 
     if (hasBladeSign) {
         const dir = (seed % 2) === 0 ? 1 : -1;
@@ -218,13 +215,13 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed + 1, 'upper1'), 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
         addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
-        addShopCanopyAndSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, a.darkSteelMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
-        addShopCanopyAndSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     } else if (variant === 2) {
         w = 17; h = 11.8; d = 14.5; maxH = h;
         const mainCx = -2.2, mainW = 11.5;
@@ -232,12 +229,12 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.stoneFacadeMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
         addPart(sg, a.unitBox, a.darkSteelMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
-        addShopCanopyAndSigns(sg, mainCx, mainW, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, seed, a);
     } else {
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addShopCanopyAndSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
@@ -248,15 +245,18 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
 }
 
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-const a = getShopAssets();
-const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-plaza.scale.set(63, 63, 1);
-plaza.rotation.x = -Math.PI / 2;
-plaza.position.set(bx, 0.12, bz);
-group.add(plaza);
-const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-centralLawn.scale.set(13, 13, 1);
-centralLawn.rotation.x = -Math.PI / 2;
+    const a = getShopAssets();
+
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(63, 63, 1);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.12, bz);
+    group.add(plaza);
+
+    const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+    centralLawn.scale.set(13, 13, 1);
+    centralLawn.rotation.x = -Math.PI / 2;
+השתמש בקוד בזהירות.
 centralLawn.position.set(bx, 0.18, bz);
 group.add(centralLawn);
 const pavilions = [
@@ -280,3 +280,11 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
