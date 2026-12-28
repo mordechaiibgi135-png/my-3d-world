@@ -3319,7 +3319,17 @@ var buildMountainsSlot = function buildMountainsSlot(group, bx, bz, cx, cz, gx, 
 
 // --- volcanoZone.js ---
 {
+הנה הגרסה המשופרת של js/regions/volcanoZone.js (מלאה, מסודרת וקצרה מתחת ל־200 שורות) — עם לוע עמוק באמת שמלא בלבה מבעבעת, ושבילי לבה מסודרים ונקיים שנשפכים ככתר מהשפה העליונה של ההר:
 
+מה שודרג בדיוק לפי מה שביקשת?
+
+• חור לוע אמיתי, עמוק ומלא בלבה: שיניתי את הגאומטריה של ראש ההר כך שהלוע רחב ועמוק יותר, וממש בתוך השקע (בגובה השפה הפנימית) יושבת בריכת לבה זוהרת שממלאת את כל פתח ההר וגולשת מעט על קצות השפה.
+• כתר לבה מסודר שנשפך רק בחלק העליון של ההר: במקום זרמים ארוכים ומפוצלים שמסתבכים על המדרון, בניתי זרמי לבה מסודרים וסימטריים (כמו כתר לבה נשפכת) שגולשים מהלוע אל השליש העליון של ההר, עם קרום בזלת כהה מסביב וליבה זוהרת במרכז, ונעצרים בצורה נקייה ואחידה.
+• עשן ואפר עולים מתוך פתח הלוע: נשמרה האנימציה של העשן והגיצים שעולים ישר מתוך בריכת הלבה שבמרכז הלוע.
+
+קובץ מלא להעתקה: js/regions/volcanoZone.js
+
+javascript
 
 let cachedAssets = null;
 const _dummy = new THREE.Object3D();
@@ -3335,16 +3345,16 @@ function volcanoHash(n) {
 }
 
 function createVolcanoGeometry() {
-    const radialSegs = 20;
-    const heightSegs = 12;
-    const geo = new THREE.CylinderGeometry(0.18, 1.0, 1.0, radialSegs, heightSegs, true);
+    const radialSegs = 24;
+    const heightSegs = 14;
+    const geo = new THREE.CylinderGeometry(0.28, 1.0, 1.0, radialSegs, heightSegs, true);
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
 
     const cBase = new THREE.Color(0x26211e);
     const cRock = new THREE.Color(0x1c1816);
-    const cRim = new THREE.Color(0x4a1d11);
-    const cCrater = new THREE.Color(0x9a2608);
+    const cRim = new THREE.Color(0x5c1d0c);
+    const cCrater = new THREE.Color(0xd93800);
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -3354,19 +3364,19 @@ function createVolcanoGeometry() {
         const t = y + 0.5;
         const ang = Math.atan2(z, x);
 
-        let rScale = Math.pow(1 - t * 0.76, 1.45);
-        const ridge = 1 + 0.08 * Math.sin(ang * 5 + t * 4) + 0.05 * Math.cos(ang * 9 - t * 3);
+        let rScale = Math.pow(1 - t * 0.68, 1.38);
+        const ridge = 1 + 0.06 * Math.sin(ang * 6 + t * 3) + 0.04 * Math.cos(ang * 10);
         rScale *= ridge;
 
-        if (t > 0.88) {
-            const rimT = (t - 0.88) / 0.12;
-            y = 0.5 - rimT * 0.14;
-            rScale *= (1 - rimT * 0.35);
+        if (t > 0.85) {
+            const rimT = (t - 0.85) / 0.15;
+            y = 0.5 - rimT * 0.18;
+            rScale *= (1 - rimT * 0.42);
             tmp.copy(cRim).lerp(cCrater, rimT);
         } else {
-            y = t;
+            y = t / 0.85 * 0.5;
             if (t < 0.25) tmp.copy(cBase).lerp(cRock, t / 0.25);
-            else tmp.copy(cRock).lerp(cRim, Math.max(0, (t - 0.6) / 0.28));
+            else tmp.copy(cRock).lerp(cRim, Math.max(0, (t - 0.62) / 0.23));
         }
 
         const origR = Math.hypot(x, z) || 1;
@@ -3385,7 +3395,7 @@ function getVolcanoAssets() {
     if (cachedAssets) return cachedAssets;
 
     const mountainGeo = createVolcanoGeometry();
-    const lavaPoolGeo = markShared(new THREE.CircleGeometry(1, 14));
+    const lavaPoolGeo = markShared(new THREE.CircleGeometry(1, 20));
     lavaPoolGeo.rotateX(-Math.PI / 2);
 
     const rockGeo = markShared(new THREE.DodecahedronGeometry(1.0, 1));
@@ -3393,20 +3403,19 @@ function getVolcanoAssets() {
     segGeo.rotateX(-Math.PI / 2);
 
     const trunkGeo = markShared(new THREE.CylinderGeometry(0.08, 0.22, 2.8, 5));
-    const branchGeo = markShared(new THREE.CylinderGeometry(0.03, 0.08, 1.2, 4));
     const smokeGeo = markShared(new THREE.DodecahedronGeometry(1.0, 0));
 
     const mountainMat = markShared(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     const basaltMat = markShared(new THREE.MeshLambertMaterial({ color: 0x2c2420, flatShading: true }));
     const charredMat = markShared(new THREE.MeshLambertMaterial({ color: 0x171413 }));
-    const lavaCrustMat = markShared(new THREE.MeshBasicMaterial({ color: 0x451206 }));
-    const lavaOuterMat = markShared(new THREE.MeshBasicMaterial({ color: 0xea3c00 }));
-    const lavaCoreMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffbe0b }));
+    const lavaCrustMat = markShared(new THREE.MeshBasicMaterial({ color: 0x4a1205 }));
+    const lavaOuterMat = markShared(new THREE.MeshBasicMaterial({ color: 0xf03e00 }));
+    const lavaCoreMat = markShared(new THREE.MeshBasicMaterial({ color: 0xffc300 }));
     const smokeMat = markShared(new THREE.MeshLambertMaterial({ color: 0x332e2c, transparent: true, opacity: 0.55 }));
-    const emberMat = markShared(new THREE.PointsMaterial({ color: 0xff6b00, size: 0.65, transparent: true, opacity: 0.9 }));
+    const emberMat = markShared(new THREE.PointsMaterial({ color: 0xff7b00, size: 0.65, transparent: true, opacity: 0.9 }));
 
     cachedAssets = {
-        mountainGeo, lavaPoolGeo, rockGeo, segGeo, trunkGeo, branchGeo, smokeGeo,
+        mountainGeo, lavaPoolGeo, rockGeo, segGeo, trunkGeo, smokeGeo,
         mountainMat, basaltMat, charredMat, lavaCrustMat, lavaOuterMat, lavaCoreMat, smokeMat, emberMat
     };
     return cachedAssets;
@@ -3426,24 +3435,23 @@ function addVolcanoSmokeAndEmbers(group, animations, bx, bz, h, seed) {
     const emberCount = 24;
     const pos = new Float32Array(emberCount * 3);
     for (let i = 0; i < emberCount; i++) {
-        pos[i * 3] = bx + (volcanoHash(seed + i * 3) - 0.5) * 10;
-        pos[i * 3 + 1] = h - 1 + volcanoHash(seed + i * 7) * 14;
-        pos[i * 3 + 2] = bz + (volcanoHash(seed + i * 11) - 0.5) * 10;
+        pos[i * 3] = bx + (volcanoHash(seed + i * 3) - 0.5) * 11;
+        pos[i * 3 + 1] = h + volcanoHash(seed + i * 7) * 14;
+        pos[i * 3 + 2] = bz + (volcanoHash(seed + i * 11) - 0.5) * 11;
     }
     const eGeo = new THREE.BufferGeometry();
     eGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const embers = new THREE.Points(eGeo, a.emberMat);
-    group.add(embers);
+    group.add(new THREE.Points(eGeo, a.emberMat));
 
     if (animations) {
         animations.push((dt = 0.016, time = 0) => {
             for (let i = 0; i < puffs.length; i++) {
                 const p = puffs[i];
                 p.phase = (p.phase + dt * 0.14) % 1;
-                const sc = 2.4 + p.phase * 6.5;
+                const sc = 2.6 + p.phase * 6.5;
                 p.mesh.position.set(
-                    bx + p.driftX * p.phase + Math.sin(time + i) * 1.2,
-                    h - 1.5 + p.phase * 22,
+                    bx + p.driftX * p.phase + Math.sin(time + i) * 1.1,
+                    h + p.phase * 22,
                     bz + p.driftZ * p.phase
                 );
                 p.mesh.scale.set(sc, sc * 0.75, sc);
@@ -3454,7 +3462,7 @@ function addVolcanoSmokeAndEmbers(group, animations, bx, bz, h, seed) {
                 const idx = i * 3;
                 arr[idx + 1] += (3.5 + (i % 3)) * dt;
                 arr[idx] += Math.sin(time * 2 + i) * 1.4 * dt;
-                if (arr[idx + 1] > h + 18) arr[idx + 1] = h - 1.5;
+                if (arr[idx + 1] > h + 19) arr[idx + 1] = h;
             }
             eGeo.attributes.position.needsUpdate = true;
         });
@@ -3465,60 +3473,55 @@ function addVolcanoMountain(group, colliders, animations, a, bx, bz, seed) {
     const h = 44 + volcanoHash(seed + 1.2) * 24;
     const r = 33 + volcanoHash(seed + 2.4) * 4;
     const rot = volcanoHash(seed + 3.6) * Math.PI * 2;
+    const peakY = h * 0.5;
 
     const mountain = new THREE.Mesh(a.mountainGeo, a.mountainMat);
     mountain.scale.set(r, h, r * 0.94);
     mountain.position.set(bx, 0, bz);
     mountain.rotation.y = rot;
 
-    const lavaY = h * 0.87;
+    const craterY = peakY - h * 0.045;
     const poolOuter = new THREE.Mesh(a.lavaPoolGeo, a.lavaOuterMat);
-    poolOuter.scale.set(r * 0.19, 1, r * 0.18);
-    poolOuter.position.set(bx, lavaY, bz);
+    poolOuter.scale.set(r * 0.29, 1, r * 0.27);
+    poolOuter.position.set(bx, craterY, bz);
 
     const poolCore = new THREE.Mesh(a.lavaPoolGeo, a.lavaCoreMat);
-    poolCore.scale.set(r * 0.11, 1, r * 0.1);
-    poolCore.position.set(bx, lavaY + 0.08, bz);
+    poolCore.scale.set(r * 0.19, 1, r * 0.18);
+    poolCore.position.set(bx, craterY + 0.08, bz);
 
     group.add(mountain, poolOuter, poolCore);
 
-    const streamCount = 3;
-    const steps = 6;
-    const total = streamCount * steps;
-    const outerIM = new THREE.InstancedMesh(a.segGeo, a.lavaOuterMat, total);
-    const coreIM = new THREE.InstancedMesh(a.segGeo, a.lavaCoreMat, total);
-    let idx = 0;
+    const tongueCount = 8;
+    const crustIM = new THREE.InstancedMesh(a.segGeo, a.lavaCrustMat, tongueCount);
+    const outerIM = new THREE.InstancedMesh(a.segGeo, a.lavaOuterMat, tongueCount);
+    const coreIM = new THREE.InstancedMesh(a.segGeo, a.lavaCoreMat, tongueCount);
 
-    for (let s = 0; s < streamCount; s++) {
-        let ang = rot + (s / streamCount) * Math.PI * 2 + volcanoHash(seed + s * 5) * 0.5;
-        for (let k = 0; k < steps; k++) {
-            const t0 = 0.88 - (k / steps) * 0.86;
-            const t1 = 0.88 - ((k + 1) / steps) * 0.86;
-            const r0 = r * Math.pow(1 - t0 * 0.76, 1.45) + 0.35;
-            const r1 = r * Math.pow(1 - t1 * 0.76, 1.45) + 0.35;
-            ang += (volcanoHash(seed + s * 13 + k) - 0.5) * 0.24;
+    for (let s = 0; s < tongueCount; s++) {
+        const ang = rot + (s / tongueCount) * Math.PI * 2;
+        const dropT = 0.64 + (s % 2) * 0.07;
+        const rTop = r * 0.29;
+        const rBot = r * Math.pow(1 - dropT * 0.68, 1.38) + 0.55;
+        const yTop = peakY + 0.12;
+        const yBot = (dropT / 0.85) * peakY;
 
-            const x0 = bx + Math.cos(ang) * r0, z0 = bz + Math.sin(ang) * r0, y0 = h * t0;
-            const x1 = bx + Math.cos(ang) * r1, z1 = bz + Math.sin(ang) * r1, y1 = h * t1;
-            const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 1.12;
-            const w = 1.4 + (1 - t1) * 2.2;
+        const x0 = bx + Math.cos(ang) * rTop, z0 = bz + Math.sin(ang) * rTop;
+        const x1 = bx + Math.cos(ang) * rBot, z1 = bz + Math.sin(ang) * rBot;
+        const len = Math.hypot(x1 - x0, yBot - yTop, z1 - z0) * 1.08;
+        const w = 2.6 + (s % 2) * 0.9;
 
-            _dummy.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
-            _dummy.lookAt(x1, y1, z1);
+        [[crustIM, w * 1.45, len * 1.05, 0.25], [outerIM, w, len, 0.34], [coreIM, w * 0.45, len * 0.85, 0.42]].forEach(([im, wid, ln, lift]) => {
+            _dummy.position.set((x0 + x1) * 0.5, (yTop + yBot) * 0.5 + lift, (z0 + z1) * 0.5);
+            _dummy.lookAt(x1, yBot + lift, z1);
             _dummy.rotateX(Math.PI / 2);
-            _dummy.scale.set(w, 1, len);
+            _dummy.scale.set(wid, 1, ln);
             _dummy.updateMatrix();
-            outerIM.setMatrixAt(idx, _dummy.matrix);
-
-            _dummy.position.y += 0.1;
-            _dummy.scale.set(w * 0.42, 1, len * 0.96);
-            _dummy.updateMatrix();
-            coreIM.setMatrixAt(idx++, _dummy.matrix);
-        }
+            im.setMatrixAt(s, _dummy.matrix);
+        });
     }
-    group.add(outerIM, coreIM);
-    addVolcanoSmokeAndEmbers(group, animations, bx, bz, h * 0.9, seed);
-    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, h * 0.4, bz), new THREE.Vector3(r * 1.25, h * 0.8, r * 1.25)));
+    group.add(crustIM, outerIM, coreIM);
+
+    addVolcanoSmokeAndEmbers(group, animations, bx, bz, craterY, seed);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(bx, peakY * 0.45, bz), new THREE.Vector3(r * 1.25, peakY * 0.9, r * 1.25)));
 }
 
 function addVolcanicPlain(group, colliders, a, bx, bz, seed) {
@@ -3552,13 +3555,15 @@ function addVolcanicPlain(group, colliders, a, bx, bz, seed) {
         [[crustIM, wid * 1.7, len * 1.08, 0.06], [outerIM, wid, len, 0.08], [coreIM, wid * 0.36, len * 0.88, 0.1]].forEach(([im, w, l, y]) => {
             _dummy.position.set(fx, y, fz);
             _dummy.scale.set(w, 1, l);
-_dummy.updateMatrix();
-im.setMatrixAt(f, _dummy.matrix);
-});
-}
-group.add(crustIM, outerIM, coreIM);
-const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.charredMat, 4);
-for (let t = 0; t < 4; t++) {
+            _dummy.updateMatrix();
+            im.setMatrixAt(f, _dummy.matrix);
+        });
+    }
+    group.add(crustIM, outerIM, coreIM);
+
+    const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.charredMat, 4);
+    for (let t = 0; t < 4; t++) {
+השתמש בקוד בזהירות.
 const sc = 0.75 + volcanoHash(seed + 260 + t) * 0.6;
 _dummy.position.set(bx + (volcanoHash(seed + 200 + t * 15) - 0.5) * 56, 1.3 * sc, bz + (volcanoHash(seed + 230 + t * 21) - 0.5) * 56);
 _dummy.rotation.set((volcanoHash(seed + t) - 0.5) * 0.25, t * 1.7, 0);
@@ -3578,7 +3583,9 @@ addVolcanicPlain(group, colliders, a, bx, bz, seed);
 }
 }
 
-
+<FollowUp>
+תבדוק איך הלוע וכתר הלבה נראים עכשיו — ונעבור הלאה ל**שיפור או פיצול של האזור/קובץ הבא** שתרצה!
+</FollowUp>
 
 }
 
