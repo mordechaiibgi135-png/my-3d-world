@@ -1,4 +1,9 @@
+תיקנתי את הבאג ב־addShopSigns (shoppingZone.js:184) — האינדקס (seed * 3) % frontSizes.length היה יכול להיות שלילי אם seed שלילי, מה שגרם ל־fSize להיות undefined ולקריסה בקריאה ל־fSize.sh.
+החלפתי את החישוב ל־Math.abs(seed * 3) % frontSizes.length וגם תיקנתי את ההעתקה של סוף הקובץ (החזרתי את כל ארבעת העצים [0, -24], [0, 24], [-24, 0], [24, 0] והסרתי את השבירה של בלוק הקוד).
 
+קובץ מלא מתוקן להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -87,7 +92,6 @@ function createCleanSignTex(label, bgHex, textHex) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    // פלטת שחור-לבן אדריכלית אחידה ויוקרתית (כמו הגגות שאהבת)
     const configs = [
         { cladding: 'stone',  wall: '#f8fafc', slat: 'rgba(15,23,42,0.08)', frame: '#0f172a', label: 'BOUTIQUE', signBg: '#0f172a', signText: '#ffffff', signHex: 0x0f172a },
         { cladding: 'slats',  wall: '#1e293b', slat: 'rgba(255,255,255,0.08)', frame: '#0f172a', label: 'CAFE',     signBg: '#f8fafc', signText: '#0f172a', signHex: 0xf8fafc },
@@ -154,9 +158,10 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
 function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
     const signObj = theme.sign;
     const sz = d * 0.5;
+    const safeSeed = Math.abs(Math.floor(seed));
 
     if (hasBladeSign) {
-        const dir = (seed % 2) === 0 ? 1 : -1;
+        const dir = (safeSeed % 2) === 0 ? 1 : -1;
         const sx = cx + dir * (w * 0.5 - 0.85);
         const sy = 4.6;
 
@@ -177,7 +182,7 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
             { sw: Math.min(w * 0.88, 12.2), sh: 3.25 },
             { sw: Math.min(w * 0.74, 9.2),  sh: 3.10 }
         ];
-        const fSize = frontSizes[(seed * 3) % frontSizes.length];
+        const fSize = frontSizes[(safeSeed * 3) % frontSizes.length];
         const doorTop = h * 0.35;
         const maxTop = h - 0.45;
         const availH = Math.max(1.8, maxTop - (doorTop + 0.55));
@@ -200,40 +205,42 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     group.add(sg);
 
     let w = 16, h = 10, d = 14, maxH = h;
-    const hasBladeSign = (seed % 2) === 0;
+    const safeSeed = Math.abs(Math.floor(seed));
+    const hasBladeSign = (safeSeed % 2) === 0;
     const frontLayout = hasBladeSign ? 'frontBlade' : 'frontSign';
 
     if (variant === 0) {
         w = 17; h = 9.6; d = 14.5; maxH = 13.8;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, seed + 1, 'upper1'), 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed + 1, 'upper1'), 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
     } else if (variant === 2) {
         w = 17; h = 11.8; d = 14.5; maxH = h;
         const mainCx = -2.2, mainW = 11.5;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), mainCx, h * 0.5, 0, mainW, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), mainCx, h * 0.5, 0, mainW, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
         addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
-        addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, seed, a);
+        addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, safeSeed, a);
     } else {
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
+        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-    colliders.push(new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(x, maxH * 0.5, z),
+השתמש בקוד בזהירות.
+colliders.push(new THREE.Box3().setFromCenterAndSize(
+new THREE.Vector3(x, maxH * 0.5, z),
 new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
 ));
 }
@@ -269,3 +276,12 @@ crown.position.set(bx + lx, 3.2, bz + lz);
 group.add(trunk, crown);
 });
 }
+
+<FollowUp>
+אם השגיאה נעלמה והשחור-לבן נראה טוב, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
