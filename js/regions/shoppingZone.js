@@ -1,8 +1,4 @@
-הגדרתי צבע שולט, חי וברור למרכז הקניות — כחול-טורקיז ימי / כחול אדריכלי עשיר (#2b6cb0, #2c7a7b, #3182ce, #285e61) בתוך js/regions/shoppingZone.js, כך שמרגע שמסתכלים מרחוק אי אפשר להתבלבל — זה נראה כמו אזור מסחרי מודרני ומרשים בעל זהות צבע חזקה (לא לבן, לא שחור, ולא בז' חיוור).
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
