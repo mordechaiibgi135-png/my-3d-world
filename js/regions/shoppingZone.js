@@ -1,8 +1,4 @@
-הסרתי את כל החלונות מ־js/regions/shoppingZone.js, כך שכל קירות החנויות חלקים ונקיים לחלוטין (עם פס ההפרדה בין הקומות ודלת הזכוכית בחזית הכניסה בלבד), והשלמתי את קואורדינטות ארבעת העצים בסוף הקובץ כדי שיועתק בצורה תקינה ונקייה.
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
