@@ -1,8 +1,4 @@
-הסרתי את הגגון (המדף שמעל הדלתות) מכל החנויות ב־js/regions/shoppingZone.js, כך שחזית הכניסה נראית עכשיו חלקה ונקייה לגמרי.
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
