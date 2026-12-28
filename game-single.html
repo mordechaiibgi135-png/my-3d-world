@@ -4410,7 +4410,16 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+הבהרתי משמעותית את כל הצבעים במתחם הקניות ב־js/regions/shoppingZone.js — גם את קירות החנויות (גוונים בהירים, רעננים ונעימים לעין במקום הצבעים הכהים והכבדים) וגם את שלטי החנויות (פסטל-עשיר בהיר עם טקסט כהה חד), תוך שמירה על הגגות האחידים בשחור-לבן ועל כל כללי השלטים.
 
+מה שיניתי עכשיו?
+
+• קירות חנויות בהירים ורעננים: החלפתי את הבורדו, הכחול והירוק הכהים בגוונים בהירים ומוארים (#fca5a5 ורוד-אלמוג בהיר, #93c5fd תכלת-שמיים, #6ee7b7 מנטה-רענן, #fdba74 אפרסק-חמים, #c4b5fd לבנדר בהיר, #fde047 צהוב-לימון רך).
+• שלטי חנויות בהירים עם טקסט כהה ברור: כדי שגם השלטים יהיו בהירים וקריאים לחלוטין, נתתי להם רקעים בהירים ותואמים עם אותיות כהות (#1e293b), ומסגרות עדינות.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4423,7 +4432,7 @@ function drawMatchingOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = frameHex;
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 
-    ctx.fillStyle = '#e6ecf2';
+    ctx.fillStyle = '#f8fafc';
     ctx.fillRect(x, y, w, h);
 
     ctx.fillStyle = frameHex;
@@ -4435,11 +4444,11 @@ function createFacadeTex(theme, layout) {
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext('2d');
-ש
+
     ctx.fillStyle = theme.wall;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
     if (theme.cladding === 'slats') {
         for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 2.5, 256);
     } else if (theme.cladding === 'blocks') {
@@ -4448,22 +4457,22 @@ function createFacadeTex(theme, layout) {
         for (let y = 0; y < 256; y += 64) ctx.fillRect(0, y, 256, 1.5);
     }
 
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 124, 256, 8);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 124, 256, 6);
 
     if (layout === 'frontSign' || layout === 'frontBlade') {
-        drawMatchingOpening(ctx, 102, 168, 52, 88, '#1e293b');
+        drawMatchingOpening(ctx, 102, 168, 52, 88, '#334155');
     }
 
     if (layout === 'frontBlade' || layout === 'upper1') {
-        drawMatchingOpening(ctx, 102, 42, 52, 54, '#1e293b');
+        drawMatchingOpening(ctx, 102, 42, 52, 54, '#334155');
     } else if (layout === 'upper2' || layout === 'both') {
-        drawMatchingOpening(ctx, 42, 42, 50, 54, '#1e293b');
-        drawMatchingOpening(ctx, 164, 42, 50, 54, '#1e293b');
+        drawMatchingOpening(ctx, 42, 42, 50, 54, '#334155');
+        drawMatchingOpening(ctx, 164, 42, 50, 54, '#334155');
     }
 
     if (layout === 'both') {
-        drawMatchingOpening(ctx, 100, 162, 56, 60, '#1e293b');
+        drawMatchingOpening(ctx, 100, 162, 56, 60, '#334155');
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -4480,11 +4489,11 @@ function createCleanSignTex(label, bgHex) {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, 512, 192);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
     ctx.lineWidth = 5;
     ctx.strokeRect(10, 10, 492, 172);
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 74px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -4498,14 +4507,14 @@ function createCleanSignTex(label, bgHex) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    // קירות צבעוניים עשירים כמו השלטים
+    // צבעים בהירים, רעננים ומוארים לחנויות
     const themes = [
-        { cladding: 'stone',  wall: '#991b1b' }, // בורדו עמוק
-        { cladding: 'slats',  wall: '#1e40af' }, // כחול רויאל
-        { cladding: 'blocks', wall: '#065f46' }, // ירוק יער
-        { cladding: 'stone',  wall: '#9a3412' }, // טרקוטה עשירה
-        { cladding: 'slats',  wall: '#5b21b6' }, // סגול שזיף
-        { cladding: 'blocks', wall: '#b45309' }  // אוקר-ענבר חם
+        { cladding: 'stone',  wall: '#fca5a5' }, // אלמוג-ורדרד בהיר
+        { cladding: 'slats',  wall: '#93c5fd' }, // תכלת בהיר
+        { cladding: 'blocks', wall: '#6ee7b7' }, // מנטה-ירקרק בהיר
+        { cladding: 'stone',  wall: '#fdba74' }, // אפרסק-כתמתם בהיר
+        { cladding: 'slats',  wall: '#c4b5fd' }, // לבנדר בהיר
+        { cladding: 'blocks', wall: '#fde047' }  // צהוב-שמש בהיר
     ];
 
     const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
@@ -4515,20 +4524,20 @@ function getShopAssets() {
             set[l] = markShared(new THREE.MeshStandardMaterial({
                 color: 0xffffff,
                 map: createFacadeTex(t, l),
-                roughness: 0.48,
-                metalness: 0.12
+                roughness: 0.55,
+                metalness: 0.08
             }));
         });
         return set;
     });
 
     const signConfigs = [
-        { label: 'BOUTIQUE', bg: '#991b1b', hex: 0x991b1b },
-        { label: 'CAFE',     bg: '#1e40af', hex: 0x1e40af },
-        { label: 'MARKET',   bg: '#065f46', hex: 0x065f46 },
-        { label: 'STUDIO',   bg: '#9a3412', hex: 0x9a3412 },
-        { label: 'GALLERY',  bg: '#5b21b6', hex: 0x5b21b6 },
-        { label: 'TECH',     bg: '#1e293b', hex: 0x1e293b }
+        { label: 'BOUTIQUE', bg: '#fecaca', hex: 0xfecaca },
+        { label: 'CAFE',     bg: '#bfdbfe', hex: 0xbfdbfe },
+        { label: 'MARKET',   bg: '#a7f3d0', hex: 0xa7f3d0 },
+        { label: 'STUDIO',   bg: '#fed7aa', hex: 0xfed7aa },
+        { label: 'GALLERY',  bg: '#ddd6fe', hex: 0xddd6fe },
+        { label: 'TECH',     bg: '#fef08a', hex: 0xfef08a }
     ];
 
     const signs = signConfigs.map(s => ({
@@ -4544,10 +4553,9 @@ function getShopAssets() {
 
         themeSets,
         signs,
-        // גגות אחידים בשחור-לבן (אבן בהירה + פלדה כהה)
-        roofWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 })),
+        roofWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })),
         roofBlackMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 })),
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 })),
         grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
         treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
         treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
@@ -4574,7 +4582,6 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
 }
 
 function addShopSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
-    // בוחרים צבע שלט מנוגד לצבע הקיר כדי שתמיד יבלוט
     const signIdx = (seed + 2) % a.signs.length;
     const signObj = a.signs[signIdx];
     const sz = d * 0.5;
@@ -4665,9 +4672,10 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
-const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-plaza.scale.set(63, 63, 1);
-plaza.rotation.x = -Math.PI / 2;
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(63, 63, 1);
+    plaza.rotation.x = -Math.PI / 2;
+השתמש בקוד בזהירות.
 plaza.position.set(bx, 0.12, bz);
 group.add(plaza);
 const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
@@ -4696,6 +4704,14 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+תבדוק איך הצבעים הבהירים נראים עכשיו במרכז הקניות — ונעבור הלאה לאזור הבא מדרגה 3–4 (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
