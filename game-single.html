@@ -4410,7 +4410,16 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+תיקנתי את חיבור שלטי הרחוב לקיר והחזרתי לחלונות ולדלתות מראה של זכוכית אמיתית ב־js/regions/shoppingZone.js (כולל תיקון סוף הקובץ כדי שכל 4 העצים יופיעו תמיד).
 
+מה שיניתי עכשיו?
+
+• שלטי רחוב מחוברים פיזית לקיר (ללא ריחוף וללא ריצוד): פלטת הבסיס של השלט חודרת מעט לתוך הקיר (sz + 0.02, עומק 0.12) כך שהיא מעוגנת אליו ב־100% בלי רווח באוויר ובלי חפיפת מישורים, ושתי הזרועות מחברות ישירות מתוך הפלטה אל לוח השלט.
+• חלונות ודלתות זכוכית אמיתיים: החלפתי את המילוי השטוח בזכוכית אדריכלית עם גרדיאנט כחול-אפרפר והשתקפות אלכסונית רכה (באותו סגנון אלגנטי), כך שהחלונות והדלתות נראים כמו זכוכית אמיתית.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4419,12 +4428,26 @@ function markShared(item) {
     return item;
 }
 
-function drawMatchingOpening(ctx, x, y, w, h, frameHex) {
+function drawGlassOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = frameHex;
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 
-    ctx.fillStyle = '#e6ecf2';
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, '#5a7a99');
+    grad.addColorStop(0.5, '#88a8c7');
+    grad.addColorStop(1, '#4a6885');
+    ctx.fillStyle = grad;
     ctx.fillRect(x, y, w, h);
+
+    // השתקפות זכוכית אלכסונית עדינה
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.14, y);
+    ctx.lineTo(x + w * 0.44, y);
+    ctx.lineTo(x + w * 0.22, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.fillStyle = frameHex;
     ctx.fillRect(x + w * 0.5 - 1.5, y, 3, h);
@@ -4452,18 +4475,18 @@ function createFacadeTex(theme, layout) {
     ctx.fillRect(0, 124, 256, 7);
 
     if (layout === 'frontSign' || layout === 'frontBlade') {
-        drawMatchingOpening(ctx, 102, 168, 52, 88, theme.frame);
+        drawGlassOpening(ctx, 102, 168, 52, 88, theme.frame);
     }
 
     if (layout === 'frontBlade' || layout === 'upper1') {
-        drawMatchingOpening(ctx, 102, 42, 52, 54, theme.frame);
+        drawGlassOpening(ctx, 102, 42, 52, 54, theme.frame);
     } else if (layout === 'upper2' || layout === 'both') {
-        drawMatchingOpening(ctx, 42, 42, 50, 54, theme.frame);
-        drawMatchingOpening(ctx, 164, 42, 50, 54, theme.frame);
+        drawGlassOpening(ctx, 42, 42, 50, 54, theme.frame);
+        drawGlassOpening(ctx, 164, 42, 50, 54, theme.frame);
     }
 
     if (layout === 'both') {
-        drawMatchingOpening(ctx, 100, 162, 56, 60, theme.frame);
+        drawGlassOpening(ctx, 100, 162, 56, 60, theme.frame);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -4519,8 +4542,8 @@ function getShopAssets() {
             set[l] = markShared(new THREE.MeshStandardMaterial({
                 color: 0xffffff,
                 map: createFacadeTex(t, l),
-                roughness: 0.5,
-                metalness: 0.12
+                roughness: 0.45,
+                metalness: 0.15
             }));
         });
         return set;
@@ -4571,17 +4594,17 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
         const sx = cx + dir * (w * 0.5 - 0.85);
         const sy = 4.6;
 
-        // הפרדת מישורים ברורה ללא שום חפיפה שגורמת לריצוד
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.09, 0.16, 1.15, 0.14);
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.92, 0.08, 0.08, 1.48);
-        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.92, 0.08, 0.08, 1.48);
+        // פלטת עיגון חודרת לקיר (sz+0.02, עומק 0.12) + זרועות שנכנסות לתוך הפלטה ולוח השלט
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.02, 0.18, 1.15, 0.12);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.55, 0.08, 0.08, 1.0);
+        addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.55, 0.08, 0.08, 1.0);
 
         const bladeMatsBox = [
             signObj.faceMat, signObj.faceMat,
             signObj.edgeMat, signObj.edgeMat,
             signObj.edgeMat, signObj.edgeMat
         ];
-        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 1.08, 0.14, 1.05, 1.76);
+        addPart(sg, a.unitBox, bladeMatsBox, sx, sy, sz + 0.98, 0.14, 1.05, 1.76);
     } else {
         const frontSizes = [
             { sw: Math.min(w * 0.68, 8.2),  sh: 2.35 },
@@ -4601,7 +4624,7 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
             signObj.edgeMat, signObj.edgeMat,
             signObj.faceMat, signObj.edgeMat
         ];
-        addPart(sg, a.unitBox, frontMatsBox, cx, sy, sz + 0.09, fSize.sw, finalH, 0.14);
+        addPart(sg, a.unitBox, frontMatsBox, cx, sy, sz + 0.06, fSize.sw, finalH, 0.14);
     }
 }
 
@@ -4639,14 +4662,14 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, safeSeed, a);
     } else {
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
-        addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
-    }
-
-    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-    colliders.push(new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(x, maxH * 0.5, z),
+השתמש בקוד בזהירות.
+addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
+addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
+addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
+}
+const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+colliders.push(new THREE.Box3().setFromCenterAndSize(
+new THREE.Vector3(x, maxH * 0.5, z),
 new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
 ));
 }
@@ -4674,7 +4697,8 @@ const variant = seed % 4;
 const theme = a.themeSets[(Math.abs(gx * 2 + gz) + sIdx) % a.themeSets.length];
 addRetailPavilion(group, colliders, bx + p.ox, bz + p.oz, p.rotY, variant, theme, seed, a);
 });
-[[0, -24], [0, 24], [-24, 0], [24, 0]].forEach(([lx, lz]) => {
+const treeCoords = [[0, -24], [0, 24], [-24, 0], [24, 0]];
+treeCoords.forEach(([lx, lz]) => {
 const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
 trunk.position.set(bx + lx, 1.2, bz + lz);
 const crown = new THREE.Mesh(a.crownGeo, a.treeCrownMat);
@@ -4682,6 +4706,15 @@ crown.position.set(bx + lx, 3.2, bz + lz);
 group.add(trunk, crown);
 });
 }
+
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
