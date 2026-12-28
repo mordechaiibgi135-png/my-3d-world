@@ -4649,7 +4649,6 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-השתמש בקוד בזהירות.
 colliders.push(new THREE.Box3().setFromCenterAndSize(
 new THREE.Vector3(x, maxH * 0.5, z),
 new THREE.Vector3(swap ? d : w, maxH, swap ? w : d)
