@@ -4410,12 +4410,7 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
-תיקנתי את הבאג ב־addShopSigns (shoppingZone.js:184) — האינדקס (seed * 3) % frontSizes.length היה יכול להיות שלילי אם seed שלילי, מה שגרם ל־fSize להיות undefined ולקריסה בקריאה ל־fSize.sh.
-החלפתי את החישוב ל־Math.abs(seed * 3) % frontSizes.length וגם תיקנתי את ההעתקה של סוף הקובץ (החזרתי את כל ארבעת העצים [0, -24], [0, 24], [-24, 0], [24, 0] והסרתי את השבירה של בלוק הקוד).
 
-קובץ מלא מתוקן להעתקה: js/regions/shoppingZone.js
-
-javascript
 
 let cachedShopAssets = null;
 
