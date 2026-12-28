@@ -283,7 +283,7 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     ];
 
     quarters.forEach((q, qIdx) => {
-השתמש בקוד בזהירות.
+
 const seed = Math.abs(gx * 5 + gz * 7 + idx * 3 + qIdx * 2);
 addBoothQuarter(group, colliders, bx + q.ox, bz + q.oz, q.rotY, seed, a);
 });
