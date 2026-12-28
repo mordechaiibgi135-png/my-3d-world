@@ -1,12 +1,4 @@
-מצאתי את הסיבה המדויקת! ב-js/world.js (בשורה 238), מערך ה-animations של כל chunk מועבר אל updateAmusementAnimations(chunk.animations, timeSec). הפונקציה הזו מצפה לאובייקטים של פארק השעשועים, ולכן היא מתעלמת מהפונקציה הישירה שדחפנו עבור השלג.
-נוכל לתקן את זה בצורה הכי נקייה שיש בתוך js/world.js:
-1. נסנן או נריץ כל פונקציה שנמצאת ב-chunk.animations (כמו השלג שלנו, ובעתיד גם עשן מהר הגעש), ובמקביל נמשיך להעביר את האובייקטים של פארק השעשועים אל updateAmusementAnimations.
-2. נחשב dt אמיתי בין פריימים (עם הגבלה ל-0.05 שניות כדי שהשלג לא יקפוץ אם הטאב ברקע).
 
-קובץ מלא ומעודכן: js/world.js
-
-החלף את כל התוכן של js/world.js בקוד הבא (כולל תיקון האנימציה של השלג ושמירה על כל הלוגיקה הקיימת):
-javascript
 import * as THREE from 'three';
 import { buildGridCell } from './regions/chunkGrid.js';
 import { updateAmusementAnimations } from './regions/amusementZone.js';
