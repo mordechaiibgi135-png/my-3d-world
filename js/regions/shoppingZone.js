@@ -292,15 +292,4 @@ const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
 trunk.position.set(bx + lx, 1.2, bz + lz);
 const crown = new THREE.Mesh(a.crownGeo, a.treeCrownMat);
 crown.position.set(bx + lx, 3.2, bz + lz);
-group.add(trunk, crown);
-});
-}
-
-<FollowUp>
-תבדוק איך החלונות הקטנים נראים עכשיו — ואם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
+group.add(trunk, crown
