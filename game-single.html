@@ -563,133 +563,6 @@ canvas {
     <script type="module">
 import * as THREE from 'three';
 
-// --- textures.js ---
-{
-
-var TextureGenerator = class TextureGenerator {
-    static createBuildingTexture(baseColorHex) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 512;
-        const ctx = canvas.getContext('2d');
-
-        // קיר הבניין
-        ctx.fillStyle = baseColorHex;
-        ctx.fillRect(0, 0, 256, 512);
-
-        // קווי הפרדה בין קומות
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        for (let y = 0; y < 512; y += 32) {
-            ctx.fillRect(0, y, 256, 3);
-        }
-
-        // חלונות זכוכית (חלקם מוארים וחלקם משקפים שמיים)
-        const cols = 4;
-        const rows = 14;
-        for (let r = 1; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const wx = 20 + c * 58;
-                const wy = r * 34 + 6;
-                const isLit = Math.random() > 0.72;
-                ctx.fillStyle = isLit ? '#fff3b0' : '#1b2631';
-                ctx.fillRect(wx, wy, 36, 20);
-
-                // ברק אלכסוני על הזכוכית
-                ctx.fillStyle = 'rgba(255,255,255,0.15)';
-                ctx.fillRect(wx + 2, wy + 2, 12, 16);
-            }
-        }
-
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        return tex;
-    }
-
-    static createAsphaltTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#26292c';
-        ctx.fillRect(0, 0, 256, 256);
-
-        // גרגירי אספלט למראה מחוספס
-        for (let i = 0; i < 4000; i++) {
-            const x = Math.random() * 256;
-            const y = Math.random() * 256;
-            const shade = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.15)';
-            ctx.fillStyle = shade;
-            ctx.fillRect(x, y, 2, 2);
-        }
-
-        // שוליים לבנים לכביש
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
-        ctx.fillRect(6, 0, 4, 256);
-        ctx.fillRect(246, 0, 4, 256);
-
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        return tex;
-    }
-
-    static createGrassTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#3a6b35';
-        ctx.fillRect(0, 0, 256, 256);
-
-        for (let i = 0; i < 5000; i++) {
-            const x = Math.random() * 256;
-            const y = Math.random() * 256;
-            ctx.fillStyle = Math.random() > 0.5 ? '#487e42' : '#2d5629';
-            ctx.fillRect(x, y, 2, 3);
-        }
-
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(80, 80);
-        return tex;
-    }
-
-    static createWaterNormalTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#0e627c';
-        ctx.fillRect(0, 0, 256, 256);
-
-        // גלי מים עדינים
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.lineWidth = 2;
-        for (let y = 0; y < 256; y += 16) {
-            ctx.beginPath();
-            for (let x = 0; x <= 256; x += 16) {
-                const wave = Math.sin((x + y) * 0.08) * 4;
-                if (x === 0) ctx.moveTo(x, y + wave);
-                else ctx.lineTo(x, y + wave);
-            }
-            ctx.stroke();
-        }
-
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(30, 80);
-        return tex;
-    }
-}
-
-}
-
 // --- mapData.js ---
 {
 
@@ -968,6 +841,132 @@ return labels;
 
 }
 
+// --- textures.js ---
+{
+
+var TextureGenerator = class TextureGenerator {
+    static createBuildingTexture(baseColorHex) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // קיר הבניין
+        ctx.fillStyle = baseColorHex;
+        ctx.fillRect(0, 0, 256, 512);
+
+        // קווי הפרדה בין קומות
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        for (let y = 0; y < 512; y += 32) {
+            ctx.fillRect(0, y, 256, 3);
+        }
+
+        // חלונות זכוכית (חלקם מוארים וחלקם משקפים שמיים)
+        const cols = 4;
+        const rows = 14;
+        for (let r = 1; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const wx = 20 + c * 58;
+                const wy = r * 34 + 6;
+                const isLit = Math.random() > 0.72;
+                ctx.fillStyle = isLit ? '#fff3b0' : '#1b2631';
+                ctx.fillRect(wx, wy, 36, 20);
+
+                // ברק אלכסוני על הזכוכית
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                ctx.fillRect(wx + 2, wy + 2, 12, 16);
+            }
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    static createAsphaltTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#26292c';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // גרגירי אספלט למראה מחוספס
+        for (let i = 0; i < 4000; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const shade = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.15)';
+            ctx.fillStyle = shade;
+            ctx.fillRect(x, y, 2, 2);
+        }
+
+        // שוליים לבנים לכביש
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(6, 0, 4, 256);
+        ctx.fillRect(246, 0, 4, 256);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    static createGrassTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#3a6b35';
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let i = 0; i < 5000; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            ctx.fillStyle = Math.random() > 0.5 ? '#487e42' : '#2d5629';
+            ctx.fillRect(x, y, 2, 3);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(80, 80);
+        return tex;
+    }
+
+    static createWaterNormalTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#0e627c';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // גלי מים עדינים
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < 256; y += 16) {
+            ctx.beginPath();
+            for (let x = 0; x <= 256; x += 16) {
+                const wave = Math.sin((x + y) * 0.08) * 4;
+                if (x === 0) ctx.moveTo(x, y + wave);
+                else ctx.lineTo(x, y + wave);
+            }
+            ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(30, 80);
+        return tex;
+    }
+}
+
+}
 
 // --- meshHelpers.js ---
 {
@@ -7458,7 +7457,15 @@ var buildGridCell = function buildGridCell(group, colliders, cx, cz, chunkSize, 
 
 // --- world.js ---
 {
+מצאתי את הסיבה המדויקת! ב-js/world.js (בשורה 238), מערך ה-animations של כל chunk מועבר אל updateAmusementAnimations(chunk.animations, timeSec). הפונקציה הזו מצפה לאובייקטים של פארק השעשועים, ולכן היא מתעלמת מהפונקציה הישירה שדחפנו עבור השלג.
+נוכל לתקן את זה בצורה הכי נקייה שיש בתוך js/world.js:
+1. נסנן או נריץ כל פונקציה שנמצאת ב-chunk.animations (כמו השלג שלנו, ובעתיד גם עשן מהר הגעש), ובמקביל נמשיך להעביר את האובייקטים של פארק השעשועים אל updateAmusementAnimations.
+2. נחשב dt אמיתי בין פריימים (עם הגבלה ל-0.05 שניות כדי שהשלג לא יקפוץ אם הטאב ברקע).
 
+קובץ מלא ומעודכן: js/world.js
+
+החלף את כל התוכן של js/world.js בקוד הבא (כולל תיקון האנימציה של השלג ושמירה על כל הלוגיקה הקיימת):
+javascript
 
 const _defaultPos = new THREE.Vector3();
 
@@ -7478,6 +7485,7 @@ var World = class World {
         this.trafficPhase = 'green';
         this.lastTrafficPhase = '';
         this.lastIsNight = null;
+        this.lastAnimTime = performance.now() * 0.001;
 
         this.waterUniforms = {
             uTime: { value: 0 },
@@ -7722,6 +7730,7 @@ var World = class World {
             this.lastTrafficPhase = phase;
             for (const chunk of this.activeChunks.values()) {
                 chunk.trafficLights.forEach(tl => {
+השתמש בקוד בזהירות.
 const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
 tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
 tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
@@ -7730,9 +7739,21 @@ tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
 }
 }
 const timeSec = performance.now() * 0.001;
+const dt = Math.min(timeSec - this.lastAnimTime, 0.05);
+this.lastAnimTime = timeSec;
 for (const chunk of this.activeChunks.values()) {
-if (chunk.animations && chunk.animations.length > 0) {
-updateAmusementAnimations(chunk.animations, timeSec);
+if (!chunk.animations || chunk.animations.length === 0) continue;
+const amusementItems = [];
+for (let i = 0; i < chunk.animations.length; i++) {
+const anim = chunk.animations[i];
+if (typeof anim === 'function') {
+anim(dt, timeSec);
+} else {
+amusementItems.push(anim);
+}
+}
+if (amusementItems.length > 0) {
+updateAmusementAnimations(amusementItems, timeSec);
 }
 }
 }
@@ -7755,6 +7776,11 @@ c.updateMatrix();
 }
 }
 
+עכשיו פתיתי השלג באזור ההרים יירדו ברכות באופן קבוע!
+
+<FollowUp>
+האם תרצה לחזור עכשיו לשדרוג הנוסף של **`volcanoZone.js`** (כולל **עשן וגיצים עולים מהלוע** שכבר נתמכים במערכת האנימציות שתיקנו, **שפוע קעור ולוע שקוע**, או **עיצוב ספציפי לפי החזון שלך**)?
+</FollowUp>
 
 }
 

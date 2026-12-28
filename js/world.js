@@ -1,6 +1,13 @@
+מצאתי את הסיבה המדויקת! ב-js/world.js (בשורה 238), מערך ה-animations של כל chunk מועבר אל updateAmusementAnimations(chunk.animations, timeSec). הפונקציה הזו מצפה לאובייקטים של פארק השעשועים, ולכן היא מתעלמת מהפונקציה הישירה שדחפנו עבור השלג.
+נוכל לתקן את זה בצורה הכי נקייה שיש בתוך js/world.js:
+1. נסנן או נריץ כל פונקציה שנמצאת ב-chunk.animations (כמו השלג שלנו, ובעתיד גם עשן מהר הגעש), ובמקביל נמשיך להעביר את האובייקטים של פארק השעשועים אל updateAmusementAnimations.
+2. נחשב dt אמיתי בין פריימים (עם הגבלה ל-0.05 שניות כדי שהשלג לא יקפוץ אם הטאב ברקע).
 
+קובץ מלא ומעודכן: js/world.js
+
+החלף את כל התוכן של js/world.js בקוד הבא (כולל תיקון האנימציה של השלג ושמירה על כל הלוגיקה הקיימת):
+javascript
 import * as THREE from 'three';
-import { TextureGenerator } from './textures.js';
 import { buildGridCell } from './regions/chunkGrid.js';
 import { updateAmusementAnimations } from './regions/amusementZone.js';
 
@@ -22,6 +29,7 @@ export class World {
         this.trafficPhase = 'green';
         this.lastTrafficPhase = '';
         this.lastIsNight = null;
+        this.lastAnimTime = performance.now() * 0.001;
 
         this.waterUniforms = {
             uTime: { value: 0 },
@@ -266,6 +274,7 @@ export class World {
             this.lastTrafficPhase = phase;
             for (const chunk of this.activeChunks.values()) {
                 chunk.trafficLights.forEach(tl => {
+השתמש בקוד בזהירות.
 const active = tl.isEW ? (phase === 'green' ? 'red' : (phase === 'red' ? 'green' : 'yellow')) : phase;
 tl.redMat.color.setHex(active === 'red' ? 0xff2222 : 0x330000);
 tl.yellowMat.color.setHex(active === 'yellow' ? 0xffcc00 : 0x332200);
@@ -274,9 +283,21 @@ tl.greenMat.color.setHex(active === 'green' ? 0x2ecc71 : 0x003300);
 }
 }
 const timeSec = performance.now() * 0.001;
+const dt = Math.min(timeSec - this.lastAnimTime, 0.05);
+this.lastAnimTime = timeSec;
 for (const chunk of this.activeChunks.values()) {
-if (chunk.animations && chunk.animations.length > 0) {
-updateAmusementAnimations(chunk.animations, timeSec);
+if (!chunk.animations || chunk.animations.length === 0) continue;
+const amusementItems = [];
+for (let i = 0; i < chunk.animations.length; i++) {
+const anim = chunk.animations[i];
+if (typeof anim === 'function') {
+anim(dt, timeSec);
+} else {
+amusementItems.push(anim);
+}
+}
+if (amusementItems.length > 0) {
+updateAmusementAnimations(amusementItems, timeSec);
 }
 }
 }
@@ -299,3 +320,8 @@ c.updateMatrix();
 }
 }
 
+עכשיו פתיתי השלג באזור ההרים יירדו ברכות באופן קבוע!
+
+<FollowUp>
+האם תרצה לחזור עכשיו לשדרוג הנוסף של **`volcanoZone.js`** (כולל **עשן וגיצים עולים מהלוע** שכבר נתמכים במערכת האנימציות שתיקנו, **שפוע קעור ולוע שקוע**, או **עיצוב ספציפי לפי החזון שלך**)?
+</FollowUp>
