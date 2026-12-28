@@ -292,12 +292,3 @@ crown.position.set(bx + lx, 3.2, bz + lz);
 group.add(trunk, crown);
 });
 }
-
-<FollowUp>
-תבדוק איך הצבעים הבהירים נראים עכשיו במרכז הקניות — ונעבור הלאה לאזור הבא מדרגה 3–4 (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
