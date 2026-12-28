@@ -276,12 +276,3 @@ crown.position.set(bx + lx, 3.2, bz + lz);
 group.add(trunk, crown);
 });
 }
-
-<FollowUp>
-תבדוק איך הגרסה הנקייה ללא חלונות נראית עכשיו — ואם מרכז הקניות סגור מבחינתך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
