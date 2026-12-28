@@ -3156,20 +3156,20 @@ function getMtnAssets() {
     const tierGeo = markShared(new THREE.ConeGeometry(1.0, 1.0, 7));
 
     const rockMidMat = markShared(new THREE.MeshStandardMaterial({ color: 0x64748b, flatShading: true, roughness: 0.88 }));
-    const snowMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true, roughness: 0.75 }));
+    const snowMat = markShared(new THREE.MeshLambertMaterial({ color: 0xf1f5f9, flatShading: true }));
     const snowParticleMat = markShared(new THREE.PointsMaterial({
-        color: 0xffffff,
+        color: 0xf8fafc,
         size: 0.55,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.9,
         depthWrite: false
     }));
 
     const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 }));
     const frostedPineMats = [
-        markShared(new THREE.MeshStandardMaterial({ color: 0xdbeafe, flatShading: true, roughness: 0.8 })),
-        markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, flatShading: true, roughness: 0.8 })),
-        markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true, roughness: 0.82 }))
+        markShared(new THREE.MeshLambertMaterial({ color: 0xf1f5f9, flatShading: true })),
+        markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0, flatShading: true })),
+        markShared(new THREE.MeshLambertMaterial({ color: 0xdbeafe, flatShading: true }))
     ];
 
     cachedMtnAssets = {
