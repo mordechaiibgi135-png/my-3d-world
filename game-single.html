@@ -3552,7 +3552,6 @@ function addVolcanicPlain(group, colliders, a, bx, bz, seed) {
         [[crustIM, wid * 1.7, len * 1.08, 0.06], [outerIM, wid, len, 0.08], [coreIM, wid * 0.36, len * 0.88, 0.1]].forEach(([im, w, l, y]) => {
             _dummy.position.set(fx, y, fz);
             _dummy.scale.set(w, 1, l);
-השתמש בקוד בזהירות.
 _dummy.updateMatrix();
 im.setMatrixAt(f, _dummy.matrix);
 });
