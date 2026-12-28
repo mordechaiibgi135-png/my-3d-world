@@ -1,4 +1,12 @@
+הקטנתי משמעותית את כל החלונות ב־js/regions/shoppingZone.js — כך שהם קטנים, עדינים ואלגנטיים הרבה יותר, תוך שמירה על מראה הזכוכית הכחולה-אפרפרה וההשתקפות, ועל כל שאר הפרטים (הדלתות, שלטי הרחוב המחוברים לקיר, והגגות בשחור-לבן).
 
+מה שיניתי עכשיו?
+
+• חלונות קטנים ועדינים הרבה יותר: הקטנתי את רוחב וגובה החלונות בקומה העליונה מ־52×54 ל־32×34, ואת החלונות בקומה התחתונה בצד המבנה מ־56×60 ל־34×36, ומיקמתי אותם בסימטריה נקייה ובמרווחים נעימים על הקיר (הדלת עצמה נשארה בגודל התקין שלה כדי שתתאים לכניסה עתידית).
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -10,7 +18,7 @@ function markShared(item) {
 
 function drawGlassOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = frameHex;
-    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
 
     const grad = ctx.createLinearGradient(x, y, x + w, y + h);
     grad.addColorStop(0, '#5a7a99');
@@ -19,7 +27,6 @@ function drawGlassOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = grad;
     ctx.fillRect(x, y, w, h);
 
-    // השתקפות זכוכית אלכסונית עדינה
     ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
     ctx.beginPath();
     ctx.moveTo(x + w * 0.14, y);
@@ -30,7 +37,7 @@ function drawGlassOpening(ctx, x, y, w, h, frameHex) {
     ctx.fill();
 
     ctx.fillStyle = frameHex;
-    ctx.fillRect(x + w * 0.5 - 1.5, y, 3, h);
+    ctx.fillRect(x + w * 0.5 - 1, y, 2, h);
 }
 
 function createFacadeTex(theme, layout) {
@@ -54,19 +61,22 @@ function createFacadeTex(theme, layout) {
     ctx.fillStyle = theme.frame;
     ctx.fillRect(0, 124, 256, 7);
 
+    // דלת הכניסה בחזית (נשארת בגודל ריאליסטי לכניסה)
     if (layout === 'frontSign' || layout === 'frontBlade') {
         drawGlassOpening(ctx, 102, 168, 52, 88, theme.frame);
     }
 
+    // חלונות קומה עליונה - קטנים ועדינים משמעותית
     if (layout === 'frontBlade' || layout === 'upper1') {
-        drawGlassOpening(ctx, 102, 42, 52, 54, theme.frame);
+        drawGlassOpening(ctx, 112, 48, 32, 34, theme.frame);
     } else if (layout === 'upper2' || layout === 'both') {
-        drawGlassOpening(ctx, 42, 42, 50, 54, theme.frame);
-        drawGlassOpening(ctx, 164, 42, 50, 54, theme.frame);
+        drawGlassOpening(ctx, 56, 48, 30, 34, theme.frame);
+        drawGlassOpening(ctx, 170, 48, 30, 34, theme.frame);
     }
 
+    // חלון קטן ועדין בקומה התחתונה בצד הבניין (בסגנון 'both')
     if (layout === 'both') {
-        drawGlassOpening(ctx, 100, 162, 56, 60, theme.frame);
+        drawGlassOpening(ctx, 111, 172, 34, 36, theme.frame);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -174,7 +184,6 @@ function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
         const sx = cx + dir * (w * 0.5 - 0.85);
         const sy = 4.6;
 
-        // פלטת עיגון חודרת לקיר (sz+0.02, עומק 0.12) + זרועות שנכנסות לתוך הפלטה ולוח השלט
         addPart(sg, a.unitBox, a.roofBlackMat, sx, sy, sz + 0.02, 0.18, 1.15, 0.12);
         addPart(sg, a.unitBox, a.roofBlackMat, sx, sy + 0.42, sz + 0.55, 0.08, 0.08, 1.0);
         addPart(sg, a.unitBox, a.roofBlackMat, sx, sy - 0.42, sz + 0.55, 0.08, 0.08, 1.0);
@@ -241,7 +250,8 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
         addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, safeSeed, a);
     } else {
-        w = 15.5; h = 10.2; d = 14.5; maxH = h;
+השתמש בקוד בזהירות.
+w = 15.5; h = 10.2; d = 14.5; maxH = h;
 addPart(sg, a.unitBox, buildBoxMaterials(theme, safeSeed, frontLayout), 0, h * 0.5, 0, w, h, d);
 addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
 addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, safeSeed, a);
@@ -286,3 +296,11 @@ group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+תבדוק איך החלונות הקטנים נראים עכשיו — ואם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
