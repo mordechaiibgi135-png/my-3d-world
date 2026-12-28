@@ -4418,24 +4418,18 @@ function markShared(item) {
     return item;
 }
 
-function drawGlassPane(ctx, x, y, w, h, frameHex, glowHex, isGround) {
+function drawShopWindow(ctx, x, y, w, h, frameHex, glowHex) {
     ctx.fillStyle = frameHex;
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 
     const grad = ctx.createLinearGradient(x, y, x, y + h);
-    if (isGround) {
-        grad.addColorStop(0, '#334155');
-        grad.addColorStop(0.48, glowHex);
-        grad.addColorStop(1, '#78350f');
-    } else {
-        grad.addColorStop(0, '#1e293b');
-        grad.addColorStop(0.6, '#334155');
-        grad.addColorStop(1, '#475569');
-    }
+    grad.addColorStop(0, '#334155');
+    grad.addColorStop(0.48, glowHex);
+    grad.addColorStop(1, '#78350f');
     ctx.fillStyle = grad;
     ctx.fillRect(x, y, w, h);
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
     ctx.beginPath();
     ctx.moveTo(x + w * 0.12, y);
     ctx.lineTo(x + w * 0.42, y);
@@ -4454,27 +4448,15 @@ function createFacadeTex(wallHex, frameHex, glowHex, layout) {
     ctx.fillStyle = wallHex;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.fillStyle = frameHex;
-    ctx.fillRect(0, 124, 256, 8);
-
-    if (layout === 'doorFront') {
-        // חזית הדלת: קומת קרקע נקייה מחלונות, ובקומה העליונה 2 חלונות רגועים
-        [32, 148].forEach(wx => drawGlassPane(ctx, wx, 26, 76, 74, frameHex, glowHex, false));
-    } else if (layout === 'one') {
-        drawGlassPane(ctx, 74, 26, 108, 74, frameHex, glowHex, false);
-        drawGlassPane(ctx, 68, 152, 120, 90, frameHex, glowHex, true);
+    // רק שורת חלונות ראווה נקייה בקומת הקרקע (חצי מכמות החלונות הקודמת)
+    if (layout === 'one') {
+        drawShopWindow(ctx, 68, 138, 120, 102, frameHex, glowHex);
     } else if (layout === 'two') {
-        [24, 142].forEach(wx => {
-            drawGlassPane(ctx, wx, 26, 90, 74, frameHex, glowHex, false);
-            drawGlassPane(ctx, wx, 152, 90, 90, frameHex, glowHex, true);
-        });
+        [24, 142].forEach(wx => drawShopWindow(ctx, wx, 138, 90, 102, frameHex, glowHex));
     } else if (layout === 'three') {
-        [16, 98, 180].forEach(wx => {
-            drawGlassPane(ctx, wx, 26, 60, 74, frameHex, glowHex, false);
-            drawGlassPane(ctx, wx, 152, 60, 90, frameHex, glowHex, true);
-        });
+        [16, 98, 180].forEach(wx => drawShopWindow(ctx, wx, 138, 60, 102, frameHex, glowHex));
     }
-    // אם layout === 'none' — הקיר נשאר חלק ונקי לחלוטין
+    // ב-'none' ובחזית הדלת הקיר נשאר חלק ונקי לגמרי
 
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = 8;
@@ -4491,15 +4473,15 @@ function getShopAssets() {
         { wall: '#94a3b8', frame: '#1e293b', glow: '#fef08a' }
     ];
 
-    const layouts = ['none', 'one', 'two', 'three', 'doorFront'];
+    const layouts = ['none', 'one', 'two', 'three'];
     const themeSets = themes.map(t => {
         const byLayout = {};
         layouts.forEach(l => {
             byLayout[l] = markShared(new THREE.MeshStandardMaterial({
                 color: 0xffffff,
                 map: createFacadeTex(t.wall, t.frame, t.glow, l),
-                roughness: 0.4,
-                metalness: 0.2
+                roughness: 0.45,
+                metalness: 0.15
             }));
         });
         return byLayout;
@@ -4512,7 +4494,7 @@ function getShopAssets() {
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
 
         themeSets,
-        stoneFacadeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.15 })),
+        stoneFacadeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })),
         darkSteelMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 })),
         doorGlowMat: markShared(new THREE.MeshBasicMaterial({ color: 0xfef3c7 })),
         plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })),
@@ -4524,14 +4506,14 @@ function getShopAssets() {
 }
 
 function buildMixedBoxMats(theme, seed, hasFrontDoor) {
-    const sidePool = ['none', 'one', 'two', 'three'];
+    // 50% סיכוי לקיר חלק ונקי, ו-50% לגיוון בין 1, 2 או 3 חלונות
+    const sidePool = ['none', 'one', 'none', 'two', 'none', 'three'];
     const s = Math.abs(Math.floor(seed));
-    const rightMat = theme[sidePool[s % 4]];
-    const leftMat  = theme[sidePool[(s + 1) % 4]];
-    const backMat  = theme[sidePool[(s + 2) % 4]];
-    const frontMat = hasFrontDoor ? theme.doorFront : theme[sidePool[(s + 3) % 4]];
+    const rightMat = theme[sidePool[s % sidePool.length]];
+    const leftMat  = theme[sidePool[(s + 2) % sidePool.length]];
+    const backMat  = theme[sidePool[(s + 4) % sidePool.length]];
+    const frontMat = hasFrontDoor ? theme.none : theme[sidePool[(s + 1) % sidePool.length]];
 
-    // סדר פאות ב-BoxGeometry: +X, -X, +Y, -Y, +Z (חזית הדלת), -Z (גב)
     return [rightMat, leftMat, theme.none, theme.none, frontMat, backMat];
 }
 
@@ -4548,7 +4530,7 @@ function addStoreEntrance(sg, w, d, a) {
     addPart(sg, a.unitBox, a.darkSteelMat, 0, 1.8, fz + 0.12, 3.6, 3.6, 0.24);
     addPart(sg, a.unitBox, a.doorGlowMat, 0, 1.7, fz + 0.26, 3.0, 3.2, 0.08);
     addPart(sg, a.unitBox, a.darkSteelMat, 0, 1.7, fz + 0.33, 0.14, 3.2, 0.06);
-    addPart(sg, a.unitBox, a.darkSteelMat, 0, 3.85, fz + 1.0, Math.min(w * 0.5, 7.5), 0.22, 2.0);
+    addPart(sg, a.unitBox, a.darkSteelMat, 0, 3.85, fz + 1.0, Math.min(w * 0.45, 6.8), 0.22, 2.0);
 }
 
 function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a) {
@@ -4557,32 +4539,32 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
     sg.rotation.y = rotY;
     group.add(sg);
 
-    let w = 17, h = 11, d = 15, maxH = h;
+    let w = 15, h = 9.5, d = 13.5, maxH = h;
 
     if (variant === 0) {
-        w = 18; h = 9.5; d = 15; maxH = 14.2;
+        w = 16; h = 8.5; d = 14; maxH = 12.5;
         addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed, true), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.3, 0, w + 0.6, 0.6, d + 0.6);
-        addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed + 2, false), 0, h + 2.6, -1.0, w - 4.5, 4.0, d - 3.5);
-        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 4.85, -1.0, w - 4.0, 0.5, d - 3.0);
+        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
+        addPart(sg, a.unitBox, theme.none, 0, h + 2.2, -1.0, w - 4.5, 3.4, d - 3.5);
+        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 4.1, -1.0, w - 4.0, 0.45, d - 3.0);
         addStoreEntrance(sg, w, d, a);
     } else if (variant === 1) {
-        w = 17; h = 12.0; d = 16; maxH = 13.5;
+        w = 15.5; h = 10.5; d = 14.5; maxH = 11.8;
         addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed, true), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
-        addPart(sg, a.unitBox, a.darkSteelMat, 0, h + 1.2, 0, w - 3.5, 1.0, d - 3.5);
+        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
+        addPart(sg, a.unitBox, a.darkSteelMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
         addStoreEntrance(sg, w, d, a);
     } else if (variant === 2) {
-        w = 18; h = 13.0; d = 15; maxH = h;
-        addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed, true), -2.5, h * 0.5, 0, 12.0, h, d);
-        addPart(sg, a.unitBox, a.stoneFacadeMat, -2.5, h + 0.35, 0, 12.6, 0.7, d + 0.6);
-        addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed + 1, false), 6.2, 4.2, 0.5, 5.4, 8.4, 12.5);
-        addPart(sg, a.unitBox, a.darkSteelMat, 6.2, 8.65, 0.5, 5.8, 0.5, 12.9);
-        addStoreEntrance(sg, 12.0, d, a);
+        w = 16.5; h = 11.5; d = 14; maxH = h;
+        addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed, true), -2.2, h * 0.5, 0, 11.0, h, d);
+        addPart(sg, a.unitBox, a.stoneFacadeMat, -2.2, h + 0.35, 0, 11.5, 0.7, d + 0.5);
+        addPart(sg, a.unitBox, a.stoneFacadeMat, 5.6, 3.8, 0.5, 4.8, 7.6, 11.5);
+        addPart(sg, a.unitBox, a.darkSteelMat, 5.6, 7.85, 0.5, 5.2, 0.45, 11.9);
+        addStoreEntrance(sg, 11.0, d, a);
     } else {
-        w = 16; h = 10.5; d = 15; maxH = h;
+        w = 15; h = 9.5; d = 14; maxH = h;
         addPart(sg, a.unitBox, buildMixedBoxMats(theme, seed, true), 0, h * 0.5, 0, w, h, d);
-        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.4, 0, w + 0.6, 0.8, d + 0.6);
+        addPart(sg, a.unitBox, a.stoneFacadeMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addStoreEntrance(sg, w, d, a);
     }
 
@@ -4609,10 +4591,10 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
     group.add(centralLawn);
 
     const pavilions = [
-        { ox: -17.5, oz: -17.5, rotY: 0 },
-        { ox:  17.5, oz: -17.5, rotY: 0 },
-        { ox: -17.5, oz:  17.5, rotY: Math.PI },
-        { ox:  17.5, oz:  17.5, rotY: Math.PI }
+        { ox: -18.0, oz: -18.0, rotY: 0 },
+        { ox:  18.0, oz: -18.0, rotY: 0 },
+        { ox: -18.0, oz:  18.0, rotY: Math.PI },
+        { ox:  18.0, oz:  18.0, rotY: Math.PI }
     ];
 
     pavilions.forEach((p, sIdx) => {
@@ -4622,7 +4604,7 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
         addRetailPavilion(group, colliders, bx + p.ox, bz + p.oz, p.rotY, variant, theme, seed, a);
     });
 
-    [[0, -24], [0, 24], [-24, 0], [24, 0], [-4.5, -4.5], [4.5, 4.5]].forEach(([lx, lz]) => {
+    [[0, -24], [0, 24], [-24, 0], [24, 0]].forEach(([lx, lz]) => {
         const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
         trunk.position.set(bx + lx, 1.2, bz + lz);
         const crown = new THREE.Mesh(a.crownGeo, a.treeCrownMat);
