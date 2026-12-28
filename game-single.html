@@ -4418,40 +4418,60 @@ function markShared(item) {
     return item;
 }
 
-function createCleanStoreTex(wallHex, frameHex, glowHex) {
+function createRetailFacadeTex(wallHex, frameHex, accentGlow) {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext('2d');
 
-    // קיר חלק, נקי ואחיד
     ctx.fillStyle = wallHex;
     ctx.fillRect(0, 0, 256, 256);
 
-    // פס הפרדה אופקי דק ועדין בין הקומות
     ctx.fillStyle = frameHex;
-    ctx.fillRect(0, 126, 256, 4);
+    ctx.fillRect(0, 123, 256, 10);
 
-    // חלונות קומה עליונה (נקיים, רגועים ומרווחים)
-    [34, 150].forEach(wx => {
+    // חלונות קומה עליונה (עם הגרדיאנט וההשתקפות שאהבת, ברווח נעים)
+    [20, 140].forEach(wx => {
         ctx.fillStyle = frameHex;
-        ctx.fillRect(wx - 2, 32, 76, 66);
+        ctx.fillRect(wx - 3, 22, 102, 82);
 
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(wx, 34, 72, 62);
+        const topGrad = ctx.createLinearGradient(wx, 25, wx, 101);
+        topGrad.addColorStop(0, '#1e293b');
+        topGrad.addColorStop(0.6, '#334155');
+        topGrad.addColorStop(1, '#475569');
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(wx, 25, 96, 76);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(wx + 10, 25);
+        ctx.lineTo(wx + 40, 25);
+        ctx.lineTo(wx + 18, 101);
+        ctx.lineTo(wx, 101);
+        ctx.closePath();
+        ctx.fill();
     });
 
-    // חלונות ראווה בקומת הקרקע (חמימים ורגועים, בלי גרדיאנטים צעקניים)
-    [34, 150].forEach(wx => {
+    // חלונות ראווה מוארים בקומת הקרקע (בדיוק באותו סגנון, 2 חלונות רחבים במקום 4 צפופים)
+    [18, 138].forEach(wx => {
         ctx.fillStyle = frameHex;
-        ctx.fillRect(wx - 2, 154, 76, 86);
+        ctx.fillRect(wx - 4, 146, 106, 98);
 
-        ctx.fillStyle = '#293548';
-        ctx.fillRect(wx, 156, 72, 82);
+        const shopGrad = ctx.createLinearGradient(wx, 150, wx, 244);
+        shopGrad.addColorStop(0, '#334155');
+        shopGrad.addColorStop(0.45, accentGlow);
+        shopGrad.addColorStop(1, '#78350f');
+        ctx.fillStyle = shopGrad;
+        ctx.fillRect(wx, 150, 98, 94);
 
-        // נגיעת תאורה פנימית רכה ועדינה בחלק התחתון
-        ctx.fillStyle = glowHex;
-        ctx.fillRect(wx + 2, 198, 68, 38);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(wx + 14, 150);
+        ctx.lineTo(wx + 48, 150);
+        ctx.lineTo(wx + 22, 244);
+        ctx.lineTo(wx, 244);
+        ctx.closePath();
+        ctx.fill();
     });
 
     const tex = new THREE.CanvasTexture(c);
@@ -4465,17 +4485,17 @@ function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
     const themes = [
-        { wall: '#ebe6dd', frame: '#334155', glow: 'rgba(254, 243, 199, 0.28)' },
-        { wall: '#d8dee6', frame: '#1e293b', glow: 'rgba(224, 242, 254, 0.25)' },
-        { wall: '#dfd8cc', frame: '#3f3b37', glow: 'rgba(254, 215, 170, 0.26)' },
-        { wall: '#cbd5e1', frame: '#1e293b', glow: 'rgba(254, 249, 195, 0.26)' }
+        { wall: '#e7e2d8', frame: '#1e293b', glow: '#fde68a' },
+        { wall: '#cbd5e1', frame: '#0f172a', glow: '#e0f2fe' },
+        { wall: '#d6cfc2', frame: '#292524', glow: '#fed7aa' },
+        { wall: '#94a3b8', frame: '#1e293b', glow: '#fef08a' }
     ];
 
     const storeMats = themes.map(t => markShared(new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: createCleanStoreTex(t.wall, t.frame, t.glow),
-        roughness: 0.55,
-        metalness: 0.1
+        map: createRetailFacadeTex(t.wall, t.frame, t.glow),
+        roughness: 0.35,
+        metalness: 0.25
     })));
 
     cachedShopAssets = {
@@ -4485,8 +4505,8 @@ function getShopAssets() {
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
 
         storeMats,
-        stoneFacadeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })),
-        darkSteelMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 })),
+        stoneFacadeMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.15 })),
+        darkSteelMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 })),
         doorGlowMat: markShared(new THREE.MeshBasicMaterial({ color: 0xfef3c7 })),
         plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })),
         grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
