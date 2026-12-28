@@ -256,7 +256,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 
     const pavilions = [
         { ox: -17.8, oz: -17.8, rotY: 0 },
-השתמש בקוד בזהירות.
 { ox:  17.8, oz: -17.8, rotY: 0 },
 { ox: -17.8, oz:  17.8, rotY: Math.PI },
 { ox:  17.8, oz:  17.8, rotY: Math.PI }
