@@ -4428,7 +4428,7 @@ function createCladdingTex(theme) {
     ctx.fillRect(0, 0, 256, 256);
 
     ctx.fillStyle = theme.slat;
-    if (theme.cladding === 'wood') {
+    if (theme.cladding === 'slats') {
         for (let x = 0; x < 256; x += 8) {
             ctx.fillRect(x, 0, 2.5, 256);
         }
@@ -4442,7 +4442,6 @@ function createCladdingTex(theme) {
         }
     }
 
-    // פס הפרדה כהה ונקי בין הקומות
     ctx.fillStyle = theme.frame;
     ctx.fillRect(0, 124, 256, 8);
 
@@ -4454,18 +4453,19 @@ function createCladdingTex(theme) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
+    // פלטה אחידה ומגובשת: אבן בהירה, פסי אלומיניום אפור-בהיר, ופחם כהה (ללא חום)
     const themes = [
-        { cladding: 'stone', wall: '#e6dfd5', slat: 'rgba(30,41,59,0.12)', frame: '#1e293b' },
-        { cladding: 'wood',  wall: '#8c5e3c', slat: 'rgba(38,22,12,0.38)', frame: '#1c1917' },
+        { cladding: 'stone', wall: '#e2e8f0', slat: 'rgba(30,41,59,0.12)', frame: '#1e293b' },
+        { cladding: 'slats', wall: '#cbd5e1', slat: 'rgba(15,23,42,0.22)', frame: '#1e293b' },
         { cladding: 'dark',  wall: '#272b33', slat: 'rgba(15,23,42,0.45)', frame: '#0f172a' },
-        { cladding: 'stone', wall: '#d6cfc4', slat: 'rgba(41,37,36,0.14)', frame: '#292524' }
+        { cladding: 'stone', wall: '#d8dee6', slat: 'rgba(30,41,59,0.14)', frame: '#334155' }
     ];
 
     const wallMats = themes.map(t => markShared(new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: createCladdingTex(t),
         roughness: 0.55,
-        metalness: 0.12
+        metalness: 0.15
     })));
 
     cachedShopAssets = {
@@ -4480,7 +4480,7 @@ function getShopAssets() {
         doorGlowMat: markShared(new THREE.MeshBasicMaterial({ color: 0xfef3c7 })),
         plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })),
         grassMat: markShared(new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.9 })),
-        treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
+        treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x3f3a36 })),
         treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
     };
     return cachedShopAssets;
