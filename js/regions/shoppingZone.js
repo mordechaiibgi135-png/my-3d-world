@@ -343,12 +343,3 @@ const signMat = a.brandSigns[(baseSeed + qIdx * 2) % a.brandSigns.length];
 addRealisticStore(group, colliders, bx + q.ox, bz + q.oz, q.rotY, variant, wallMat, signMat, a);
 });
 }
-
-<FollowUp>
-תבדוק איך המתחם המסחרי עם חיפוי האבן, ויטרינות הזכוכית המשתקפת, והחניות על האספלט נראה עכשיו — ואם זה הכיוון הריאליסטי שרצית, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
