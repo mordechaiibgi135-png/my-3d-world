@@ -1,4 +1,13 @@
+התאמתי כל שלט בדיוק לצבע החנות שלו (בגוון עשיר ומובחן יותר כדי שיראו אותו בבירור על הקיר), ואיזנתי את בהירות הקירות — כך שיהיו בהירים ונעימים לעין, אך חיים ורוויים מספיק בלי להיראות חיוורים או שטופים באור.
 
+מה שיניתי עכשיו ב־js/regions/shoppingZone.js?
+
+• צבעים בהירים-חיים (בלי חיוורון): העמקתי מעט את הרוויה של הקירות (#f87171 אדום-אלמוג בהיר, #60a5fa תכלת חי, #34d399 ירוק-מנטה עשיר, #fb923c כתום-אפרסק, #a78bfa סגול-לבנדר חי, #facc15 צהוב-זהוב) כדי שיראו צבעוניים ורעננים גם בשמש חזקה.
+• כל שלט בצבע של החנות שלו: הצמדתי לכל ערכת נושא (theme) את השלט שלה (theme.sign), בגוון תואם ועמוק מעט יותר מאותה משפחת צבע עם טקסט לבן חד ומסגרת פנימית עדינה — כך שהשלט שייך בבירור לחנות ובולט עליה.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -12,7 +21,7 @@ function drawMatchingOpening(ctx, x, y, w, h, frameHex) {
     ctx.fillStyle = frameHex;
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#e6ecf2';
     ctx.fillRect(x, y, w, h);
 
     ctx.fillStyle = frameHex;
@@ -28,7 +37,7 @@ function createFacadeTex(theme, layout) {
     ctx.fillStyle = theme.wall;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.13)';
     if (theme.cladding === 'slats') {
         for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 2.5, 256);
     } else if (theme.cladding === 'blocks') {
@@ -37,22 +46,22 @@ function createFacadeTex(theme, layout) {
         for (let y = 0; y < 256; y += 64) ctx.fillRect(0, y, 256, 1.5);
     }
 
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(0, 124, 256, 6);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 124, 256, 7);
 
     if (layout === 'frontSign' || layout === 'frontBlade') {
-        drawMatchingOpening(ctx, 102, 168, 52, 88, '#334155');
+        drawMatchingOpening(ctx, 102, 168, 52, 88, '#1e293b');
     }
 
     if (layout === 'frontBlade' || layout === 'upper1') {
-        drawMatchingOpening(ctx, 102, 42, 52, 54, '#334155');
+        drawMatchingOpening(ctx, 102, 42, 52, 54, '#1e293b');
     } else if (layout === 'upper2' || layout === 'both') {
-        drawMatchingOpening(ctx, 42, 42, 50, 54, '#334155');
-        drawMatchingOpening(ctx, 164, 42, 50, 54, '#334155');
+        drawMatchingOpening(ctx, 42, 42, 50, 54, '#1e293b');
+        drawMatchingOpening(ctx, 164, 42, 50, 54, '#1e293b');
     }
 
     if (layout === 'both') {
-        drawMatchingOpening(ctx, 100, 162, 56, 60, '#334155');
+        drawMatchingOpening(ctx, 100, 162, 56, 60, '#1e293b');
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -69,11 +78,11 @@ function createCleanSignTex(label, bgHex) {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, 512, 192);
 
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 6;
     ctx.strokeRect(10, 10, 492, 172);
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 74px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -87,43 +96,34 @@ function createCleanSignTex(label, bgHex) {
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    // צבעים בהירים, רעננים ומוארים לחנויות
-    const themes = [
-        { cladding: 'stone',  wall: '#fca5a5' }, // אלמוג-ורדרד בהיר
-        { cladding: 'slats',  wall: '#93c5fd' }, // תכלת בהיר
-        { cladding: 'blocks', wall: '#6ee7b7' }, // מנטה-ירקרק בהיר
-        { cladding: 'stone',  wall: '#fdba74' }, // אפרסק-כתמתם בהיר
-        { cladding: 'slats',  wall: '#c4b5fd' }, // לבנדר בהיר
-        { cladding: 'blocks', wall: '#fde047' }  // צהוב-שמש בהיר
+    // צבעים בהירים-חיים (לא חיוורים) + שלט תואם בדיוק לצבע החנות
+    const configs = [
+        { cladding: 'stone',  wall: '#f87171', label: 'BOUTIQUE', signBg: '#dc2626', signHex: 0xdc2626 },
+        { cladding: 'slats',  wall: '#60a5fa', label: 'CAFE',     signBg: '#2563eb', signHex: 0x2563eb },
+        { cladding: 'blocks', wall: '#34d399', label: 'MARKET',   signBg: '#059669', signHex: 0x059669 },
+        { cladding: 'stone',  wall: '#fb923c', label: 'STUDIO',   signBg: '#ea580c', signHex: 0xea580c },
+        { cladding: 'slats',  wall: '#a78bfa', label: 'GALLERY',  signBg: '#7c3aed', signHex: 0x7c3aed },
+        { cladding: 'blocks', wall: '#facc15', label: 'TECH',     signBg: '#ca8a04', signHex: 0xca8a04 }
     ];
 
     const layouts = ['plain', 'frontSign', 'frontBlade', 'upper1', 'upper2', 'both'];
-    const themeSets = themes.map(t => {
-        const set = {};
+    const themeSets = configs.map(t => {
+        const set = {
+            sign: {
+                faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(t.label, t.signBg) })),
+                edgeMat: markShared(new THREE.MeshLambertMaterial({ color: t.signHex }))
+            }
+        };
         layouts.forEach(l => {
             set[l] = markShared(new THREE.MeshStandardMaterial({
                 color: 0xffffff,
                 map: createFacadeTex(t, l),
-                roughness: 0.55,
+                roughness: 0.52,
                 metalness: 0.08
             }));
         });
         return set;
     });
-
-    const signConfigs = [
-        { label: 'BOUTIQUE', bg: '#fecaca', hex: 0xfecaca },
-        { label: 'CAFE',     bg: '#bfdbfe', hex: 0xbfdbfe },
-        { label: 'MARKET',   bg: '#a7f3d0', hex: 0xa7f3d0 },
-        { label: 'STUDIO',   bg: '#fed7aa', hex: 0xfed7aa },
-        { label: 'GALLERY',  bg: '#ddd6fe', hex: 0xddd6fe },
-        { label: 'TECH',     bg: '#fef08a', hex: 0xfef08a }
-    ];
-
-    const signs = signConfigs.map(s => ({
-        faceMat: markShared(new THREE.MeshLambertMaterial({ map: createCleanSignTex(s.label, s.bg) })),
-        edgeMat: markShared(new THREE.MeshLambertMaterial({ color: s.hex }))
-    }));
 
     cachedShopAssets = {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
@@ -132,7 +132,6 @@ function getShopAssets() {
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
 
         themeSets,
-        signs,
         roofWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })),
         roofBlackMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 })),
         plazaMat: markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 })),
@@ -161,9 +160,8 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function addShopSigns(sg, cx, w, h, d, hasBladeSign, seed, a) {
-    const signIdx = (seed + 2) % a.signs.length;
-    const signObj = a.signs[signIdx];
+function addShopSigns(sg, cx, w, h, d, hasBladeSign, theme, seed, a) {
+    const signObj = theme.sign;
     const sz = d * 0.5;
 
     if (hasBladeSign) {
@@ -220,13 +218,13 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed + 1, 'upper1'), 0, h + 2.3, -1.0, w - 4.5, 3.6, d - 3.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 4.3, -1.0, w - 4.0, 0.45, d - 3.0);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, seed, a);
     } else if (variant === 1) {
         w = 16; h = 11.0; d = 15; maxH = 12.2;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, a.roofBlackMat, 0, h + 1.1, 0, w - 3.5, 0.9, d - 3.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, seed, a);
     } else if (variant === 2) {
         w = 17; h = 11.8; d = 14.5; maxH = h;
         const mainCx = -2.2, mainW = 11.5;
@@ -234,12 +232,12 @@ function addRetailPavilion(group, colliders, x, z, rotY, variant, theme, seed, a
         addPart(sg, a.unitBox, a.roofWhiteMat, mainCx, h + 0.35, 0, mainW + 0.5, 0.7, d + 0.5);
         addPart(sg, a.unitBox, theme.plain, 5.8, 4.0, 0.5, 4.8, 8.0, 12.0);
         addPart(sg, a.unitBox, a.roofBlackMat, 5.8, 8.25, 0.5, 5.2, 0.45, 12.4);
-        addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, mainCx, mainW, h, d, hasBladeSign, theme, seed, a);
     } else {
         w = 15.5; h = 10.2; d = 14.5; maxH = h;
         addPart(sg, a.unitBox, buildBoxMaterials(theme, seed, frontLayout), 0, h * 0.5, 0, w, h, d);
         addPart(sg, a.unitBox, a.roofWhiteMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
-        addShopSigns(sg, 0, w, h, d, hasBladeSign, seed, a);
+        addShopSigns(sg, 0, w, h, d, hasBladeSign, theme, seed, a);
     }
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
@@ -255,10 +253,12 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(63, 63, 1);
     plaza.rotation.x = -Math.PI / 2;
-plaza.position.set(bx, 0.12, bz);
-group.add(plaza);
-const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
-centralLawn.scale.set(13, 13, 1);
+    plaza.position.set(bx, 0.12, bz);
+    group.add(plaza);
+
+    const centralLawn = new THREE.Mesh(a.unitPlane, a.grassMat);
+    centralLawn.scale.set(13, 13, 1);
+השתמש בקוד בזהירות.
 centralLawn.rotation.x = -Math.PI / 2;
 centralLawn.position.set(bx, 0.18, bz);
 group.add(centralLawn);
@@ -282,3 +282,12 @@ crown.position.set(bx + lx, 3.2, bz + lz);
 group.add(trunk, crown);
 });
 }
+
+<FollowUp>
+תבדוק איך הצבעים והשלטים התואמים נראים עכשיו במרכז הקניות — ונעבור הלאה לאזור הבא מדרגה 3–4 (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
