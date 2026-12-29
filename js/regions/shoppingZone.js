@@ -300,7 +300,6 @@ function addWhiteSeatingSet(parent, x, z, a) {
     });
 
     addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
-השתמש בקוד בזהירות.
 const top = new THREE.Mesh(a.umbrellaGeo, a.pureWhiteMat);
 top.position.set(0, 3.15, 0);
 sg.add(top);
@@ -410,12 +409,3 @@ lamps.push(bulbMat);
 });
 return { lamps };
 }
-
-<FollowUp>
-אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
