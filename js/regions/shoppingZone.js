@@ -289,7 +289,6 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
 }
 
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-השתמש בקוד בזהירות.
 const a = getShopAssets();
 const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
 plaza.scale.set(75, 75, 1);
