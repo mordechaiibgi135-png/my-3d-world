@@ -303,7 +303,7 @@ function addWhiteSeatingSet(parent, x, z, a) {
         const cg = new THREE.Group();
         cg.position.set(cx, 0, cz);
         cg.rotation.y = cRot;
-השתמש בקוד בזהירות.
+
 addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
 addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
 sg.add(cg);
