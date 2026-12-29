@@ -1,8 +1,4 @@
-החזרתי את צבע הרצפה הבהיר הקודם (#c2bdb3) והכהיתי את זכוכית החלונות (#2b445e -> #3f5f80) ב־js/regions/shoppingZone.js כדי שיראו עמוקות וכהות בדיוק כמו קודם.
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
