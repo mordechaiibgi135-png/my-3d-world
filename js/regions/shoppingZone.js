@@ -1,9 +1,4 @@
-עדכנתי את המנורות ב־js/regions/shoppingZone.js שיהיו זהות לחלוטין למנורות ולמיקומים המדויקים שבעיר (cityZone.js):
-• מיקומים, גובה, וזרוע תאורה זהים 1:1: [[-9.5, -45, 1], [9.5, 45, -1], [-45, -9.5, 1], [45, 9.5, -1]] בגובה 0.05 עם אותו עמוד, אותו גוף תאורה ואותה כיווניות (dir * 0.8 בציר X).
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
