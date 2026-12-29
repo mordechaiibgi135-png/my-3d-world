@@ -270,7 +270,6 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
     // 4. גגון אלומיניום בהיר ועדין מעל החזית
     addPart(sg, a.unitBox, a.canopyMat, 0, 3.55, fz + 0.9, w - 0.8, 0.18, 1.8);
 
-השתמש בקוד בזהירות.
 // 5. שלט חנות רחב וגדול מעל הגגון
 const signW = w - 2.2;
 const signH = 1.85;
