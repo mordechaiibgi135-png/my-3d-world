@@ -1,7 +1,19 @@
+הטמעתי בדיוק 1:1 את פנסי הרחוב מתוך cityZone.js (עם אותם מיקומים היקפיים, אותו InstancedMesh חסכוני, ואותו sharedBulbMat שנדלק אוטומטית בלילה), וגם חיברתי את המערך lamps בשורת ה־shopping בתוך chunkGrid.js.
 
+1. עדכון שורה אחת ב־js/regions/chunkGrid.js
+
+תעדכן ב־SLOT_BUILDERS את השורה של shopping כדי שתעביר את l (lamps) לתוך buildShoppingSlot:
+javascript
+    shopping:  (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, l, bx, bz, gx, gz, idx),
+השתמש בקוד בזהירות.
+
+2. קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
+const _dummy = new THREE.Object3D();
 
 function markShared(item) {
     item.userData.shared = true;
@@ -251,8 +263,12 @@ function getShopAssets() {
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
         cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
         umbrellaGeo: markShared(new THREE.ConeGeometry(2.15, 0.75, 14)),
-        lampPoleGeo: markShared(new THREE.CylinderGeometry(0.15, 0.2, 7.5, 6)),
-        lampBulbGeo: markShared(new THREE.BoxGeometry(0.6, 0.2, 0.4)),
+
+        // גיאומטריות וחומרי מנורות זהים 1:1 ל-cityZone.js
+        poleGeo: markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5)),
+        bulbGeo: markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45)),
+        poleMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b })),
+        sharedBulbMat: markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 })),
 
         plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createBalancedPlazaTex(), roughness: 0.86 })),
         wallVariants,
@@ -261,7 +277,6 @@ function getShopAssets() {
         cityRoofMat: markShared(new THREE.MeshStandardMaterial({ color: 0x2c3e50 })),
         hitechTrimMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
         canopyMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
-        lampPoleMat: markShared(new THREE.MeshStandardMaterial({ color: 0x1e272e, metalness: 0.7 })),
 
         pureWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })),
         brandSigns
@@ -288,13 +303,12 @@ function addWhiteSeatingSet(parent, x, z, a) {
         const cg = new THREE.Group();
         cg.position.set(cx, 0, cz);
         cg.rotation.y = cRot;
-        addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
-        addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
-        sg.add(cg);
-    });
-
-    addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
-
+השתמש בקוד בזהירות.
+addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
+addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
+sg.add(cg);
+});
+addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
 const top = new THREE.Mesh(a.umbrellaGeo, a.pureWhiteMat);
 top.position.set(0, 3.15, 0);
 sg.add(top);
@@ -343,9 +357,8 @@ new THREE.Vector3(x, totalH * 0.5, z),
 new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
 ));
 }
-export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
+export function buildShoppingSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
 const a = getShopAssets();
-const lamps = [];
 const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
 plaza.scale.set(75, 75, 1);
 plaza.rotation.x = -Math.PI / 2;
@@ -378,20 +391,42 @@ const symmetricXs = (seatCount === 2) ? [-6.5, 6.5] : [-9.5, 0, 9.5];
 symmetricXs.forEach(sx => {
 addWhiteSeatingSet(group, bx + sx, bz, a);
 });
-// אותן מנורות ובאותם מיקומים בדיוק כמו בעיר (cityZone.js)
-[[-9.5, -45, 1], [9.5, 45, -1], [-45, -9.5, 1], [45, 9.5, -1]].forEach(([lx, lz, dir]) => {
-const lGroup = new THREE.Group();
-lGroup.position.set(bx + lx, 0.05, bz + lz);
-const pole = new THREE.Mesh(a.lampPoleGeo, a.lampPoleMat);
-pole.position.y = 3.75;
-const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffaa00, emissiveIntensity: 0 });
-const bulb = new THREE.Mesh(a.lampBulbGeo, bulbMat);
-bulb.position.set(dir * 0.8, 7.5, 0);
-lGroup.add(pole, bulb);
-group.add(lGroup);
-lamps.push(bulbMat);
-});
-return { lamps };
+// פנסי רחוב בדיוק 1:1 כמו בעיר (cityZone.js)
+const lampDefs = [
+{ x: bx - 31.5, z: bz - 14, dx: -1, dz: 0 },
+{ x: bx + 31.5, z: bz + 14, dx:  1, dz: 0 },
+{ x: bx + 14, z: bz - 31.5, dx:  0, dz: -1 },
+{ x: bx - 14, z: bz + 31.5, dx:  0, dz:  1 }
+];
+const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
+const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
+const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
+const armLen = 1.6;
+for (let i = 0; i < lampDefs.length; i++) {
+const l = lampDefs[i];
+_dummy.rotation.set(0, 0, 0);
+_dummy.position.set(l.x, 3.18, l.z);
+_dummy.scale.set(1, 1, 1);
+_dummy.updateMatrix();
+polesIM.setMatrixAt(i, _dummy.matrix);
+_dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
+_dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
+_dummy.updateMatrix();
+armsIM.setMatrixAt(i, _dummy.matrix);
+_dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
+_dummy.scale.set(1, 1, 1);
+_dummy.updateMatrix();
+bulbsIM.setMatrixAt(i, _dummy.matrix);
+}
+group.add(polesIM, armsIM, bulbsIM);
+if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
 
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
