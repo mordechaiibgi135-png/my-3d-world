@@ -302,7 +302,6 @@ function addWhiteSeatingSet(parent, x, z, a) {
     sg.add(top);
 }
 
-השתמש בקוד בזהירות.
 function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, signObj, a) {
 const sg = new THREE.Group();
 sg.position.set(x, 0, z);
