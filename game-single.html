@@ -4410,7 +4410,12 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+עדכנתי את המנורות ב־js/regions/shoppingZone.js שיהיו זהות לחלוטין למנורות ולמיקומים המדויקים שבעיר (cityZone.js):
+• מיקומים, גובה, וזרוע תאורה זהים 1:1: [[-9.5, -45, 1], [9.5, 45, -1], [-45, -9.5, 1], [45, 9.5, -1]] בגובה 0.05 עם אותו עמוד, אותו גוף תאורה ואותה כיווניות (dir * 0.8 בציר X).
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4705,6 +4710,7 @@ function addWhiteSeatingSet(parent, x, z, a) {
     });
 
     addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
+השתמש בקוד בזהירות.
 const top = new THREE.Mesh(a.umbrellaGeo, a.pureWhiteMat);
 top.position.set(0, 3.15, 0);
 sg.add(top);
@@ -4788,32 +4794,30 @@ const symmetricXs = (seatCount === 2) ? [-6.5, 6.5] : [-9.5, 0, 9.5];
 symmetricXs.forEach(sx => {
 addWhiteSeatingSet(group, bx + sx, bz, a);
 });
-// פנסי רחוב בדיוק כמו בעיר (cityZone.js) לאורך שדרת הקניות
-const lampSpots = [
-[-22.0, -7.8,  1],
-[ 22.0, -7.8,  1],
-[-22.0,  7.8, -1],
-[ 22.0,  7.8, -1]
-];
-lampSpots.forEach(([lx, lz, dirZ]) => {
+// אותן מנורות ובאותם מיקומים בדיוק כמו בעיר (cityZone.js)
+[[-9.5, -45, 1], [9.5, 45, -1], [-45, -9.5, 1], [45, 9.5, -1]].forEach(([lx, lz, dir]) => {
 const lGroup = new THREE.Group();
-lGroup.position.set(bx + lx, 0.06, bz + lz);
+lGroup.position.set(bx + lx, 0.05, bz + lz);
 const pole = new THREE.Mesh(a.lampPoleGeo, a.lampPoleMat);
 pole.position.y = 3.75;
-const bulbMat = new THREE.MeshStandardMaterial({
-color: 0xfff3b0,
-emissive: 0xffaa00,
-emissiveIntensity: 0
-});
+const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffaa00, emissiveIntensity: 0 });
 const bulb = new THREE.Mesh(a.lampBulbGeo, bulbMat);
-bulb.rotation.y = Math.PI / 2;
-bulb.position.set(0, 7.5, dirZ * 0.8);
+bulb.position.set(dir * 0.8, 7.5, 0);
 lGroup.add(pole, bulb);
 group.add(lGroup);
 lamps.push(bulbMat);
 });
 return { lamps };
 }
+
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
