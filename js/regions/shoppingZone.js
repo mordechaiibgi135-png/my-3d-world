@@ -385,12 +385,3 @@ q.rotY, variant, wallBoxMats, signObj, a
 addWhiteSeatingSet(group, bx + sx, bz, a);
 });
 }
-
-<FollowUp>
-תעדכן שהעולם חזר למקום ומרכז הקניות נראה מעולה — ונעבור הלאה לאזור הבא (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
