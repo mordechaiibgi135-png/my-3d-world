@@ -291,7 +291,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     plaza.scale.set(75, 75, 1);
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(bx, 0.06, bz);
-השתמש בקוד בזהירות.
 group.add(plaza);
 const quadrants = [
 { ox: -18.5, oz: -18.5, rotY: 0 },
