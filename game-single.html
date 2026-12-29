@@ -4410,18 +4410,7 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
-הבעיה נוצרה בגלל שב־chunkGrid.js השארת את ה־l (lamps) בתוך קריאת buildShoppingSlot, אבל ב־shoppingZone.js הורדתי את lamps מהחתימה של הפונקציה — ולכן כל הארגומנטים זזו מקום אחד שמאלה (bx קיבל את המערך lamps, bz קיבל את bx, וכו') והעולם התבלגן!
-תיקנתי את החתימה של buildShoppingSlot כך שתתאים ל־chunkGrid.js שלך עם l (buildShoppingSlot(group, colliders, lamps, bx, bz, gx, gz, idx)), וגם ניקיתי את בלוק הקוד כדי שלא יהיו שורות שבורות בהעתקה.
 
-1. ודא שב־js/regions/chunkGrid.js השורה היא:
-
-javascript
-    shopping:  (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, l, bx, bz, gx, gz, idx),
-השתמש בקוד בזהירות.
-
-2. קובץ מלא ונקי להעתקה: js/regions/shoppingZone.js
-
-javascript
 
 let cachedShopAssets = null;
 
