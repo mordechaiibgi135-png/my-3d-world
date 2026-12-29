@@ -4410,7 +4410,13 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+עדכנתי את הגגות ואת השלטים ב־js/regions/shoppingZone.js:
+• גגות בסגנון מרכז ההייטק: החלפתי את הגגות במסת מעקה אלומיניום בהיר וחלק (trimMat: #e2e8f0 עם metalness: 0.3, roughness: 0.4) וביתן גג מרכזי מפלדה אדריכלית כהה (darkSteelMat: #334155), ללא יחידות מיזוג מפוזרות — בדיוק כמו ב־hitechZone.js.
+• שלטים גדולים, רחבים ומגוונים: הגדלתי את השלטים לרוחב כמעט מלא של החזית (w - 2.2 מטר) ובגובה 1.85 מטר עם טקסט גדול וחד, ועיצבתי פלטה עשירה ומגוונת של 8 מותגים בצבעים הרמוניים ומתאימים לחיפוי האבן והאלומיניום (כחול-נייבי, בורדו-יין, ירוק-יער, טרקוטה, סגול-חציל, טורקיז-עמוק, אוקר-חם ופחם-אדריכלי).
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4513,20 +4519,20 @@ function createGlassShowcaseTex() {
     return tex;
 }
 
-function createSoftSignTex(label, bgHex, textHex) {
+function createWideSignTex(label, bgHex, textHex) {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 128;
+    c.width = 768;
+    c.height = 160;
     const ctx = c.getContext('2d');
 
     ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillRect(0, 0, 768, 160);
 
     ctx.fillStyle = textHex;
-    ctx.font = 'bold 48px sans-serif';
+    ctx.font = 'bold 64px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 256, 66);
+    ctx.fillText(label, 384, 82);
 
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = 8;
@@ -4550,16 +4556,18 @@ function getShopAssets() {
     }));
 
     const brands = [
-        { label: 'SUPER-PHARM', bg: '#2c5282', text: '#ffffff', edge: 0x2c5282 },
-        { label: 'AROMA ESPRESSO', bg: '#7c2d12', text: '#fef3c7', edge: 0x7c2d12 },
-        { label: 'CASTRO', bg: '#f8fafc', text: '#334155', edge: 0xe2e8f0 },
-        { label: 'FOX HOME', bg: '#92400e', text: '#fffbeb', edge: 0x92400e },
-        { label: 'I-DIGITAL', bg: '#334155', text: '#f1f5f9', edge: 0x334155 },
-        { label: 'ZARA', bg: '#e7e5e4', text: '#292524', edge: 0xd6d3d1 }
+        { label: 'SUPER-PHARM',    bg: '#1d4ed8', text: '#ffffff', edge: 0x1d4ed8 },
+        { label: 'AROMA ESPRESSO', bg: '#991b1b', text: '#fef2f2', edge: 0x991b1b },
+        { label: 'FOX HOME',       bg: '#b45309', text: '#fffbeb', edge: 0xb45309 },
+        { label: 'GOLF & CO',      bg: '#15803d', text: '#f0fdf4', edge: 0x15803d },
+        { label: 'I-DIGITAL',      bg: '#0f766e', text: '#f0fdfa', edge: 0x0f766e },
+        { label: 'CASTRO',         bg: '#5b21b6', text: '#f5f3ff', edge: 0x5b21b6 },
+        { label: 'STEIMATZKY',     bg: '#9a3412', text: '#fff7ed', edge: 0x9a3412 },
+        { label: 'ZARA',           bg: '#334155', text: '#f8fafc', edge: 0x334155 }
     ];
 
     const brandSigns = brands.map(b => ({
-        faceMat: markShared(new THREE.MeshBasicMaterial({ map: createSoftSignTex(b.label, b.bg, b.text) })),
+        faceMat: markShared(new THREE.MeshBasicMaterial({ map: createWideSignTex(b.label, b.bg, b.text) })),
         edgeMat: markShared(new THREE.MeshLambertMaterial({ color: b.edge }))
     }));
 
@@ -4571,7 +4579,9 @@ function getShopAssets() {
         stoneLightMat,
         stoneWarmMat,
         concreteLightMat,
-        trimLightMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.55 })),
+        // חומרי גג זהים למרכז ההייטק (hitechZone.js)
+        hitechTrimMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
+        hitechDarkSteelMat: markShared(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.5 })),
         aluFrameMat: markShared(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.45 })),
         canopyMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
         showcaseMat: markShared(new THREE.MeshStandardMaterial({
@@ -4579,8 +4589,6 @@ function getShopAssets() {
             roughness: 0.16,
             metalness: 0.5
         })),
-        roofMat: markShared(new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 })),
-        hvacMat: markShared(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5, metalness: 0.35 })),
         brandSigns
     };
 
@@ -4594,34 +4602,38 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
     group.add(sg);
 
     const specs = [
-        { w: 23.0, h: 7.6, d: 15.0, hasSecondFloor: true  },
-        { w: 20.5, h: 6.4, d: 14.0, hasSecondFloor: false },
-        { w: 21.5, h: 6.8, d: 14.5, hasSecondFloor: false },
-        { w: 19.0, h: 6.2, d: 14.0, hasSecondFloor: false }
+        { w: 23.0, h: 7.8, d: 15.0, roofStyle: 'stepped'  },
+        { w: 20.5, h: 6.6, d: 14.0, roofStyle: 'penthouse' },
+        { w: 21.5, h: 7.0, d: 14.5, roofStyle: 'penthouse' },
+        { w: 19.0, h: 6.4, d: 14.0, roofStyle: 'cap'      }
     ][variant % 4];
 
-    const { w, h, d, hasSecondFloor } = specs;
+    const { w, h, d, roofStyle } = specs;
     const fz = d * 0.5;
-    let totalH = h + 0.35;
+    let totalH = h + 0.7;
 
-    // 1. גוף הבניין בחיפוי אבן/בטון בהיר + קרניז אבן בהיר (ללא מסגרות שחורות)
+    // 1. גוף הבניין הראשי
     addPart(sg, a.unitBox, wallMat, 0, h * 0.5, 0, w, h, d);
-    addPart(sg, a.unitBox, a.trimLightMat, 0, h + 0.18, 0, w + 0.35, 0.36, d + 0.35);
-    addPart(sg, a.unitBox, a.roofMat, 0, h + 0.38, 0, w - 0.3, 0.06, d - 0.3);
 
-    // 2. קומה שנייה מדורגת לחנות העוגן או יחידות מיזוג בהירות על הגג
-    if (hasSecondFloor) {
-        const h2 = 3.6, w2 = w * 0.62, d2 = d * 0.65;
-        addPart(sg, a.unitBox, a.concreteLightMat, -1.2, h + 0.36 + h2 * 0.5, -1.0, w2, h2, d2);
-        addPart(sg, a.unitBox, a.trimLightMat, -1.2, h + 0.36 + h2 + 0.16, -1.0, w2 + 0.3, 0.32, d2 + 0.3);
-        addPart(sg, a.unitBox, a.showcaseMat, -1.2, h + 2.15, -1.0 + d2 * 0.5 + 0.03, w2 * 0.72, 1.8, 0.07);
-        totalH = h + h2 + 0.68;
+    // 2. גג בסגנון מרכז ההייטק (פרופיל אלומיניום בהיר היקפי + מסת גג מפלדה כהה)
+    if (roofStyle === 'stepped') {
+        const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
+        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
+        addPart(sg, a.unitBox, a.concreteLightMat, 0, h + 0.7 + h2 * 0.5, -0.8, w2, h2, d2);
+        addPart(sg, a.unitBox, a.showcaseMat, 0, h + 2.4, -0.8 + d2 * 0.5 + 0.03, w2 * 0.72, 1.8, 0.07);
+        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
+        totalH = h + h2 + 1.4;
+    } else if (roofStyle === 'penthouse') {
+        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
+        addPart(sg, a.unitBox, a.hitechDarkSteelMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
+        totalH = h + 2.3;
     } else {
-        addPart(sg, a.unitBox, a.hvacMat, -w * 0.22, h + 0.85, -1.5, 2.2, 0.9, 1.6);
-        addPart(sg, a.unitBox, a.hvacMat,  w * 0.18, h + 0.75,  1.2, 1.8, 0.7, 1.4);
+        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.4, 0, w + 0.6, 0.8, d + 0.6);
+        addPart(sg, a.unitBox, a.hitechDarkSteelMat, 0, h + 0.95, 0, w - 2.0, 0.3, d - 2.0);
+        totalH = h + 1.1;
     }
 
-    // 3. ויטרינות זכוכית עם פרופילי אלומיניום בהירים ודקים (ללא מסגרות שחורות חדות)
+    // 3. ויטרינות זכוכית ודלת כניסה בחזית (+Z)
     const bays = 3;
     const bayW = (w - 2.4) / bays;
     for (let i = 0; i < bays; i++) {
@@ -4641,15 +4653,15 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
     // 4. גגון אלומיניום בהיר ועדין מעל החזית
     addPart(sg, a.unitBox, a.canopyMat, 0, 3.55, fz + 0.9, w - 0.8, 0.18, 1.8);
 
-    // 5. שלט חנות נקי צמוד לחזית (ללא מסגרת שחורה)
-    const signW = Math.min(w * 0.56, 10.5);
-    const signH = 1.25;
+    // 5. שלט חנות רחב וגדול בהרבה מעל הגגון
+    const signW = w - 2.2;
+    const signH = 1.85;
     const signMats = [
         signObj.edgeMat, signObj.edgeMat,
         signObj.edgeMat, signObj.edgeMat,
         signObj.faceMat, signObj.edgeMat
     ];
-    addPart(sg, a.unitBox, signMats, 0, h - 1.15, fz + 0.07, signW, signH, 0.14);
+    addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
 
     // קוליידר למבנה
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
@@ -4662,14 +4674,12 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getShopAssets();
 
-    // מדרחוב אבן משתלבת רציף על כל ה-75x75 (ללא כביש באמצע וללא מסגרת סביב המשבצת)
     const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
     plaza.scale.set(75, 75, 1);
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(bx, 0.06, bz);
     group.add(plaza);
 
-    // חלוקה ל-4: מבנה חנות גדול אחד בכל רבע, פונה אל מדרחוב הקניות המרכזי
     const quadrants = [
         { ox: -18.5, oz: -17.5, rotY: 0 },
         { ox:  18.5, oz: -17.5, rotY: 0 },
@@ -4682,14 +4692,22 @@ var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx,
     const wallMaterials = [a.stoneLightMat, a.stoneWarmMat, a.concreteLightMat];
 
     quadrants.forEach((q, qIdx) => {
-        const variant = (qIdx === anchorIdx) ? 0 : (1 + ((baseSeed + qIdx) % 3));
-        const wallMat = wallMaterials[(baseSeed + qIdx) % wallMaterials.length];
-const signObj = a.brandSigns[(baseSeed + qIdx * 2) % a.brandSigns.length];
+השתמש בקוד בזהירות.
+const variant = (qIdx === anchorIdx) ? 0 : (1 + ((baseSeed + qIdx) % 3));
+const wallMat = wallMaterials[(baseSeed + qIdx) % wallMaterials.length];
+const signObj = a.brandSigns[(baseSeed * 3 + qIdx * 5) % a.brandSigns.length];
 addRealisticStore(group, colliders, bx + q.ox, bz + q.oz, q.rotY, variant, wallMat, signObj, a);
 });
 }
 
+<FollowUp>
+תבדוק איך הגגות בסגנון ההייטק והשלטים הרחבים נראים עכשיו — ואם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
 
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
