@@ -293,7 +293,6 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
         signObj.edgeMat, signObj.edgeMat,
         signObj.faceMat, signObj.edgeMat
     ];
-השתמש בקוד בזהירות.
 addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
 const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
 colliders.push(new THREE.Box3().setFromCenterAndSize(
@@ -357,11 +356,3 @@ addWhiteSeatingSet(group, bx + sx, bz + sz, rotY, a);
 }
 }
 
-<FollowUp>
-אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
