@@ -4710,7 +4710,6 @@ function addWhiteSeatingSet(parent, x, z, a) {
     chairOffsets.forEach(([cx, cz, cRot]) => {
         const cg = new THREE.Group();
         cg.position.set(cx, 0, cz);
-השתמש בקוד בזהירות.
 cg.rotation.y = cRot;
 addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
 addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
