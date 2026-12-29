@@ -4700,7 +4700,6 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
         new THREE.Vector3(x, totalH * 0.5, z),
-השתמש בקוד בזהירות.
 new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
 ));
 }
