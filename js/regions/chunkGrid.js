@@ -33,7 +33,7 @@ const SLOT_BUILDERS = {
     airport:   (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildAirportSlot(g, c, bx, bz, gx, gz, idx),
     amusement: (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildDeclaredBeachSlot(g, c, bx, bz, gx, gz, idx),
     ancient:   (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildAncientSlot(g, c, bx, bz, gx, gz, idx),
-        shopping:  (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, l, bx, bz, gx, gz, idx),
+    shopping:  (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, l, bx, bz, gx, gz, idx),
 
     civic:     (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildCivicSlot(g, c, bx, bz, gx, gz, idx),
     dunes:     (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx, anim) => buildAmusementSlot(g, wx, wz, bx, bz, cx, cz, gx, gz, idx, c, anim),
