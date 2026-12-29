@@ -4410,14 +4410,7 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
-עדכנתי את js/regions/shoppingZone.js לפי שני השינויים המדויקים:
-• תמיד שורה של 3 פינות ישיבה במרכז המשבצת: בכל משבצת מופיעות בקביעות 3 פינות ישיבה לבנות מיושרות במרכז ([-9.5, 0, 9.5] על קו z = 0).
-• פנסי הרחוב ממורכזים בדיוק באמצע כל קצה משבצת: במקום ההסטות (±14) שהיו בעיר, מיקמתי את 4 הפנסים בדיוק במרכז של כל אחד מארבעת שולי המשבצת ([bx - 31.5, bz], [bx + 31.5, bz], [bx, bz - 31.5], [bx, bz + 31.5]), פונים כלפי חוץ אל הרחוב.
-(וודא שב־js/regions/chunkGrid.js מוגדרת ההעברה של l עבור shopping: shopping: (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, l, bx, bz, gx, gz, idx),)
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 
 let cachedShopAssets = null;
 const _dummy = new THREE.Object3D();
