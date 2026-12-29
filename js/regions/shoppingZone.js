@@ -281,7 +281,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     const wallMaterials = [a.stoneLightMat, a.stoneWarmMat, a.concreteLightMat];
 
     quadrants.forEach((q, qIdx) => {
-השתמש בקוד בזהירות.
 const variant = (qIdx === anchorIdx) ? 0 : (1 + ((baseSeed + qIdx) % 3));
 const wallMat = wallMaterials[(baseSeed + qIdx) % wallMaterials.length];
 const signObj = a.brandSigns[(baseSeed * 3 + qIdx * 5) % a.brandSigns.length];
