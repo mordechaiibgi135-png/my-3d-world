@@ -286,7 +286,6 @@ export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
     quadrants.forEach((q, qIdx) => {
         const variant = (qIdx === anchorIdx) ? 0 : (1 + ((baseSeed + qIdx) % 3));
         const wallMat = wallMaterials[(baseSeed + qIdx) % wallMaterials.length];
-השתמש בקוד בזהירות.
 const signObj = a.brandSigns[(baseSeed + qIdx * 2) % a.brandSigns.length];
 addRealisticStore(group, colliders, bx + q.ox, bz + q.oz, q.rotY, variant, wallMat, signObj, a);
 });
