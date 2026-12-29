@@ -4410,7 +4410,13 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+עדכנתי את js/regions/shoppingZone.js לפי כל הדרישות:
+• רצפה נקייה וחלקה בהרבה: הסרתי את פסי הרשת והניקודים העמוסים מהרצפה ויצרתי משטח אבן/בטון אדריכלי חלק, בהיר ורגוע (#c5c0b6 עם מרקם עדין כמעט בלתי מורגש), ללא קווי חיתוך או רעש בעין.
+• פינות ישיבה מרוכזות יותר באמצע המשבצת (בזווית קבועה וישרה rotY = 0): ריכזתי את פינות הישיבה הלבנות (2 או 3, לפי ה־hash של המשבצת) באזור המרכזי שבין x = -8 ל־x = +8 ו־z = -2 ל־z = +2, כולן מיושרות באותו כיוון קבוע ובמרחק בטוח זו מזו ומחזיתות החנויות.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4427,7 +4433,6 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-// פונקציית גיבוב דטרמיניסטית למניעת חזרתיות בשורות/עמודות
 function hashSeed(a, b, c = 0) {
     let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
     n = (n ^ (n >>> 13)) >>> 0;
@@ -4439,37 +4444,28 @@ function seededFloat(seed, salt = 0) {
     return (hashSeed(seed, salt, 97) % 10000) / 10000;
 }
 
-function createTerrazzoPlazaTex() {
+function createCleanPlazaTex() {
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
 
-    // בסיס טרה-צו / אבן גיר בהירה ורגועה (ללא לבנים חוזרות)
-    ctx.fillStyle = '#b9b4aa';
+    // משטח אבן בהיר, נקי ואחיד כמעט לחלוטין
+    ctx.fillStyle = '#c5c0b6';
     ctx.fillRect(0, 0, size, size);
 
-    // גרגירי אבן עדינים מפוזרים בצורה טבעית
-    const fleckColors = ['#a6a095', '#cbc6bc', '#958f84', '#d6d1c7'];
-    for (let i = 0; i < 420; i++) {
-        const fx = (hashSeed(i, 11, 3) % size);
-        const fy = (hashSeed(i, 29, 7) % size);
-        const r = 1 + (i % 3);
-        ctx.fillStyle = fleckColors[i % fleckColors.length];
-        ctx.beginPath();
-        ctx.arc(fx, fy, r, 0, Math.PI * 2);
-        ctx.fill();
+    // גרגור אבן עדין מאוד ללא קווים וללא משבצות
+    for (let i = 0; i < 160; i++) {
+        const fx = hashSeed(i, 13, 5) % size;
+        const fy = hashSeed(i, 31, 9) % size;
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.035)' : 'rgba(60,55,48,0.03)';
+        ctx.fillRect(fx, fy, 2, 2);
     }
-
-    // פסי הפרדה אדריכליים דקים ועדינים מאוד
-    ctx.strokeStyle = 'rgba(80, 76, 70, 0.14)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, size - 2, size - 2);
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(9, 9);
+    tex.repeat.set(6, 6);
     tex.anisotropy = 8;
     return tex;
 }
@@ -4591,7 +4587,7 @@ function getShopAssets() {
         cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
         umbrellaGeo: markShared(new THREE.ConeGeometry(2.15, 0.75, 14)),
 
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createTerrazzoPlazaTex(), roughness: 0.85 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createCleanPlazaTex(), roughness: 0.88 })),
         stoneLightMat,
         stoneWarmMat,
         concreteLightMat,
@@ -4613,10 +4609,9 @@ function getShopAssets() {
     return cachedShopAssets;
 }
 
-function addWhiteSeatingSet(parent, x, z, rotY, a) {
+function addWhiteSeatingSet(parent, x, z, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0.06, z);
-    sg.rotation.y = rotY;
     parent.add(sg);
 
     addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 0.45, 0, 0.11, 0.9, 0.11);
@@ -4695,14 +4690,17 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
         signObj.edgeMat, signObj.edgeMat,
         signObj.faceMat, signObj.edgeMat
     ];
-addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
-const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-colliders.push(new THREE.Box3().setFromCenterAndSize(
-new THREE.Vector3(x, totalH * 0.5, z),
-new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
-));
+    addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
+
+    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, totalH * 0.5, z),
+        new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
+    ));
 }
+
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
+השתמש בקוד בזהירות.
 const a = getShopAssets();
 const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
 plaza.scale.set(75, 75, 1);
@@ -4732,32 +4730,38 @@ bz + q.oz + jitterZ,
 q.rotY, variant, wallMat, signObj, a
 );
 });
-// פיזור רנדומלי אמיתי (ללא שורות זהות): 2 או 3 פינות ישיבה לבנות במרכז המשבצת
+// פינות ישיבה לבנות מרוכזות באזור המרכזי של המשבצת (2 או 3, בזווית ישרה וקבועה)
 const seatCount = ((slotHash >>> 4) % 2 === 0) ? 2 : 3;
-const candidateSpots = [
-[-13.5, -2.5],
-[  0.0,  2.8],
-[ 13.5, -2.2],
-[-11.5,  3.2],
-[  1.5, -3.2],
-[ 12.0,  3.0]
+const centerCandidates = [
+[-6.5, -1.6],
+[ 6.5,  1.6],
+[-6.5,  1.6],
+[ 6.5, -1.6],
+[ 0.0, -2.0],
+[ 0.0,  2.0]
 ];
 const selectedSpots = [];
 for (let attempt = 0; attempt < 18 && selectedSpots.length < seatCount; attempt++) {
-const pickIdx = hashSeed(slotHash, attempt, 53) % candidateSpots.length;
-const baseSpot = candidateSpots[pickIdx];
-const sx = baseSpot[0] + (seededFloat(slotHash, attempt * 2 + 10) - 0.5) * 3.0;
-const sz = baseSpot[1] + (seededFloat(slotHash, attempt * 2 + 11) - 0.5) * 2.2;
-// וידוא מרחק בטוח בין פינות ישיבה (לפחות 7.5 מ') ומהחנויות
-const tooClose = selectedSpots.some(([ox, oz]) => Math.hypot(sx - ox, sz - oz) < 7.5);
+const pickIdx = hashSeed(slotHash, attempt, 53) % centerCandidates.length;
+const baseSpot = centerCandidates[pickIdx];
+const sx = baseSpot[0] + (seededFloat(slotHash, attempt * 2 + 10) - 0.5) * 1.6;
+const sz = baseSpot[1] + (seededFloat(slotHash, attempt * 2 + 11) - 0.5) * 1.2;
+const tooClose = selectedSpots.some(([ox, oz]) => Math.hypot(sx - ox, sz - oz) < 6.0);
 if (!tooClose) {
 selectedSpots.push([sx, sz]);
-const rotY = seededFloat(slotHash, attempt + 40) * Math.PI;
-addWhiteSeatingSet(group, bx + sx, bz + sz, rotY, a);
+addWhiteSeatingSet(group, bx + sx, bz + sz, a);
 }
 }
 }
 
+<FollowUp>
+תבדוק איך הרצפה הנקייה ופינות הישיבה המיושרות במרכז נראות עכשיו — ואם מרכז הקניות סגור מבחינתך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
