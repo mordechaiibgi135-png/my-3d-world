@@ -1,15 +1,4 @@
-הטמעתי בדיוק 1:1 את פנסי הרחוב מתוך cityZone.js (עם אותם מיקומים היקפיים, אותו InstancedMesh חסכוני, ואותו sharedBulbMat שנדלק אוטומטית בלילה), וגם חיברתי את המערך lamps בשורת ה־shopping בתוך chunkGrid.js.
 
-1. עדכון שורה אחת ב־js/regions/chunkGrid.js
-
-תעדכן ב־SLOT_BUILDERS את השורה של shopping כדי שתעביר את l (lamps) לתוך buildShoppingSlot:
-javascript
-    shopping:  (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, l, bx, bz, gx, gz, idx),
-השתמש בקוד בזהירות.
-
-2. קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
