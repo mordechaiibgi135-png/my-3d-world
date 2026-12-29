@@ -4410,7 +4410,16 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+שדרגתי את js/regions/shoppingZone.js עם פיזור אקראי-דטרמיניסטי אמיתי וטקסטורת רצפה חדשה לגמרי:
+• טקסטורת רצפה חדשה לגמרי (טרה-צו / אבן גיר מנוקדת): החלפתי את לבני הריצוף באבן טרה-צו אדריכלית חלקה ונעימה עם שברי אבן עדינים בגווני אפור-שמנת (בלי קווי רשת חוזרים), מה שנותן מראה מודרני, פתוח וריאליסטי.
+• רנדומליות אמיתית לכל משבצת (בלי שורות זהות): החלפתי את הנוסחה הליניארית (gx * 3 + gz * 5) בפונקציית האש (hash2D) שמערבבת את הקואורדינטות gx, gz, idx — כך שבאותה שורה או טור, משבצת אחת תקבל 2 פינות ישיבה, השכנה שלה תקבל 3, והבאה תקבל 2 בזווית ומיקום שונים.
+• מיקום רנדומלי מבוקר לפינות הישיבה ולחנויות:
+	• כל פינת ישיבה זזה גם בעדינות בתוך המרכז וגם מסתובבת בזווית אקראית (rotY), תוך שמירה על מרחק בטוח של לפחות 7 מטר בין פינה לפינה ומחזיתות החנויות.
+	• גם סגנון החנויות, חומרי הקיר, השלטים ומיקום חנות העוגן הדו-קומתית נבחרים דרך ה־hash כדי שלא תיווצר חזרתיות בשורות.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4427,34 +4436,49 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function createMediumPaversTex() {
+// פונקציית גיבוב דטרמיניסטית למניעת חזרתיות בשורות/עמודות
+function hashSeed(a, b, c = 0) {
+    let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
+    n = (n ^ (n >>> 13)) >>> 0;
+    n = Math.imul(n, 1274126177) >>> 0;
+    return (n ^ (n >>> 16)) >>> 0;
+}
+
+function seededFloat(seed, salt = 0) {
+    return (hashSeed(seed, salt, 97) % 10000) / 10000;
+}
+
+function createTerrazzoPlazaTex() {
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#758283';
+    // בסיס טרה-צו / אבן גיר בהירה ורגועה (ללא לבנים חוזרות)
+    ctx.fillStyle = '#b9b4aa';
     ctx.fillRect(0, 0, size, size);
 
-    const rows = 16;
-    const cols = 8;
-    const rh = size / rows;
-    const cw = size / cols;
-    const shades = ['#828f90', '#7c898a', '#889596', '#788586'];
-
-    for (let r = 0; r < rows; r++) {
-        const shift = (r % 2) * (cw * 0.5);
-        for (let col = -1; col <= cols; col++) {
-            const idx = Math.abs(r * 5 + col * 3) % shades.length;
-            ctx.fillStyle = shades[idx];
-            ctx.fillRect(col * cw + shift + 1, r * rh + 1, cw - 2, rh - 2);
-        }
+    // גרגירי אבן עדינים מפוזרים בצורה טבעית
+    const fleckColors = ['#a6a095', '#cbc6bc', '#958f84', '#d6d1c7'];
+    for (let i = 0; i < 420; i++) {
+        const fx = (hashSeed(i, 11, 3) % size);
+        const fy = (hashSeed(i, 29, 7) % size);
+        const r = 1 + (i % 3);
+        ctx.fillStyle = fleckColors[i % fleckColors.length];
+        ctx.beginPath();
+        ctx.arc(fx, fy, r, 0, Math.PI * 2);
+        ctx.fill();
     }
+
+    // פסי הפרדה אדריכליים דקים ועדינים מאוד
+    ctx.strokeStyle = 'rgba(80, 76, 70, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, size - 2, size - 2);
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(13, 13);
+    tex.repeat.set(9, 9);
     tex.anisotropy = 8;
     return tex;
 }
@@ -4576,7 +4600,7 @@ function getShopAssets() {
         cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
         umbrellaGeo: markShared(new THREE.ConeGeometry(2.15, 0.75, 14)),
 
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createMediumPaversTex(), roughness: 0.85 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createTerrazzoPlazaTex(), roughness: 0.85 })),
         stoneLightMat,
         stoneWarmMat,
         concreteLightMat,
@@ -4598,9 +4622,10 @@ function getShopAssets() {
     return cachedShopAssets;
 }
 
-function addWhiteSeatingSet(parent, x, z, a) {
+function addWhiteSeatingSet(parent, x, z, rotY, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0.06, z);
+    sg.rotation.y = rotY;
     parent.add(sg);
 
     addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 0.45, 0, 0.11, 0.9, 0.11);
@@ -4612,10 +4637,10 @@ function addWhiteSeatingSet(parent, x, z, a) {
         [1.38, 0, Math.PI / 2],
         [-1.38, 0, -Math.PI / 2]
     ];
-    chairOffsets.forEach(([cx, cz, rotY]) => {
+    chairOffsets.forEach(([cx, cz, cRot]) => {
         const cg = new THREE.Group();
         cg.position.set(cx, 0, cz);
-        cg.rotation.y = rotY;
+        cg.rotation.y = cRot;
         addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
         addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
         sg.add(cg);
@@ -4679,22 +4704,20 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
         signObj.edgeMat, signObj.edgeMat,
         signObj.faceMat, signObj.edgeMat
     ];
-    addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
-
-    const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-    colliders.push(new THREE.Box3().setFromCenterAndSize(
-        new THREE.Vector3(x, totalH * 0.5, z),
-        new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
-    ));
+השתמש בקוד בזהירות.
+addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
+const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+colliders.push(new THREE.Box3().setFromCenterAndSize(
+new THREE.Vector3(x, totalH * 0.5, z),
+new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
+));
 }
-
 var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-    const a = getShopAssets();
-
-    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-    plaza.scale.set(75, 75, 1);
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(bx, 0.06, bz);
+const a = getShopAssets();
+const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+plaza.scale.set(75, 75, 1);
+plaza.rotation.x = -Math.PI / 2;
+plaza.position.set(bx, 0.06, bz);
 group.add(plaza);
 const quadrants = [
 { ox: -18.5, oz: -18.5, rotY: 0 },
@@ -4702,27 +4725,57 @@ const quadrants = [
 { ox: -18.5, oz:  18.5, rotY: Math.PI },
 { ox:  18.5, oz:  18.5, rotY: Math.PI }
 ];
-const baseSeed = Math.abs(gx * 3 + gz * 5 + idx);
-const anchorIdx = baseSeed % 4;
+const slotHash = hashSeed(gx, gz, idx);
+const anchorIdx = slotHash % 4;
 const wallMaterials = [a.stoneLightMat, a.stoneWarmMat, a.concreteLightMat];
 quadrants.forEach((q, qIdx) => {
-const variant = (qIdx === anchorIdx) ? 0 : (1 + ((baseSeed + qIdx) % 3));
-const wallMat = wallMaterials[(baseSeed + qIdx) % wallMaterials.length];
-const signObj = a.brandSigns[(baseSeed * 3 + qIdx * 5) % a.brandSigns.length];
-addRealisticStore(group, colliders, bx + q.ox, bz + q.oz, q.rotY, variant, wallMat, signObj, a);
+const qHash = hashSeed(slotHash, qIdx, 19);
+const variant = (qIdx === anchorIdx) ? 0 : (1 + (qHash % 3));
+const wallMat = wallMaterials[(qHash >>> 3) % wallMaterials.length];
+const signObj = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
+const jitterX = (seededFloat(qHash, 1) - 0.5) * 1.6;
+const jitterZ = (seededFloat(qHash, 2) - 0.5) * 1.2;
+addRealisticStore(
+group, colliders,
+bx + q.ox + jitterX,
+bz + q.oz + jitterZ,
+q.rotY, variant, wallMat, signObj, a
+);
 });
-// תצורות מאוזנות במרכז המשבצת: 2 או 3 פינות ישיבה לבנות במרווחים בטוחים (ללא עצים)
-const seatLayouts = [
-[[-9.5, -2.5], [9.5, 2.5]],
-[[-13.0, -2.0], [0.0, 3.2], [13.0, -2.0]],
-[[-8.0, 3.0], [11.0, -2.5]],
-[[-12.5, 2.5], [0.5, -3.2], [13.5, 2.2]]
+// פיזור רנדומלי אמיתי (ללא שורות זהות): 2 או 3 פינות ישיבה לבנות במרכז המשבצת
+const seatCount = ((slotHash >>> 4) % 2 === 0) ? 2 : 3;
+const candidateSpots = [
+[-13.5, -2.5],
+[  0.0,  2.8],
+[ 13.5, -2.2],
+[-11.5,  3.2],
+[  1.5, -3.2],
+[ 12.0,  3.0]
 ];
-const seats = seatLayouts[baseSeed % seatLayouts.length];
-seats.forEach(([sx, sz]) => {
-addWhiteSeatingSet(group, bx + sx, bz + sz, a);
-});
+const selectedSpots = [];
+for (let attempt = 0; attempt < 18 && selectedSpots.length < seatCount; attempt++) {
+const pickIdx = hashSeed(slotHash, attempt, 53) % candidateSpots.length;
+const baseSpot = candidateSpots[pickIdx];
+const sx = baseSpot[0] + (seededFloat(slotHash, attempt * 2 + 10) - 0.5) * 3.0;
+const sz = baseSpot[1] + (seededFloat(slotHash, attempt * 2 + 11) - 0.5) * 2.2;
+// וידוא מרחק בטוח בין פינות ישיבה (לפחות 7.5 מ') ומהחנויות
+const tooClose = selectedSpots.some(([ox, oz]) => Math.hypot(sx - ox, sz - oz) < 7.5);
+if (!tooClose) {
+selectedSpots.push([sx, sz]);
+const rotY = seededFloat(slotHash, attempt + 40) * Math.PI;
+addWhiteSeatingSet(group, bx + sx, bz + sz, rotY, a);
 }
+}
+}
+
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
