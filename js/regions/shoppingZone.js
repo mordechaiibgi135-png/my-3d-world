@@ -299,7 +299,6 @@ function addWhiteSeatingSet(parent, x, z, a) {
         cg.position.set(cx, 0, cz);
         cg.rotation.y = cRot;
         addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
-השתמש בקוד בזהירות.
 addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
 sg.add(cg);
 });
