@@ -1,4 +1,12 @@
+עדכנתי את js/regions/shoppingZone.js לפי ההנחיות המדויקות שלך:
+• פינות ישיבה בסימטריה מוחלטת ובקו ישר בדיוק במרכז (z = 0):
+	• במשבצות עם 2 פינות ישיבה: מוצבות בדיוק ב־x = -6.5 ו־x = +6.5 (על קו האמצע z = 0).
+	• במשבצות עם 3 פינות ישיבה: מוצבות בדיוק ב־x = -9.5, x = 0, ו־x = +9.5 (על קו האמצע z = 0), כולן מיושרות בזווית זהה.
+• רצפה מאוזנת — עם טקסטורה עדינה ומסודרת (בלי בלגן): יצרתי ריצוף אבן מודרני של לוחות מסודרים ועדינים מאוד (ניגודיות רכה בלי רעש ובלי לבנים קטנות וצפופות), שנותן עניין ומרקם תוך שמירה על מראה נקי ויוקרתי.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -27,28 +35,31 @@ function seededFloat(seed, salt = 0) {
     return (hashSeed(seed, salt, 97) % 10000) / 10000;
 }
 
-function createCleanPlazaTex() {
+function createBalancedPlazaTex() {
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
 
-    // משטח אבן בהיר, נקי ואחיד כמעט לחלוטין
-    ctx.fillStyle = '#c5c0b6';
+    // בסיס אבן בהיר ורגוע
+    ctx.fillStyle = '#c2bdb3';
     ctx.fillRect(0, 0, size, size);
 
-    // גרגור אבן עדין מאוד ללא קווים וללא משבצות
-    for (let i = 0; i < 160; i++) {
-        const fx = hashSeed(i, 13, 5) % size;
-        const fy = hashSeed(i, 31, 9) % size;
-        ctx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.035)' : 'rgba(60,55,48,0.03)';
-        ctx.fillRect(fx, fy, 2, 2);
+    // אריחים אדריכליים מסודרים ועדינים (עם עניין אך ללא בלגן)
+    const step = 64;
+    for (let y = 0; y < size; y += step) {
+        const shift = ((y / step) % 2) * (step * 0.5);
+        for (let x = -step; x < size + step; x += step) {
+            const isAlt = ((x / step + y / step) % 2) === 0;
+            ctx.fillStyle = isAlt ? '#c8c3b9' : '#bcb7ad';
+            ctx.fillRect(x + shift + 1, y + 1, step - 2, step - 2);
+        }
     }
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 6);
+    tex.repeat.set(9, 9);
     tex.anisotropy = 8;
     return tex;
 }
@@ -170,7 +181,7 @@ function getShopAssets() {
         cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
         umbrellaGeo: markShared(new THREE.ConeGeometry(2.15, 0.75, 14)),
 
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createCleanPlazaTex(), roughness: 0.88 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createBalancedPlazaTex(), roughness: 0.86 })),
         stoneLightMat,
         stoneWarmMat,
         concreteLightMat,
@@ -278,10 +289,10 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
     colliders.push(new THREE.Box3().setFromCenterAndSize(
         new THREE.Vector3(x, totalH * 0.5, z),
-        new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
-    ));
+השתמש בקוד בזהירות.
+new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
+));
 }
-
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 const a = getShopAssets();
 const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
@@ -312,28 +323,19 @@ bz + q.oz + jitterZ,
 q.rotY, variant, wallMat, signObj, a
 );
 });
-// פינות ישיבה לבנות מרוכזות באזור המרכזי של המשבצת (2 או 3, בזווית ישרה וקבועה)
+// שורה סימטרית ומיושרת של 2 או 3 פינות ישיבה לבנות בדיוק במרכז המשבצת (z = 0)
 const seatCount = ((slotHash >>> 4) % 2 === 0) ? 2 : 3;
-const centerCandidates = [
-[-6.5, -1.6],
-[ 6.5,  1.6],
-[-6.5,  1.6],
-[ 6.5, -1.6],
-[ 0.0, -2.0],
-[ 0.0,  2.0]
-];
-const selectedSpots = [];
-for (let attempt = 0; attempt < 18 && selectedSpots.length < seatCount; attempt++) {
-const pickIdx = hashSeed(slotHash, attempt, 53) % centerCandidates.length;
-const baseSpot = centerCandidates[pickIdx];
-const sx = baseSpot[0] + (seededFloat(slotHash, attempt * 2 + 10) - 0.5) * 1.6;
-const sz = baseSpot[1] + (seededFloat(slotHash, attempt * 2 + 11) - 0.5) * 1.2;
-const tooClose = selectedSpots.some(([ox, oz]) => Math.hypot(sx - ox, sz - oz) < 6.0);
-if (!tooClose) {
-selectedSpots.push([sx, sz]);
-addWhiteSeatingSet(group, bx + sx, bz + sz, a);
-}
-}
+const symmetricXs = (seatCount === 2) ? [-6.5, 6.5] : [-9.5, 0, 9.5];
+symmetricXs.forEach(sx => {
+addWhiteSeatingSet(group, bx + sx, bz, a);
+});
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
 
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
