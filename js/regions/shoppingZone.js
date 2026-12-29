@@ -1,4 +1,11 @@
+עדכנתי את js/regions/shoppingZone.js לפי הבקשה:
+• הסרתי את העצים מהמתחם לחלוטין.
+• גיוון בפינות הישיבה הלבנות במרכז המשבצת: בחלק מהמשבצות מופיעות 2 פינות ישיבה ובחלק 3 פינות ישיבה במיקומים מרווחים ומאוזנים.
+• הגדלתי מעט את אבני הריצוף (repeat.set(13, 13) במקום 22), כך שגודל האבנים נראה טבעי ומדויק על הרצפה.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -16,18 +23,16 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
     return m;
 }
 
-function createSmallPaversTex() {
+function createMediumPaversTex() {
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
 
-    // רקע פוגות עדין
     ctx.fillStyle = '#758283';
     ctx.fillRect(0, 0, size, size);
 
-    // אבני ריצוף קטנות ועדינות (לא משבצות ענק)
     const rows = 16;
     const cols = 8;
     const rh = size / rows;
@@ -45,7 +50,7 @@ function createSmallPaversTex() {
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(22, 22);
+    tex.repeat.set(13, 13);
     tex.anisotropy = 8;
     return tex;
 }
@@ -166,10 +171,8 @@ function getShopAssets() {
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
         cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
         umbrellaGeo: markShared(new THREE.ConeGeometry(2.15, 0.75, 14)),
-        trunkGeo: markShared(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 5)),
-        crownGeo: markShared(new THREE.DodecahedronGeometry(1.55)),
 
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createSmallPaversTex(), roughness: 0.85 })),
+        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createMediumPaversTex(), roughness: 0.85 })),
         stoneLightMat,
         stoneWarmMat,
         concreteLightMat,
@@ -185,8 +188,6 @@ function getShopAssets() {
         })),
 
         pureWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })),
-        treeTrunkMat: markShared(new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })),
-        treeCrownMat: markShared(new THREE.MeshStandardMaterial({ color: 0x2e7d32, flatShading: true })),
         brandSigns
     };
 
@@ -277,19 +278,21 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallMat, signO
     addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
 
     const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
-colliders.push(new THREE.Box3().setFromCenterAndSize(
-new THREE.Vector3(x, totalH * 0.5, z),
-new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
-));
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, totalH * 0.5, z),
+        new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
+    ));
 }
+
 export function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
-const a = getShopAssets();
-const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-plaza.scale.set(75, 75, 1);
-plaza.rotation.x = -Math.PI / 2;
-plaza.position.set(bx, 0.06, bz);
+    const a = getShopAssets();
+
+    const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
+    plaza.scale.set(75, 75, 1);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.06, bz);
+השתמש בקוד בזהירות.
 group.add(plaza);
-// 4 מבני חנויות גדולים בפינות המשבצת (החזיתות הפנימיות מסתיימות ב-z = +-11, כך שמרכז הכיכר פנוי מ-z=-11 עד z=+11)
 const quadrants = [
 { ox: -18.5, oz: -18.5, rotY: 0 },
 { ox:  18.5, oz: -18.5, rotY: 0 },
@@ -305,31 +308,24 @@ const wallMat = wallMaterials[(baseSeed + qIdx) % wallMaterials.length];
 const signObj = a.brandSigns[(baseSeed * 3 + qIdx * 5) % a.brandSigns.length];
 addRealisticStore(group, colliders, bx + q.ox, bz + q.oz, q.rotY, variant, wallMat, signObj, a);
 });
-// תצורות מאוזנות במרכז המשבצת: 2 פינות ישיבה לבנות + עצים סביבן (במרחק בטוח זו מזו, מעצים ומחנויות)
-const centerLayouts = [
-{
-seats: [[-8.5, -2.5], [8.5, 2.5]],
-trees: [[0, -5.5], [0, 5.5], [-17.5, 2.5], [17.5, -2.5]]
-},
-{
-seats: [[-6.5, 3.0], [10.5, -2.5]],
-trees: [[2.0, -4.5], [-15.5, -2.5], [19.5, 3.5], [0, 6.0]]
-},
-{
-seats: [[-10.5, -2.0], [6.5, 3.0]],
-trees: [[-2.0, 5.0], [15.5, -3.0], [-19.5, 3.0], [0, -5.5]]
-}
+// תצורות מאוזנות במרכז המשבצת: 2 או 3 פינות ישיבה לבנות במרווחים בטוחים (ללא עצים)
+const seatLayouts = [
+[[-9.5, -2.5], [9.5, 2.5]],
+[[-13.0, -2.0], [0.0, 3.2], [13.0, -2.0]],
+[[-8.0, 3.0], [11.0, -2.5]],
+[[-12.5, 2.5], [0.5, -3.2], [13.5, 2.2]]
 ];
-const layout = centerLayouts[baseSeed % centerLayouts.length];
-layout.seats.forEach(([sx, sz]) => {
+const seats = seatLayouts[baseSeed % seatLayouts.length];
+seats.forEach(([sx, sz]) => {
 addWhiteSeatingSet(group, bx + sx, bz + sz, a);
-});
-layout.trees.forEach(([tx, tz]) => {
-const trunk = new THREE.Mesh(a.trunkGeo, a.treeTrunkMat);
-trunk.position.set(bx + tx, 1.1, bz + tz);
-const crown = new THREE.Mesh(a.crownGeo, a.treeCrownMat);
-crown.position.set(bx + tx, 3.1, bz + tz);
-group.add(trunk, crown);
 });
 }
 
+<FollowUp>
+אם מתחם הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
