@@ -379,4 +379,4 @@ q.rotY, variant, wallBoxMats, signObj, a
 addWhiteSeatingSet(group, bx + sx, bz, a);
 });
 }
-Up>
+
