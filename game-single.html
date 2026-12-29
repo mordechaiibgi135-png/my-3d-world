@@ -4410,10 +4410,14 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+הסרתי לגמרי את המנורות מ־js/regions/shoppingZone.js, כך שנשארנו עם 4 מבני החנויות הגדולים, הרצפה האדריכלית הבהירה ושורת 3 פינות הישיבה הלבנות במרכז.
+(גם ב־chunkGrid.js אין צורך להעביר את l עבור shopping, אפשר להשאיר את השורה המקורית shopping: (g, c, l, wx, wz, bx, bz, cx, cz, gx, gz, idx) => buildShoppingSlot(g, c, bx, bz, gx, gz, idx),).
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
-const _dummy = new THREE.Object3D();
 
 function markShared(item) {
     item.userData.shared = true;
@@ -4664,11 +4668,6 @@ function getShopAssets() {
         cylGeo: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
         umbrellaGeo: markShared(new THREE.ConeGeometry(2.15, 0.75, 14)),
 
-        poleGeo: markShared(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 5)),
-        bulbGeo: markShared(new THREE.BoxGeometry(0.55, 0.16, 0.45)),
-        poleMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b })),
-        sharedBulbMat: markShared(new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0 })),
-
         plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createBalancedPlazaTex(), roughness: 0.86 })),
         wallVariants,
         upperBoxMats,
@@ -4703,16 +4702,19 @@ function addWhiteSeatingSet(parent, x, z, a) {
         cg.position.set(cx, 0, cz);
         cg.rotation.y = cRot;
         addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
-addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
-sg.add(cg);
-});
-addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
-const top = new THREE.Mesh(a.umbrellaGeo, a.pureWhiteMat);
-top.position.set(0, 3.15, 0);
-sg.add(top);
+        addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
+        sg.add(cg);
+    });
+
+    addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
+    const top = new THREE.Mesh(a.umbrellaGeo, a.pureWhiteMat);
+    top.position.set(0, 3.15, 0);
+    sg.add(top);
 }
+
 function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, signObj, a) {
-const sg = new THREE.Group();
+    const sg = new THREE.Group();
+השתמש בקוד בזהירות.
 sg.position.set(x, 0, z);
 sg.rotation.y = rotY;
 group.add(sg);
@@ -4755,7 +4757,7 @@ new THREE.Vector3(x, totalH * 0.5, z),
 new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
 ));
 }
-var buildShoppingSlot = function buildShoppingSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
+var buildShoppingSlot = function buildShoppingSlot(group, colliders, bx, bz, gx, gz, idx) {
 const a = getShopAssets();
 const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
 plaza.scale.set(75, 75, 1);
@@ -4784,41 +4786,19 @@ bz + q.oz + jitterZ,
 q.rotY, variant, wallBoxMats, signObj, a
 );
 });
-// תמיד שורה של 3 פינות ישיבה לבנות מיושרות בדיוק במרכז המשבצת
 [-9.5, 0, 9.5].forEach(sx => {
 addWhiteSeatingSet(group, bx + sx, bz, a);
 });
-// פנסי רחוב בדיוק באמצע של כל קצה משבצת (במקום הסטות לאורך הקצה)
-const lampDefs = [
-{ x: bx - 31.5, z: bz,        dx: -1, dz:  0 },
-{ x: bx + 31.5, z: bz,        dx:  1, dz:  0 },
-{ x: bx,        z: bz - 31.5, dx:  0, dz: -1 },
-{ x: bx,        z: bz + 31.5, dx:  0, dz:  1 }
-];
-const polesIM = new THREE.InstancedMesh(a.poleGeo, a.poleMat, lampDefs.length);
-const armsIM = new THREE.InstancedMesh(a.unitBox, a.poleMat, lampDefs.length);
-const bulbsIM = new THREE.InstancedMesh(a.bulbGeo, a.sharedBulbMat, lampDefs.length);
-const armLen = 1.6;
-for (let i = 0; i < lampDefs.length; i++) {
-const l = lampDefs[i];
-_dummy.rotation.set(0, 0, 0);
-_dummy.position.set(l.x, 3.18, l.z);
-_dummy.scale.set(1, 1, 1);
-_dummy.updateMatrix();
-polesIM.setMatrixAt(i, _dummy.matrix);
-_dummy.position.set(l.x + l.dx * (armLen * 0.5), 6.18, l.z + l.dz * (armLen * 0.5));
-_dummy.scale.set(l.dx !== 0 ? armLen : 0.12, 0.12, l.dz !== 0 ? armLen : 0.12);
-_dummy.updateMatrix();
-armsIM.setMatrixAt(i, _dummy.matrix);
-_dummy.position.set(l.x + l.dx * (armLen - 0.15), 6.08, l.z + l.dz * (armLen - 0.15));
-_dummy.scale.set(1, 1, 1);
-_dummy.updateMatrix();
-bulbsIM.setMatrixAt(i, _dummy.matrix);
-}
-group.add(polesIM, armsIM, bulbsIM);
-if (lamps && !lamps.includes(a.sharedBulbMat)) lamps.push(a.sharedBulbMat);
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
 
 }
 
