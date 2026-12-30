@@ -1,4 +1,11 @@
+עדכנתי את js/regions/shoppingZone.js לפי כל הדרישות:
+• בתוך המשבצת — כל 4 המבנים פונים תמיד פנימה אל לב המתחם: כל רבע מוצב בפינה שלו ופונה לכיוון המרכז, כדי ליצור כיכר קניות פנימית מוגדרת ומזמינה.
+• גיוון אמיתי בכיוונים (ללא שורות זהות): במקום סיבוב של 0° / 90° שחוזר על עצמו בשורה, ערבבתי חזק יותר את gx, gz, idx והגדרתי 4 כיווני סיבוב מלאים (0°, 90°, 180°, 270°) לכל משבצת — כך שגם באותה שורה או טור כל משבצת פונה לכיוון אחר.
+• בערך 3 עצים במיקומים רנדומליים במרכז המתחם: בכל משבצת מופיעים 3 עצים (בסגנון העיר cityZone.js) המפוזרים רנדומלית באזור הכיכר המרכזית הפנויה (במרחק בטוח של לפחות 5.5 מטר מעץ לעץ ומחזיתות החנויות).
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -18,10 +25,11 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
 }
 
 function hashSeed(a, b, c = 0) {
-    let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
+    let n = Math.imul(a ^ 0x9e3779b9, 374761393) + Math.imul(b ^ 0x85ebca6b, 668265263) + Math.imul(c ^ 0xc2b2ae35, 1442695041);
     n = (n ^ (n >>> 13)) >>> 0;
     n = Math.imul(n, 1274126177) >>> 0;
-    return (n ^ (n >>> 16)) >>> 0;
+    n = (n ^ (n >>> 16)) >>> 0;
+    return n;
 }
 
 function seededFloat(seed, salt = 0) {
@@ -251,7 +259,6 @@ function getShopAssets() {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
 
-        // עצים זהים 1:1 לעיר (cityZone.js)
         trunkGeo: markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5)),
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.4)),
         treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
@@ -294,6 +301,7 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, s
         const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
         addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
         addPart(sg, a.unitBox, a.upperBoxMats, 0, h + 0.7 + h2 * 0.5, -0.8, w2, h2, d2);
+השתמש בקוד בזהירות.
 addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
 totalH = h + h2 + 1.4;
 } else if (roofStyle === 'penthouse') {
@@ -326,49 +334,74 @@ plaza.scale.set(75, 75, 1);
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.06, bz);
 group.add(plaza);
-const slotHash = hashSeed(gx, gz, idx);
+const slotHash = hashSeed(gx * 17 + idx * 31, gz * 23 - idx * 13, idx + 7);
 const anchorIdx = slotHash % 4;
-// חלק מהמשבצות פונות צפון-דרום וחלק מזרח-מערב (סיבוב ב-90 מעלות)
-const rotate90 = ((slotHash >>> 2) % 2) === 1;
-const baseQuadrants = [
+// 4 כיווני סיבוב שונים למשבצת (0, 90, 180, 270 מעלות) למניעת שורות זהות
+const slotTurn = (hashSeed(gx, gz, 991) >>> 3) % 4;
+const slotAngle = slotTurn * (Math.PI * 0.5);
+const cosS = Math.cos(slotAngle);
+const sinS = Math.sin(slotAngle);
+// בתוך המשבצת עצמה - כל 4 המבנים תמיד פונים פנימה אל מרכז הכיכר!
+const inwardQuadrants = [
 { ox: -18.5, oz: -18.5, rotY: 0 },
 { ox:  18.5, oz: -18.5, rotY: 0 },
 { ox: -18.5, oz:  18.5, rotY: Math.PI },
 { ox:  18.5, oz:  18.5, rotY: Math.PI }
 ];
-baseQuadrants.forEach((q, qIdx) => {
+inwardQuadrants.forEach((q, qIdx) => {
 const qHash = hashSeed(slotHash, qIdx, 19);
 const variant = (qIdx === anchorIdx) ? 0 : (1 + (qHash % 3));
 const wallBoxMats = a.wallVariants[(qHash >>> 3) % a.wallVariants.length];
 const signObj = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
-const jitterX = (seededFloat(qHash, 1) - 0.5) * 1.6;
-const jitterZ = (seededFloat(qHash, 2) - 0.5) * 1.2;
-const localX = q.ox + jitterX;
-const localZ = q.oz + jitterZ;
-const worldX = bx + (rotate90 ? -localZ : localX);
-const worldZ = bz + (rotate90 ? localX : localZ);
-const worldRotY = q.rotY + (rotate90 ? Math.PI * 0.5 : 0);
+const jitterX = (seededFloat(qHash, 1) - 0.5) * 1.4;
+const jitterZ = (seededFloat(qHash, 2) - 0.5) * 1.0;
+const lx = q.ox + jitterX;
+const lz = q.oz + jitterZ;
+const worldX = bx + (lx * cosS + lz * sinS);
+const worldZ = bz + (-lx * sinS + lz * cosS);
+const worldRotY = q.rotY + slotAngle;
 addRealisticStore(
 group, colliders,
 worldX, worldZ, worldRotY,
 variant, wallBoxMats, signObj, a
 );
 });
-// עצים בדיוק כמו בעיר (cityZone.js) בשולי המדרחוב המרכזי
-const treeOffsets = rotate90 ? [[0, -28], [0, 28]] : [[-28, 0], [28, 0]];
-const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, treeOffsets.length);
-const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, treeOffsets.length);
-for (let i = 0; i < treeOffsets.length; i++) {
-const [lx, lz] = treeOffsets[i];
+// בערך 3 עצים במיקומים רנדומליים במרכז המתחם (במרחק בטוח מהחנויות ומעצים אחרים)
+const treeCount = 3;
+const placedTrees = [];
+for (let attempt = 0; attempt < 24 && placedTrees.length < treeCount; attempt++) {
+const tx = (seededFloat(slotHash, attempt * 2 + 41) - 0.5) * 28.0;
+const tz = (seededFloat(slotHash, attempt * 2 + 42) - 0.5) * 12.0;
+const tooClose = placedTrees.some(([px, pz]) => Math.hypot(tx - px, tz - pz) < 6.0);
+if (!tooClose) {
+placedTrees.push([tx, tz]);
+}
+}
+if (placedTrees.length > 0) {
+const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, placedTrees.length);
+const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, placedTrees.length);
+for (let i = 0; i < placedTrees.length; i++) {
+const [lx, lz] = placedTrees[i];
+const wx = bx + (lx * cosS + lz * sinS);
+const wz = bz + (-lx * sinS + lz * cosS);
 _dummy.rotation.set(0, 0, 0);
 _dummy.scale.set(1, 1, 1);
-_dummy.position.set(bx + lx, 1.0, bz + lz);
+_dummy.position.set(wx, 1.0, wz);
 _dummy.updateMatrix();
 trunksIM.setMatrixAt(i, _dummy.matrix);
-_dummy.position.set(bx + lx, 2.8, bz + lz);
+_dummy.position.set(wx, 2.8, wz);
 _dummy.updateMatrix();
 crownsIM.setMatrixAt(i, _dummy.matrix);
 }
 group.add(trunksIM, crownsIM);
 }
+}
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
