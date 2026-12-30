@@ -1,7 +1,14 @@
+עדכנתי את js/regions/shoppingZone.js לפי שני השינויים שביקשת:
+• כיוונים שונים לכל משבצת (סיבוב ב־90° או 0°): באמצעות ה־slotHash של המשבצת (gx, gz, idx), חלק מהמשבצות בנויות כשהמדרחוב והחזיתות פונים צפון-דרום וחלק מזרח-מערב (rotate90), כך שלא כל מרכז הקניות פונה לאותו כיוון.
+• הוספת עצים בדיוק כמו בעיר (cityZone.js): השתמשתי באותן גיאומטריות, חומרים ומיקומים של העיר ([[-27, -27], [27, 27]] מותאמים לכיוון הסיבוב של המשבצת, כדי שלא יפריעו לחנויות).
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
+const _dummy = new THREE.Object3D();
 
 function markShared(item) {
     item.userData.shared = true;
@@ -250,6 +257,12 @@ function getShopAssets() {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
 
+        // עצים זהים 1:1 לעיר (cityZone.js)
+        trunkGeo: markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5)),
+        crownGeo: markShared(new THREE.DodecahedronGeometry(1.4)),
+        treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
+        treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true })),
+
         plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createBalancedPlazaTex(), roughness: 0.86 })),
         wallVariants,
         upperBoxMats,
@@ -287,13 +300,14 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, s
         const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
         addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
         addPart(sg, a.unitBox, a.upperBoxMats, 0, h + 0.7 + h2 * 0.5, -0.8, w2, h2, d2);
-        addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
-        totalH = h + h2 + 1.4;
-    } else if (roofStyle === 'penthouse') {
-        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
-        addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
-        totalH = h + 2.3;
-    } else {
+השתמש בקוד בזהירות.
+addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
+totalH = h + h2 + 1.4;
+} else if (roofStyle === 'penthouse') {
+addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
+addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
+totalH = h + 2.3;
+} else {
 addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
 totalH = h + 0.7;
 }
@@ -319,27 +333,57 @@ plaza.scale.set(75, 75, 1);
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.06, bz);
 group.add(plaza);
-const quadrants = [
+const slotHash = hashSeed(gx, gz, idx);
+const anchorIdx = slotHash % 4;
+// חלק מהמשבצות פונות צפון-דרום וחלק מזרח-מערב (סיבוב ב-90 מעלות)
+const rotate90 = ((slotHash >>> 2) % 2) === 1;
+const baseQuadrants = [
 { ox: -18.5, oz: -18.5, rotY: 0 },
 { ox:  18.5, oz: -18.5, rotY: 0 },
 { ox: -18.5, oz:  18.5, rotY: Math.PI },
 { ox:  18.5, oz:  18.5, rotY: Math.PI }
 ];
-const slotHash = hashSeed(gx, gz, idx);
-const anchorIdx = slotHash % 4;
-quadrants.forEach((q, qIdx) => {
+baseQuadrants.forEach((q, qIdx) => {
 const qHash = hashSeed(slotHash, qIdx, 19);
 const variant = (qIdx === anchorIdx) ? 0 : (1 + (qHash % 3));
 const wallBoxMats = a.wallVariants[(qHash >>> 3) % a.wallVariants.length];
 const signObj = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
 const jitterX = (seededFloat(qHash, 1) - 0.5) * 1.6;
 const jitterZ = (seededFloat(qHash, 2) - 0.5) * 1.2;
+const localX = q.ox + jitterX;
+const localZ = q.oz + jitterZ;
+const worldX = bx + (rotate90 ? -localZ : localX);
+const worldZ = bz + (rotate90 ? localX : localZ);
+const worldRotY = q.rotY + (rotate90 ? Math.PI * 0.5 : 0);
 addRealisticStore(
 group, colliders,
-bx + q.ox + jitterX,
-bz + q.oz + jitterZ,
-q.rotY, variant, wallBoxMats, signObj, a
+worldX, worldZ, worldRotY,
+variant, wallBoxMats, signObj, a
 );
 });
+// עצים בדיוק כמו בעיר (cityZone.js) בשולי המדרחוב המרכזי
+const treeOffsets = rotate90 ? [[0, -28], [0, 28]] : [[-28, 0], [28, 0]];
+const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, treeOffsets.length);
+const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, treeOffsets.length);
+for (let i = 0; i < treeOffsets.length; i++) {
+const [lx, lz] = treeOffsets[i];
+_dummy.rotation.set(0, 0, 0);
+_dummy.scale.set(1, 1, 1);
+_dummy.position.set(bx + lx, 1.0, bz + lz);
+_dummy.updateMatrix();
+trunksIM.setMatrixAt(i, _dummy.matrix);
+_dummy.position.set(bx + lx, 2.8, bz + lz);
+_dummy.updateMatrix();
+crownsIM.setMatrixAt(i, _dummy.matrix);
+}
+group.add(trunksIM, crownsIM);
 }
 
+<FollowUp>
+אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+
+* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
+* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
+* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
+* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
+</FollowUp>
