@@ -4410,7 +4410,14 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+עדכנתי את js/regions/shoppingZone.js לפי הבקשה:
+• פינות ישיבה צבעוניות ומגוונות: יצרתי 6 ערכות צבעוניות חיים ומאוזנות (אדום-אלמוג, כחול-רויאל, ירוק-מנטה, כתום-ענבר, סגול-לבנדר וטורקיז) — כך שכל פינת ישיבה מקבלת צבע שונה לשמשייה ולכיסאות, בשילוב שולחן ועמוד לבנים/אלומיניום נקיים.
+• פיזור רנדומלי (1 או 2 פינות ישיבה בכל משבצת): באמצעות ה־hashSeed של המשבצת (gx, gz, idx), חלק מהמשבצות מקבלות פינת ישיבה אחת וחלק שתיים, במיקומים אקראיים ומרווחים ברחבת המרכז (עם מרחק בטוח של לפחות 8.5 מטר ביניהן ומחזיתות החנויות).
+• שמירה על חתימת הפונקציה (lamps): השארתי את lamps בחתימה של buildShoppingSlot כדי לשמור על תאימות מלאה ל־chunkGrid.js.
 
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
 
@@ -4657,6 +4664,19 @@ function getShopAssets() {
         edgeMat: markShared(new THREE.MeshLambertMaterial({ color: b.edge }))
     }));
 
+    // צבעים מגוונים לפינות הישיבה (שמשייה + כיסאות צבעוניים בשילוב שולחן לבן נקי)
+    const seatColors = [
+        0xdc2626, // אדום-אלמוג
+        0x2563eb, // כחול-רויאל
+        0x16a34a, // ירוק-רענן
+        0xd97706, // כתום-ענבר
+        0x7c3aed, // סגול-עמוק
+        0x0d9488  // טורקיז
+    ];
+    const seatMats = seatColors.map(hex =>
+        markShared(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55 }))
+    );
+
     cachedShopAssets = {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
@@ -4671,21 +4691,24 @@ function getShopAssets() {
         hitechTrimMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
         canopyMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
 
-        pureWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 })),
+        pureWhiteMat: markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })),
+        seatMats,
         brandSigns
     };
 
     return cachedShopAssets;
 }
 
-function addWhiteSeatingSet(parent, x, z, a) {
+function addColorfulSeatingSet(parent, x, z, colorMat, a) {
     const sg = new THREE.Group();
     sg.position.set(x, 0.06, z);
     parent.add(sg);
 
+    // שולחן עגול לבן נקי
     addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 0.45, 0, 0.11, 0.9, 0.11);
     addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 0.92, 0, 0.88, 0.09, 0.88);
 
+    // 4 כיסאות צבעוניים מסביב לשולחן
     const chairOffsets = [
         [0, 1.38, 0],
         [0, -1.38, Math.PI],
@@ -4695,20 +4718,20 @@ function addWhiteSeatingSet(parent, x, z, a) {
     chairOffsets.forEach(([cx, cz, cRot]) => {
         const cg = new THREE.Group();
         cg.position.set(cx, 0, cz);
-        cg.rotation.y = cRot;
-        addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
-        addPart(cg, a.unitBox, a.pureWhiteMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
-        sg.add(cg);
-    });
-
-    addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
-    const top = new THREE.Mesh(a.umbrellaGeo, a.pureWhiteMat);
-    top.position.set(0, 3.15, 0);
-    sg.add(top);
+השתמש בקוד בזהירות.
+cg.rotation.y = cRot;
+addPart(cg, a.unitBox, colorMat, 0, 0.28, 0, 0.62, 0.56, 0.62);
+addPart(cg, a.unitBox, colorMat, 0, 0.86, 0.25, 0.62, 0.64, 0.11);
+sg.add(cg);
+});
+// עמוד לבן ושמשייה צבעונית תואמת מעל השולחן
+addPart(sg, a.cylGeo, a.pureWhiteMat, 0, 1.65, 0, 0.07, 3.2, 0.07);
+const top = new THREE.Mesh(a.umbrellaGeo, colorMat);
+top.position.set(0, 3.15, 0);
+sg.add(top);
 }
-
 function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, signObj, a) {
-    const sg = new THREE.Group();
+const sg = new THREE.Group();
 sg.position.set(x, 0, z);
 sg.rotation.y = rotY;
 group.add(sg);
@@ -4780,10 +4803,22 @@ bz + q.oz + jitterZ,
 q.rotY, variant, wallBoxMats, signObj, a
 );
 });
-[-9.5, 0, 9.5].forEach(sx => {
-addWhiteSeatingSet(group, bx + sx, bz, a);
-});
+// פיזור רנדומלי מבוקר של 1 או 2 פינות ישיבה צבעוניות במרכז הרחבה
+const seatCount = ((slotHash >>> 4) % 2 === 0) ? 1 : 2;
+const placedSpots = [];
+for (let attempt = 0; attempt < 20 && placedSpots.length < seatCount; attempt++) {
+const sx = (seededFloat(slotHash, attempt * 3 + 11) - 0.5) * 24.0;
+const sz = (seededFloat(slotHash, attempt * 3 + 12) - 0.5) * 5.0;
+// וידוא מרחק בטוח של לפחות 8.5 מטר בין שתי פינות ישיבה
+const tooClose = placedSpots.some(([px, pz]) => Math.hypot(sx - px, sz - pz) < 8.5);
+if (!tooClose) {
+placedSpots.push([sx, sz]);
+const colorIdx = hashSeed(slotHash, attempt, 71) % a.seatMats.length;
+addColorfulSeatingSet(group, bx + sx, bz + sz, a.seatMats[colorIdx], a);
 }
+}
+}
+
 
 }
 
