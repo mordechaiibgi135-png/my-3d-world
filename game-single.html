@@ -1942,7 +1942,6 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
         addPart(group, a.plane, a.helipadMat, bx + 9, 15.72, bz - 8, 10, 1, 10).rotation.x = -Math.PI / 2;
     } else if (type === 4) {
         // 5. בית משפט - היכל אבן וזכוכית עם אכסדרת עמודים גבוהה
-השתמש בקוד בזהירות.
 addMass(group, colliders, bx, bz - 8, 36, 14.0, 16, a.stoneMat, a, a.signs.courthouse);
 addPart(group, a.box, a.glassMat, bx, 6.5, bz + 0.1, 18, 10.0, 0.25);
 [-10, -5, 0, 5, 10].forEach(ox => addPart(group, a.cyl, a.trimMat, bx + ox, 6.5, bz + 0.8, 0.55, 12.6, 0.55));
