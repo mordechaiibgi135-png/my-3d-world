@@ -1,333 +1,673 @@
-הפכתי את js/regions/shoppingZone.js לקליל ומהיר משמעותית (ללא תקיעות), והחזרתי את כל המשבצות לפנות לאותו כיוון בדיוק.
 
-למה האזור גרם לתקיעות ואיך פתרתי את זה?
-
-• מניעת "שיהוק" בעת טעינת אזור (GPU Texture Upload): קודם יצרנו 18 טקסטורות גדולות עם anisotropy = 8 ועם MeshStandardMaterial כבד. עכשיו הורדתי את רזולוציית הקנבסים ל־128×128 / 256×64, ביטלתי anisotropy מיותר, ועברתי ל־MeshLambertMaterial (כמו ב־cityZone.js שלך) — מה שמוריד דרמטית את עומס הרינדור והעלאת הטקסטורות לכרטיס המסך.
-• צמצום כמות האובייקטים (Draw Calls) לחצי: במקום ליצור Group נפרד לכל חנות + 6–8 קוביות נפרדות + מערך של 6 חומרים לכל קיר, איחדתי את המבנים לפחות חלקים ישירים על group (רק 3–4 חלקים למבנה) והשתמשתי במערך חומרים משותף לכל וריאציית חנות.
-• החזרה לכיוון אחיד: כל המשבצות והחנויות פונות עכשיו באותו כיוון בדיוק (rotY = 0 לצפוניות ו־rotY = Math.PI לדרומיות, ללא סיבובי 90° או 270°).
-
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
+import { MapData } from '../mapData.js';
 
-let cachedShopAssets = null;
+let cachedCivicAssets = null;
+const _dummy = new THREE.Object3D();
 
 function markShared(item) {
     item.userData.shared = true;
     return item;
 }
 
-function addPart(parent, geo, mat, x, y, z, w, h, d) {
-    const m = new THREE.Mesh(geo, mat);
-    m.scale.set(w, h, d);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
+function sharpenTexture(tex, rx = 1, ry = 1) {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(rx, ry);
+    tex.anisotropy = 8;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
 }
 
-function hashSeed(a, b, c = 0) {
-    let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
-    n = (n ^ (n >>> 13)) >>> 0;
-    n = Math.imul(n, 1274126177) >>> 0;
-    return (n ^ (n >>> 16)) >>> 0;
-}
-
-function createBalancedPlazaTex() {
-    const size = 128;
+function createCivicPlazaTex() {
+    const size = 512;
     const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
+    c.width = size; c.height = size;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#c2bdb3';
+    ctx.fillStyle = '#a6aeb8';
     ctx.fillRect(0, 0, size, size);
 
-    const step = 32;
-    for (let y = 0; y < size; y += step) {
-        const shift = ((y / step) % 2) * (step * 0.5);
-        for (let x = -step; x < size + step; x += step) {
-            const isAlt = ((x / step + y / step) % 2) === 0;
-            ctx.fillStyle = isAlt ? '#c8c3b9' : '#bcb7ad';
-            ctx.fillRect(x + shift + 1, y + 1, step - 2, step - 2);
+    const tile = 64;
+    for (let y = 0; y < size; y += tile) {
+        for (let x = 0; x < size; x += tile) {
+            const alt = ((x / tile + y / tile) % 2) === 0;
+            ctx.fillStyle = alt ? 'rgba(255, 255, 255, 0.05)' : 'rgba(30, 41, 59, 0.06)';
+            ctx.fillRect(x, y, tile, tile);
         }
     }
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(9, 9);
-    return tex;
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.32)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= size; x += tile) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
+    }
+    for (let y = 0; y <= size; y += tile) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+    }
+
+    return sharpenTexture(new THREE.CanvasTexture(c), 3, 3);
 }
+function createCivicFacadeTex(opts) {
+    const {
+        style = 'windows',
+        wallHex, patchHex, plinthHex, trimHex,
+        accentHex = null, rows = 3, cols = 6,
+        windowHex = '#52687d'
+    } = opts;
 
-function drawStonePattern(ctx, width, height, baseHex, groutHex, cols, rows) {
-    ctx.fillStyle = groutHex;
-    ctx.fillRect(0, 0, width, height);
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
 
-    const w = width / cols;
-    const h = height / rows;
-    for (let r = 0; r < rows; r++) {
-        const offset = (r % 2) * (w * 0.5);
-        for (let col = -1; col <= cols; col++) {
-            ctx.fillStyle = baseHex;
-            ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
+    ctx.fillStyle = wallHex;
+    ctx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 16; i++) {
+        const px = (i * 142 + 34) % size;
+        const py = (i * 238 + 58) % size;
+        const rad = 56 + (i % 4) * 20;
+        const grad = ctx.createRadialGradient(px, py, 4, px, py, rad);
+        grad.addColorStop(0, patchHex);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (style === 'stone') {
+        ctx.fillStyle = 'rgba(95, 76, 52, 0.2)';
+        const rowH = 32;
+        for (let y = 32; y < size - 44; y += rowH) {
+            ctx.fillRect(0, y, size, 2);
+            const offset = ((y / rowH) % 2) * 36;
+            for (let x = offset; x < size; x += 72) {
+                ctx.fillRect(x, y, 2, rowH);
+            }
+        }
+    } else if (style === 'curtain') {
+        const bayW = size / 8;
+        for (let x = 0; x < size; x += bayW) {
+            ctx.fillStyle = windowHex;
+            ctx.fillRect(x + 12, 44, bayW - 24, size - 88);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            for (let y = 96; y < size - 60; y += 72) {
+                ctx.fillRect(x + 12, y, bayW - 24, 4);
+            }
+        }
+    } else if (style === 'windows') {
+        ctx.fillStyle = 'rgba(90, 75, 55, 0.12)';
+        for (let y = 48; y < size - 48; y += 32) ctx.fillRect(0, y, size, 2);
+
+        const topMargin = 64;
+        const bottomMargin = 68;
+        const usableH = size - topMargin - bottomMargin;
+        const rowStep = usableH / rows;
+        const colStep = size / cols;
+
+        for (let r = 0; r < rows; r++) {
+            const wy = topMargin + r * rowStep + rowStep * 0.18;
+            const wh = rowStep * 0.56;
+            for (let col = 0; col < cols; col++) {
+                const wx = col * colStep + colStep * 0.26;
+                const ww = colStep * 0.48;
+
+                ctx.fillStyle = trimHex;
+                ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+                ctx.fillStyle = windowHex;
+                ctx.fillRect(wx, wy, ww, wh);
+                ctx.fillStyle = trimHex;
+                ctx.fillRect(wx + ww * 0.48, wy, 3, wh);
+                ctx.fillRect(wx, wy + wh * 0.45, ww, 3);
+            }
         }
     }
+
+    ctx.fillStyle = plinthHex;
+    ctx.fillRect(0, size - 44, size, 44);
+
+    ctx.fillStyle = trimHex;
+    ctx.fillRect(0, 0, size, 28);
+    if (accentHex) {
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(0, 28, size, 16);
+    }
+
+    return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
+function createHelipadTex() {
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
 
-function drawShowcaseWindowOnCanvas(ctx, x, y, w, h) {
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#293548';
+    ctx.fillRect(0, 0, size, size);
 
-    const pad = 2;
-    const gx = x + pad;
-    const gy = y + pad;
-    const gw = w - pad * 2;
-    const gh = h - pad * 2;
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(18, 18, size - 36, size - 36);
 
-    const bg = ctx.createLinearGradient(0, gy, 0, gy + gh);
-    bg.addColorStop(0, '#273c52');
-    bg.addColorStop(0.55, '#3b5773');
-    bg.addColorStop(1, '#2d445c');
-    ctx.fillStyle = bg;
-    ctx.fillRect(gx, gy, gw, gh);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fillRect(gx + 3, gy + gh * 0.33, gw - 6, 1);
-    ctx.fillRect(gx + 3, gy + gh * 0.65, gw - 6, 1);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 18;
     ctx.beginPath();
-    ctx.moveTo(gx + gw * 0.10, gy);
-    ctx.lineTo(gx + gw * 0.38, gy);
-    ctx.lineTo(gx + gw * 0.14, gy + gh);
-    ctx.lineTo(gx, gy + gh);
-    ctx.closePath();
-    ctx.fill();
+    ctx.arc(256, 256, 195, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(168, 136, 40, 240);
+    ctx.fillRect(304, 136, 40, 240);
+    ctx.fillRect(168, 236, 176, 40);
+
+    return sharpenTexture(new THREE.CanvasTexture(c), 1, 1);
 }
 
-function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
-    const ctx = c.getContext('2d');
-
-    drawStonePattern(ctx, 128, 128, baseHex, groutHex, cols, rows);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 2);
-    return tex;
+function createPedimentGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.5, 0);
+    shape.lineTo(0.5, 0);
+    shape.lineTo(0, 1);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    return geo;
 }
 
-function createStoreFrontTex(baseHex, groutHex) {
-    const w = 256;
-    const h = 128;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
+function getCivicAssets() {
+    if (cachedCivicAssets) return cachedCivicAssets;
 
-    drawStonePattern(ctx, w, h, baseHex, groutHex, 12, 16);
+    const unitBox = markShared(new THREE.BoxGeometry(1, 1, 1));
+    const unitPlane = markShared(new THREE.PlaneGeometry(1, 1));
+    const cylGeo = markShared(new THREE.CylinderGeometry(1, 1, 1, 12));
+    const sphereGeo = markShared(new THREE.SphereGeometry(1, 12, 10));
+    const domeGeo = markShared(new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5));
+    const pedimentGeo = markShared(createPedimentGeo());
+    const oakCrownGeo = markShared(new THREE.DodecahedronGeometry(1.85, 0));
+    const cypressCrownGeo = markShared(new THREE.ConeGeometry(1.0, 5.2, 7));
 
-    const marginX = 14;
-    const gap = 7;
-    const bayW = (w - marginX * 2 - gap * 2) / 3;
-    const winY = Math.round(h * 0.53);
-    const winH = Math.round(h * 0.43);
+    const plazaMat = markShared(new THREE.MeshStandardMaterial({ map: createCivicPlazaTex(), roughness: 0.88 }));
+    const asphaltMat = markShared(new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.88 }));
 
-    for (let i = 0; i < 3; i++) {
-        const wx = Math.round(marginX + i * (bayW + gap));
-        drawShowcaseWindowOnCanvas(ctx, wx, winY, Math.round(bayW), winH);
+    const courthouseMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'curtain',
+            wallHex: '#e6dccb', patchHex: 'rgba(186,168,140,0.2)',
+            plinthHex: '#64748b', trimHex: '#faf6ef', accentHex: '#1e40af',
+            windowHex: '#4c6885'
+        }),
+        roughness: 0.72
+    }));
+
+    const cityHallMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#ebe3d5', patchHex: 'rgba(186,170,144,0.22)',
+            plinthHex: '#64748b', trimHex: '#fcfaf5'
+        }),
+        roughness: 0.78
+    }));
+    const policeStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#dce3ec', patchHex: 'rgba(148,163,184,0.22)',
+            plinthHex: '#475569', trimHex: '#f8fafc', accentHex: '#1d4ed8'
+        }),
+        roughness: 0.76
+    }));
+
+    const fireStationMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'smooth',
+            wallHex: '#e3d5c1', patchHex: 'rgba(180,158,128,0.22)',
+            plinthHex: '#6b5e50', trimHex: '#faf6ef', accentHex: '#b91c1c'
+        }),
+        roughness: 0.78
+    }));
+
+    const hospitalMat = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#f1f5f9', patchHex: 'rgba(203,213,225,0.2)',
+            plinthHex: '#64748b', trimHex: '#ffffff', accentHex: '#dc2626',
+            rows: 4, cols: 8, windowHex: '#5d768f'
+        }),
+        roughness: 0.74
+    }));
+
+    const institutionMatA = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'windows',
+            wallHex: '#e2d4be', patchHex: 'rgba(176,154,122,0.22)',
+            plinthHex: '#6b5e50', trimHex: '#f7f2e8',
+            rows: 3, cols: 6, windowHex: '#5c7082'
+        }),
+        roughness: 0.8
+    }));
+
+    const institutionMatB = markShared(new THREE.MeshStandardMaterial({
+        map: createCivicFacadeTex({
+            style: 'stone',
+            wallHex: '#d4c1a3', patchHex: 'rgba(166,142,108,0.24)',
+            plinthHex: '#6b5e50', trimHex: '#f5efe6'
+        }),
+        roughness: 0.82
+    }));
+
+    const trimIvoryMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.7 }));
+    const glassCurtainMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b556e, roughness: 0.25, metalness: 0.35 }));
+    const goldDomeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd4a038, roughness: 0.38, metalness: 0.55 }));
+    const roofStoneLightMat = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.82 }));
+    const roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb34b2e, roughness: 0.8 }));
+
+    const vehicleWhiteMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.15 }));
+    const policeBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.32, metalness: 0.2 }));
+    const fireRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.2 }));
+    const emsOrangeMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 }));
+    const sirenBlueMat = markShared(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75 }));
+    const sirenRedMat = markShared(new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xdc2626, emissiveIntensity: 0.75 }));
+    const tireMat = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+    const rimSilverMat = markShared(new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.35, metalness: 0.6 }));
+
+    const helipadMat = markShared(new THREE.MeshStandardMaterial({ map: createHelipadTex(), roughness: 0.8 }));
+    const trunkMat = markShared(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+    const oakMat = markShared(new THREE.MeshStandardMaterial({ color: 0x3b6e29, roughness: 0.78, flatShading: true }));
+    const cypressMat = markShared(new THREE.MeshStandardMaterial({ color: 0x225424, roughness: 0.78, flatShading: true }));
+
+    cachedCivicAssets = {
+        unitBox, unitPlane, cylGeo, sphereGeo, domeGeo, pedimentGeo, oakCrownGeo, cypressCrownGeo,
+        plazaMat, asphaltMat,
+        cityHallMat, courthouseMat, policeStationMat, fireStationMat, hospitalMat,
+        institutionMatA, institutionMatB, trimIvoryMat, glassCurtainMat, goldDomeMat,
+        roofStoneLightMat, roofTerracottaMat,
+        vehicleWhiteMat, policeBlueMat, fireRedMat, emsOrangeMat, sirenBlueMat, sirenRedMat,
+        tireMat, rimSilverMat, helipadMat, trunkMat, oakMat, cypressMat
+    };
+    return cachedCivicAssets;
+}
+
+function buildBatchedInstances(parent, geo, mat, items) {
+    if (!items || items.length === 0) return;
+    const im = new THREE.InstancedMesh(geo, mat, items.length);
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        _dummy.position.set(it.x, it.y, it.z);
+        _dummy.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0);
+        _dummy.scale.set(it.sx, it.sy, it.sz);
+        _dummy.updateMatrix();
+        im.setMatrixAt(i, _dummy.matrix);
     }
-
-    return new THREE.CanvasTexture(c);
+    parent.add(im);
 }
 
-function createUpperFrontTex(baseHex, groutHex) {
-    const w = 256;
-    const h = 128;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
+function createSlotContext(group, colliders, bx, bz, rotY, a) {
+    const slotGroup = new THREE.Group();
+    slotGroup.position.set(bx, 0, bz);
+    slotGroup.rotation.y = rotY;
+    group.add(slotGroup);
 
-    drawStonePattern(ctx, w, h, baseHex, groutHex, 9, 12);
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
 
-    const winW = Math.round(w * 0.72);
-    const winH = Math.round(h * 0.50);
-    const winX = Math.round((w - winW) * 0.5);
-    const winY = Math.round(h * 0.28);
-    drawShowcaseWindowOnCanvas(ctx, winX, winY, winW, winH);
-
-    return new THREE.CanvasTexture(c);
-}
-
-function createWideSignTex(label, bgHex, textHex) {
-    const c = document.createElement('canvas');
-    c.width = 384;
-    c.height = 80;
-    const ctx = c.getContext('2d');
-
-    ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, 384, 80);
-
-    ctx.fillStyle = textHex;
-    ctx.font = 'bold 32px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, 192, 41);
-
-    return new THREE.CanvasTexture(c);
-}
-
-function getShopAssets() {
-    if (cachedShopAssets) return cachedShopAssets;
-
-    const stoneLightSide = markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#e9e2d0', '#ccc3ae', 4, 8) }));
-    const stoneLightFront = markShared(new THREE.MeshLambertMaterial({ map: createStoreFrontTex('#e9e2d0', '#ccc3ae') }));
-
-    const stoneWarmSide = markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#dfd5c0', '#c2b69f', 4, 8) }));
-    const stoneWarmFront = markShared(new THREE.MeshLambertMaterial({ map: createStoreFrontTex('#dfd5c0', '#c2b69f') }));
-
-    const concreteLightSide = markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#cfd6de', '#b4bcc6', 3, 6) }));
-    const concreteLightFront = markShared(new THREE.MeshLambertMaterial({ map: createStoreFrontTex('#cfd6de', '#b4bcc6') }));
-    const concreteUpperFront = markShared(new THREE.MeshLambertMaterial({ map: createUpperFrontTex('#cfd6de', '#b4bcc6') }));
-
-    // מערכי חומרים לפנים קדימה (+Z) ואחורה (-Z) כדי לחסוך סיבוב קבוצות ו-Draw Calls
-    const wallVariants = [
-        {
-            south: [stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightFront, stoneLightSide],
-            north: [stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightFront]
-        },
-        {
-            south: [stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmFront, stoneWarmSide],
-            north: [stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmFront]
-        },
-        {
-            south: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightFront, concreteLightSide],
-            north: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightFront]
-        }
-    ];
-
-    const upperBoxMats = {
-        south: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteUpperFront, concreteLightSide],
-        north: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteUpperFront]
+    const pushRotatedCollider = (lx, ly, lz, w, h, d) => {
+        const wx = bx + lx * cos + lz * sin;
+        const wz = bz - lx * sin + lz * cos;
+        const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+        colliders.push(new THREE.Box3().setFromCenterAndSize(
+            new THREE.Vector3(wx, ly, wz),
+            new THREE.Vector3(swap ? d : w, h, swap ? w : d)
+        ));
     };
 
-    const brands = [
-        { label: 'SUPER-PHARM',    bg: '#1d4ed8', text: '#ffffff', edge: 0x1d4ed8 },
-        { label: 'AROMA ESPRESSO', bg: '#991b1b', text: '#fef2f2', edge: 0x991b1b },
-        { label: 'FOX HOME',       bg: '#b45309', text: '#fffbeb', edge: 0xb45309 },
-        { label: 'GOLF & CO',      bg: '#15803d', text: '#f0fdf4', edge: 0x15803d },
-        { label: 'I-DIGITAL',      bg: '#0f766e', text: '#f0fdfa', edge: 0x0f766e },
-        { label: 'CASTRO',         bg: '#5b21b6', text: '#f5f3ff', edge: 0x5b21b6 },
-        { label: 'STEIMATZKY',     bg: '#9a3412', text: '#fff7ed', edge: 0x9a3412 },
-        { label: 'ZARA',           bg: '#2c3e50', text: '#f8fafc', edge: 0x2c3e50 }
-    ];
+    const batches = {
+        trimBoxes: [], darkCyls: [], trunks: [], oaks: [], cypresses: []
+    };
 
-    const brandSigns = brands.map(b => {
-        const face = markShared(new THREE.MeshBasicMaterial({ map: createWideSignTex(b.label, b.bg, b.text) }));
-        const edge = markShared(new THREE.MeshLambertMaterial({ color: b.edge }));
-        return {
-            south: [edge, edge, edge, edge, face, edge],
-            north: [edge, edge, edge, edge, edge, face]
+    const box = (x, y, z, w, h, d, mat, collide = true) => {
+        if (mat === a.trimIvoryMat && !collide) {
+            batches.trimBoxes.push({ x, y, z, sx: w, sy: h, sz: d });
+            return null;
+        }
+        const m = new THREE.Mesh(a.unitBox, mat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        slotGroup.add(m);
+        if (collide) pushRotatedCollider(x, y, z, w, h, d);
+        return m;
+    };
+
+    return { slotGroup, box, pushRotatedCollider, batches };
+}
+
+function addCleanBuilding(ctx, x, z, w, h, d, facadeMat, roofMat, a) {
+    ctx.box(x, h * 0.5, z, w, h, d, facadeMat, true);
+
+    if (!a._paletteRoofMats) {
+        a._paletteRoofMats = {
+            blue: new THREE.MeshLambertMaterial({ color: 0x2c5282 }),
+            black: new THREE.MeshLambertMaterial({ color: 0x334155 }),
+            red: new THREE.MeshLambertMaterial({ color: 0xb34b2e })
         };
+    }
+
+    const rMats = a._paletteRoofMats;
+    let topMat = a.trimIvoryMat;
+
+    if (facadeMat === a.policeStationMat || (x === 18 && z === -9 && roofMat === a.policeBlueMat)) {
+        topMat = rMats.blue;
+    } else if (x === 18 && z === -9) {
+        topMat = rMats.red;
+    } else if (facadeMat === a.institutionMatA || facadeMat === a.institutionMatB) {
+        topMat = rMats.black;
+    }
+
+    ctx.box(x, h + 0.25, z, w + 0.3, 0.5, d + 0.3, topMat, false);
+}
+
+function addCleanHelicopter(ctx, x, y, z, rotY, mainMat, stripeMat, a) {
+    const h = new THREE.Group();
+    h.position.set(x, y, z);
+    h.rotation.y = rotY;
+
+    const fuselage = new THREE.Mesh(a.sphereGeo, mainMat);
+    fuselage.scale.set(0.95, 0.82, 1.85);
+    fuselage.position.set(0, 1.0, 0.15);
+
+    const cockpit = new THREE.Mesh(a.sphereGeo, a.glassCurtainMat);
+    cockpit.scale.set(0.86, 0.7, 1.25);
+    cockpit.position.set(0, 0.96, 0.95);
+
+    const tailBoom = new THREE.Mesh(a.cylGeo, mainMat);
+    tailBoom.rotation.x = Math.PI / 2;
+    tailBoom.scale.set(0.2, 2.4, 0.2);
+    tailBoom.position.set(0, 1.2, -2.15);
+
+    const tailFin = new THREE.Mesh(a.unitBox, stripeMat);
+    tailFin.scale.set(0.1, 0.9, 0.5);
+    tailFin.position.set(0, 1.5, -3.25);
+
+    [-0.65, 0.65].forEach(sx => {
+        const skid = new THREE.Mesh(a.cylGeo, a.tireMat);
+        skid.rotation.x = Math.PI / 2;
+        skid.scale.set(0.05, 2.8, 0.05);
+        skid.position.set(sx, 0.06, 0.15);
+        h.add(skid);
     });
 
-    cachedShopAssets = {
-        unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
-        unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
+    [0.35, 0.35 + Math.PI / 2].forEach(ang => {
+        const blade = new THREE.Mesh(a.unitBox, a.tireMat);
+        blade.scale.set(6.2, 0.04, 0.18);
+        blade.position.set(0, 1.98, 0.1);
+        blade.rotation.y = ang;
+        h.add(blade);
+    });
 
-        plazaMat: markShared(new THREE.MeshLambertMaterial({ map: createBalancedPlazaTex() })),
-        wallVariants,
-        upperBoxMats,
-
-        cityRoofMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2c3e50 })),
-        hitechTrimMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
-        canopyMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
-
-        brandSigns
-    };
-
-    return cachedShopAssets;
+    h.add(fuselage, cockpit, tailBoom, tailFin);
+    ctx.slotGroup.add(h);
 }
 
-function addRealisticStore(group, colliders, x, z, faceNorth, variant, wallVariant, signVariant, a) {
-    const specs = [
-        { w: 23.0, h: 7.8, d: 15.0, roofStyle: 'stepped'   },
-        { w: 20.5, h: 6.6, d: 14.0, roofStyle: 'penthouse' },
-        { w: 21.5, h: 7.0, d: 14.5, roofStyle: 'penthouse' },
-        { w: 19.0, h: 6.4, d: 14.0, roofStyle: 'cap'       }
-    ][variant % 4];
+function addCleanVehicle(ctx, x, z, rotY, type, a) {
+    const v = new THREE.Group();
+    v.position.set(x, 0.08, z);
+    v.rotation.y = rotY;
 
-    const { w, h, d, roofStyle } = specs;
-    const dir = faceNorth ? -1 : 1;
-    const fz = z + dir * (d * 0.5);
-    let totalH = h + 0.7;
+    if (type === 'police') {
+        const body = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        body.scale.set(1.88, 0.62, 4.3);
+        body.position.set(0, 0.58, 0);
 
-    const wallMats = faceNorth ? wallVariant.north : wallVariant.south;
-    addPart(group, a.unitBox, wallMats, x, h * 0.5, z, w, h, d);
+        const stripe = new THREE.Mesh(a.unitBox, a.policeBlueMat);
+        stripe.scale.set(1.91, 0.22, 4.32);
+        stripe.position.set(0, 0.58, 0);
 
-    if (roofStyle === 'stepped') {
-        const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
-        const uz = z - dir * 0.8;
-        addPart(group, a.unitBox, a.hitechTrimMat, x, h + 0.35, z, w + 0.6, 0.7, d + 0.6);
-        addPart(group, a.unitBox, faceNorth ? a.upperBoxMats.north : a.upperBoxMats.south, x, h + 0.7 + h2 * 0.5, uz, w2, h2, d2);
-        addPart(group, a.unitBox, a.cityRoofMat, x, h + 0.7 + h2 + 0.35, uz, w2 + 0.6, 0.7, d2 + 0.6);
-        totalH = h + h2 + 1.4;
-    } else if (roofStyle === 'penthouse') {
-        addPart(group, a.unitBox, a.hitechTrimMat, x, h + 0.3, z, w + 0.5, 0.6, d + 0.5);
-השתמש בקוד בזהירות.
-addPart(group, a.unitBox, a.cityRoofMat, x, h + 1.4, z, w - 3.6, 1.8, d - 3.6);
-totalH = h + 2.3;
-} else {
-addPart(group, a.unitBox, a.cityRoofMat, x, h + 0.35, z, w + 0.5, 0.7, d + 0.5);
-totalH = h + 0.7;
+        const cabin = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
+        cabin.scale.set(1.62, 0.55, 2.1);
+        cabin.position.set(0, 1.14, -0.2);
+
+        const barB = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        barB.scale.set(0.45, 0.12, 0.2);
+        barB.position.set(-0.3, 1.48, -0.2);
+
+        const barR = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        barR.scale.set(0.45, 0.12, 0.2);
+        barR.position.set(0.3, 1.48, -0.2);
+
+        v.add(body, stripe, cabin, barB, barR);
+    } else if (type === 'ambulance') {
+        const cab = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        cab.scale.set(2.05, 1.45, 1.4);
+        cab.position.set(0, 1.0, 1.55);
+
+        const medBox = new THREE.Mesh(a.unitBox, a.vehicleWhiteMat);
+        medBox.scale.set(2.2, 1.78, 3.15);
+        medBox.position.set(0, 1.2, -0.8);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.emsOrangeMat);
+        stripe.scale.set(2.23, 0.32, 3.17);
+        stripe.position.set(0, 1.08, -0.8);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenBlueMat);
+        siren.scale.set(0.95, 0.14, 0.22);
+        siren.position.set(0, 2.14, -0.6);
+
+        v.add(cab, medBox, stripe, siren);
+    } else {
+        const body = new THREE.Mesh(a.unitBox, a.fireRedMat);
+        body.scale.set(2.4, 1.75, 6.4);
+        body.position.set(0, 1.25, 0);
+
+        const stripe = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+        stripe.scale.set(2.43, 0.3, 6.42);
+        stripe.position.set(0, 1.05, 0);
+
+        const glass = new THREE.Mesh(a.unitBox, a.glassCurtainMat);
+        glass.scale.set(2.24, 0.72, 1.2);
+        glass.position.set(0, 1.62, 2.62);
+
+        const siren = new THREE.Mesh(a.unitBox, a.sirenRedMat);
+        siren.scale.set(1.15, 0.15, 0.24);
+        siren.position.set(0, 2.2, 2.6);
+
+        v.add(body, stripe, glass, siren);
+
+        if (type === 'ladderTruck') {
+            const ladder = new THREE.Mesh(a.unitBox, a.rimSilverMat);
+            ladder.scale.set(0.85, 0.22, 5.4);
+            ladder.position.set(0, 2.24, -0.45);
+            v.add(ladder);
+        }
+    }
+
+    [-1.4, 1.4].forEach(wz => {
+        [-0.95, 0.95].forEach(wx => {
+            ctx.batches.darkCyls.push({
+                x: x + wx * Math.cos(rotY) + wz * Math.sin(rotY),
+                y: 0.48,
+                z: z - wx * Math.sin(rotY) + wz * Math.cos(rotY),
+                rz: Math.PI / 2,
+                ry: rotY,
+                sx: 0.4, sy: 0.24, sz: 0.4
+            });
+        });
+    });
+
+    ctx.slotGroup.add(v);
+    ctx.pushRotatedCollider(x, 1.2, z, 2.5, 2.4, 5.2);
 }
-// גגון אלומיניום בהיר
-addPart(group, a.unitBox, a.canopyMat, x, 3.55, fz + dir * 0.9, w - 0.8, 0.18, 1.8);
-// שלט חנות רחב
-const signMats = faceNorth ? signVariant.north : signVariant.south;
-addPart(group, a.unitBox, signMats, x, h - 1.25, fz + dir * 0.09, w - 2.2, 1.85, 0.18);
-colliders.push(new THREE.Box3().setFromCenterAndSize(
-new THREE.Vector3(x, totalH * 0.5, z),
-new THREE.Vector3(w, totalH, d)
-));
-}
-export function buildShoppingSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
-const a = getShopAssets();
-const plaza = new THREE.Mesh(a.unitPlane, a.plazaMat);
-plaza.scale.set(75, 75, 1);
-plaza.rotation.x = -Math.PI / 2;
-plaza.position.set(bx, 0.06, bz);
-group.add(plaza);
-const slotHash = hashSeed(gx, gz, idx);
-const anchorIdx = slotHash % 4;
-// כל המשבצות פונות לאותו כיוון בדיוק (צפון-דרום פנימה למדרחוב)
-const quadrants = [
-{ ox: -18.5, oz: -18.5, faceNorth: false },
-{ ox:  18.5, oz: -18.5, faceNorth: false },
-{ ox: -18.5, oz:  18.5, faceNorth: true  },
-{ ox:  18.5, oz:  18.5, faceNorth: true  }
-];
-quadrants.forEach((q, qIdx) => {
-const qHash = hashSeed(slotHash, qIdx, 19);
-const variant = (qIdx === anchorIdx) ? 0 : (1 + (qHash % 3));
-const wallVariant = a.wallVariants[(qHash >>> 3) % a.wallVariants.length];
-const signVariant = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
-addRealisticStore(
-group, colliders,
-bx + q.ox, bz + q.oz,
-q.faceNorth, variant, wallVariant, signVariant, a
-);
-});
+
+function addCivicTree(ctx, x, z, isCypress) {
+    ctx.batches.trunks.push({ x, y: 1.25, z, sx: 0.24, sy: 2.5, sz: 0.24 });
+    if (isCypress) {
+        ctx.batches.cypresses.push({ x, y: 4.0, z, sx: 1, sy: 1, sz: 1 });
+    } else {
+        ctx.batches.oaks.push({ x, y: 3.5, z, sx: 1, sy: 1, sz: 1 });
+    }
 }
 
-<FollowUp>
-תבדוק שהתקיעות נעלמו לגמרי והכל רץ חלק — ואם מרכז הקניות סגור מבחינתך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
+function addGroundPlane(ctx, x, y, z, w, d, mat, a) {
+    const m = new THREE.Mesh(a.unitPlane, mat);
+    m.scale.set(w, d, 1);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    ctx.slotGroup.add(m);
+}
 
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
+function getCivicRole(gx, gz) {
+    let minGx = gx;
+    while (minGx > -23 && MapData.getRegionAt(minGx - 1, gz) === 'civic') minGx--;
+    let minGz = gz;
+    while (minGz > -23 && MapData.getRegionAt(gx, minGz - 1) === 'civic') minGz--;
+
+    const dx = gx - minGx;
+    const dz = gz - minGz;
+
+    if (dx === 1 && dz === 1) return 'cityHall';
+    if (dx === 1 && dz === 2) return 'courthouse';
+    if (dx === 0 && dz === 1) return 'police';
+    if (dx === 2 && dz === 1) return 'fire';
+    if (dx === 1 && dz === 0) return 'hospital';
+    return 'institution';
+}
+
+export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getCivicAssets();
+    const rotSteps = Math.abs(gx * 5 + gz * 3 + idx) % 4;
+    const rotY = rotSteps * (Math.PI / 2);
+    const ctx = createSlotContext(group, colliders, bx, bz, rotY, a);
+
+    addGroundPlane(ctx, 0, 0.06, 0, 75, 75, a.plazaMat, a);
+
+    const role = getCivicRole(gx, gz);
+
+    if (role === 'cityHall') {
+        ctx.box(0, 0.25, 2.5, 28, 0.5, 6.5, a.trimIvoryMat, false);
+        addCleanBuilding(ctx, 0, -6, 22, 10.2, 13, a.cityHallMat, a.roofStoneLightMat, a);
+        addCleanBuilding(ctx, -15.5, -5, 9.0, 7.6, 11.5, a.cityHallMat, a.roofStoneLightMat, a);
+        addCleanBuilding(ctx,  15.5, -5, 9.0, 7.6, 11.5, a.cityHallMat, a.roofStoneLightMat, a);
+
+        const pediment = new THREE.Mesh(a.pedimentGeo, a.trimIvoryMat);
+        pediment.scale.set(20.5, 2.5, 2.0);
+        pediment.position.set(0, 10.22, 1.0);
+        ctx.slotGroup.add(pediment);
+
+        [-8.75, -6.25, -3.75, -1.25, 1.25, 3.75, 6.25, 8.75].forEach(ox => {
+            ctx.box(ox, 0.72, 1.0, 1.15, 0.44, 1.15, a.trimIvoryMat, false);
+            const col = new THREE.Mesh(a.cylGeo, a.trimIvoryMat);
+            col.scale.set(0.44, 8.9, 0.44);
+            col.position.set(ox, 5.4, 1.0);
+            ctx.slotGroup.add(col);
+            ctx.box(ox, 10.05, 1.0, 1.32, 0.42, 1.32, a.trimIvoryMat, false);
+            ctx.box(ox, 9.75, 1.0, 1.1, 0.22, 1.1, a.trimIvoryMat, false);
+        });
+
+        const drum = new THREE.Mesh(a.cylGeo, a.trimIvoryMat);
+        drum.scale.set(3.5, 2.4, 3.5);
+        drum.position.set(0, 11.6, -6);
+        const dome = new THREE.Mesh(a.domeGeo, a.goldDomeMat);
+        dome.scale.set(3.4, 2.8, 3.4);
+        dome.position.set(0, 12.8, -6);
+        ctx.slotGroup.add(drum, dome);
+
+        [[-22, 13], [-22, 20], [22, 13], [22, 20]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 1));
+
+    } else if (role === 'courthouse') {
+        addCleanBuilding(ctx, 0, -6, 30, 11.5, 14, a.courthouseMat, a.roofStoneLightMat, a);
+        [[-22, 12], [-22, 20], [22, 14], [22, 21]].forEach(([tx, tz], i) => addCivicTree(ctx, tx, tz, i % 2 === 0));
+
+    } else if (role === 'police') {
+        addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -10, 29, 9.2, 16, a.policeStationMat, a.roofStoneLightMat, a);
+        [-17.5, -10.5, -3.5, 3.5].forEach(gxDoor => {
+            ctx.box(gxDoor, 2.5, -1.98, 4.6, 5.0, 0.12, a.glassCurtainMat, false);
+        });
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.4, a.policeBlueMat, a.trimIvoryMat, a);
+
+        [-17.5, -10.5, -3.5, 3.5].forEach(nx => addCleanVehicle(ctx, nx, 10, 0, 'police', a));
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.policeBlueMat, a);
+
+        // עמוד משטרתי גבוה שבראשו סירנה כחולה-אדומה לזיהוי מיידי של תחנת המשטרה
+        const sirenPole = new THREE.Mesh(a.cylGeo, a.rimSilverMat);
+        sirenPole.scale.set(0.14, 7.6, 0.14);
+        sirenPole.position.set(-23.5, 3.85, 8);
+        const sirenBase = new THREE.Mesh(a.unitBox, a.tireMat);
+        sirenBase.scale.set(0.95, 0.25, 0.45);
+        sirenBase.position.set(-23.5, 7.75, 8);
+        const sirenBlue = new THREE.Mesh(a.cylGeo, a.sirenBlueMat);
+        sirenBlue.scale.set(0.24, 0.48, 0.24);
+        sirenBlue.position.set(-23.75, 8.1, 8);
+        const sirenRed = new THREE.Mesh(a.cylGeo, a.sirenRedMat);
+        sirenRed.scale.set(0.24, 0.48, 0.24);
+        sirenRed.position.set(-23.25, 8.1, 8);
+        ctx.slotGroup.add(sirenPole, sirenBase, sirenBlue, sirenRed);
+
+        addCivicTree(ctx, -23, 18, false);
+
+    } else if (role === 'fire') {
+        addGroundPlane(ctx, -7, 0.08, 11, 29, 16, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -10, 29, 9.0, 16, a.fireStationMat, a.roofStoneLightMat, a);
+        [-17.5, -10.5, -3.5, 3.5].forEach(gxDoor => {
+            ctx.box(gxDoor, 2.5, -1.98, 4.6, 5.0, 0.12, a.glassCurtainMat, false);
+        });
+
+        addCleanBuilding(ctx, -24, -12, 4.8, 15.5, 4.8, a.fireStationMat, a.fireRedMat, a);
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.4, a.fireRedMat, a.trimIvoryMat, a);
+
+        addCleanVehicle(ctx, -17.5, 10, 0, 'fireTruck', a);
+        addCleanVehicle(ctx, -10.5, 10, 0, 'ladderTruck', a);
+        addCleanVehicle(ctx,  -3.5, 10, 0, 'ladderTruck', a);
+        addCleanVehicle(ctx,   3.5, 10, 0, 'fireTruck', a);
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatA, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, true);
+
+    } else if (role === 'hospital') {
+        addGroundPlane(ctx, -7, 0.08, 12, 28, 15, a.asphaltMat, a);
+
+        addCleanBuilding(ctx, -7, -11, 30, 13.5, 16, a.hospitalMat, a.roofStoneLightMat, a);
+        ctx.box(-7, 10.5, -2.96, 1.0, 3.2, 0.12, a.fireRedMat, false);
+        ctx.box(-7, 10.5, -2.96, 3.2, 1.0, 0.12, a.fireRedMat, false);
+
+        addGroundPlane(ctx, 18, 0.09, 11, 12, 12, a.helipadMat, a);
+        addCleanHelicopter(ctx, 18, 0.11, 11, -0.35, a.vehicleWhiteMat, a.fireRedMat, a);
+
+        [-16, -10, -4, 2].forEach(ax => addCleanVehicle(ctx, ax, 12, 0, 'ambulance', a));
+
+        addCleanBuilding(ctx, 18, -9, 11, 6.4, 17, a.institutionMatB, a.roofStoneLightMat, a);
+        addCivicTree(ctx, -23, 18, true);
+
+    } else {
+        const instSub = Math.abs(gx + gz * 2 + idx) % 2;
+
+        if (instSub === 0) {
+            addCleanBuilding(ctx, 0, -17, 28, 7.6, 11, a.institutionMatA, a.roofTerracottaMat, a);
+            addCleanBuilding(ctx, -17, 4, 11, 6.6, 22, a.institutionMatB, a.roofStoneLightMat, a);
+            addCleanBuilding(ctx, 17, 4, 11, 6.6, 22, a.institutionMatA, a.roofTerracottaMat, a);
+
+            addCivicTree(ctx, -8, 0, false);
+            addCivicTree(ctx,  8, 0, true);
+        } else {
+            addCleanBuilding(ctx, -12, -12, 22, 6.6, 12, a.institutionMatB, a.roofTerracottaMat, a);
+            addCleanBuilding(ctx, 14, -10, 14, 5.8, 16, a.institutionMatA, a.roofStoneLightMat, a);
+
+            addCivicTree(ctx,  8, 14, false);
+            addCivicTree(ctx, 17, 14, true);
+            addCivicTree(ctx, 12, 20, false);
+        }
+    }
+
+    buildBatchedInstances(ctx.slotGroup, a.unitBox, a.trimIvoryMat, ctx.batches.trimBoxes);
+    buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.tireMat, ctx.batches.darkCyls);
+    buildBatchedInstances(ctx.slotGroup, a.cylGeo, a.trunkMat, ctx.batches.trunks);
+    buildBatchedInstances(ctx.slotGroup, a.oakCrownGeo, a.oakMat, ctx.batches.oaks);
+    buildBatchedInstances(ctx.slotGroup, a.cypressCrownGeo, a.cypressMat, ctx.batches.cypresses);
+}
