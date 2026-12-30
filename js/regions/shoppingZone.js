@@ -300,7 +300,6 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, s
         const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
         addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
         addPart(sg, a.unitBox, a.upperBoxMats, 0, h + 0.7 + h2 * 0.5, -0.8, w2, h2, d2);
-השתמש בקוד בזהירות.
 addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
 totalH = h + h2 + 1.4;
 } else if (roofStyle === 'penthouse') {
@@ -379,11 +378,3 @@ crownsIM.setMatrixAt(i, _dummy.matrix);
 group.add(trunksIM, crownsIM);
 }
 
-<FollowUp>
-אם מרכז הקניות סגור לשביעות רצונך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
