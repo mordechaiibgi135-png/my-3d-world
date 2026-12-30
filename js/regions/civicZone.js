@@ -277,7 +277,6 @@ function addRealisticStore(group, colliders, x, z, faceNorth, variant, wallVaria
         totalH = h + h2 + 1.4;
     } else if (roofStyle === 'penthouse') {
         addPart(group, a.unitBox, a.hitechTrimMat, x, h + 0.3, z, w + 0.5, 0.6, d + 0.5);
-השתמש בקוד בזהירות.
 addPart(group, a.unitBox, a.cityRoofMat, x, h + 1.4, z, w - 3.6, 1.8, d - 3.6);
 totalH = h + 2.3;
 } else {
@@ -323,11 +322,3 @@ q.faceNorth, variant, wallVariant, signVariant, a
 });
 }
 
-<FollowUp>
-תבדוק שהתקיעות נעלמו לגמרי והכל רץ חלק — ואם מרכז הקניות סגור מבחינתך, לאיזה מהאזורים הבאים נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/civicZone.js`** (המרכז הציבורי - דרגה 4)
-* **`js/regions/villasZone.js`** (שכונת הווילות - דרגה 3)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי - דרגה 3)
-* **`js/regions/orchardsZone.js`** (הפרדסים - דרגה 3)
-</FollowUp>
