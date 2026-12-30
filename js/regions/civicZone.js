@@ -264,7 +264,6 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         addRealisticEntrance(group, bx, bz - 2.0, 4.6, 3.4, a.blueMat, a);
         addPart(group, a.box, a.blueMat, bx - 0.5, 4.3, bz - 0.9, 0.65, 0.28, 0.35);
         addPart(group, a.box, a.redMat, bx + 0.5, 4.3, bz - 0.9, 0.65, 0.28, 0.35);
-השתמש בקוד בזהירות.
 addParkedUnit(group, colliders, bx - 9, bz + 8, a.whiteMat, a.blueMat, false, a);
 addParkedUnit(group, colliders, bx + 9, bz + 8, a.whiteMat, a.blueMat, false, a);
 } else if (type === 2) {
