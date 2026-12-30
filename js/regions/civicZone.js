@@ -307,10 +307,3 @@ group.add(court);
 }
 }
 
-<FollowUp>
-אם המרכז הציבורי הריאליסטי סגור לשביעות רצונך, לאיזה מהאזורים הבאים מדרגה 3 נעבור (תשלח לי את הקובץ שלו):
-
-* **`js/regions/villasZone.js`** (שכונת הווילות)
-* **`js/regions/ruralZone.js`** (הכפר החקלאי)
-* **`js/regions/orchardsZone.js`** (הפרדסים)
-</FollowUp>
