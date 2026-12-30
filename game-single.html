@@ -1691,18 +1691,7 @@ addCleanContainerStacks(group, colliders, contStartX, wz + 16, 4, 3, cz + 2, a);
 
 // --- civicZone.js ---
 {
-שדרגתי את js/regions/civicZone.js כדי שכל מבנה ייראה הרבה יותר ריאליסטי ומעמיק — בלי לוותר על הקו הנקי והמהירות:
 
-מה הוספתי כדי להפוך את זה לריאליסטי?
-
-• טקסטורת חלונות משתקפים (createWindowTex): במקום ריבוע כחול שטוח, יצרתי חלונות עם גרדיאנט שמיים ואופק, משקוף מחולק והשתקפות אלכסונית עדינה.
-• עומק אדריכלי (Plinths & Cornices): לכל בניין יש עכשיו מסד אבן כהה בתחתית (Plinth), קרניז בולט עם צל מתחת לגג ואדני חלון תלת-ממדיים מתחת לכל חלון.
-• מבואת כניסה ריאליסטית: מדרגות גישה רחבות, גגון עמוק, דלתות זכוכית כפולות עם ידית/משקוף מרכזי.
-• תיקון באגים קטנים בקוד הקודם: השלמתי את מערכי ה־ys בחלונות של הספרייה ובית הספר כדי שלא תהיה שום שגיאת תחביר.
-
-קובץ מלא להעתקה: js/regions/civicZone.js
-
-javascript
 
 let cachedAssets = null;
 const _dummy = new THREE.Object3D();
@@ -1954,7 +1943,6 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
         addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, 0, a);
         addPart(group, a.box, a.redMat, bx - 4, 9.6, bz + 0.05, 30.2, 0.75, 0.25);
         [-13, -6, 1].forEach(ox => {
-השתמש בקוד בזהירות.
 addPart(group, a.box, a.redMat, bx + ox, 2.3, bz + 0.06, 4.8, 4.4, 0.2);
 addPart(group, a.box, a.doorMat, bx + ox, 2.15, bz + 0.12, 4.1, 4.0, 0.16);
 });
