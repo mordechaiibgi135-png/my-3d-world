@@ -1715,7 +1715,6 @@ function hashSeed(a, b, c = 0) {
     return (n ^ (n >>> 16)) >>> 0;
 }
 
-// אותה רצפה בדיוק של מרכז הקניות (בגובה y = 0.06)
 function createBalancedPlazaTex() {
     const size = 128;
     const c = document.createElement('canvas');
@@ -1742,7 +1741,6 @@ function createBalancedPlazaTex() {
     return tex;
 }
 
-// טקסטורת אבנים ירושלמיות זהה 1:1 למרכז הקניות (עם repeat למניעת מתיחה!)
 function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
     const c = document.createElement('canvas');
     c.width = 128;
@@ -1768,7 +1766,6 @@ function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
     return tex;
 }
 
-// טקסטורת זכוכית משתקפת נקייה זהה למרכז הקניות
 function createGlassTex() {
     const c = document.createElement('canvas');
     c.width = 128;
@@ -1843,9 +1840,12 @@ function addGlassBay(group, x, z, w, h, d, a) {
 var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getAssets();
 
-    // בדיוק כמו מרכז הקניות: גובה y = 0.06 כדי שלא ייבלע מתחת לקרקע!
-    const plaza = addPart(group, a.plane, a.plazaMat, bx, 0.06, bz, 75, 1, 75);
+    // תיקון: scale.set(75, 75, 1) לפני הסיבוב ב-X כדי לכסות את כל ה-75x75!
+    const plaza = new THREE.Mesh(a.plane, a.plazaMat);
+    plaza.scale.set(75, 75, 1);
     plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.06, bz);
+    group.add(plaza);
 
     // 4 ערוגות גינון סימטריות בפינות + עצים בסגנון העיר
     const corners = [[-25, -25], [25, -25], [-25, 25], [25, 25]];
@@ -1853,8 +1853,11 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
     const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.crownMat, 4);
 
     corners.forEach(([ox, oz], i) => {
-        const lawn = addPart(group, a.plane, a.lawnMat, bx + ox, 0.075, bz + oz, 9.5, 1, 9.5);
+        const lawn = new THREE.Mesh(a.plane, a.lawnMat);
+        lawn.scale.set(9.5, 9.5, 1);
         lawn.rotation.x = -Math.PI / 2;
+        lawn.position.set(bx + ox, 0.075, bz + oz);
+        group.add(lawn);
 
         _dummy.position.set(bx + ox, 1.0, bz + oz);
         _dummy.updateMatrix();
@@ -1869,42 +1872,42 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
     const type = hashSeed(gx, gz, idx) % 7;
 
     if (type === 0) {
-        // 1. עירייה - קומפלקס U מונומנטלי מאבן ירושלמית עם חזית זכוכית מרכזית
+        // 1. עירייה
         addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, a.stoneLightMat, a);
         addGlassBay(group, bx, bz - 5.0, 16, 9.5, 0.2, a);
         addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, a.stoneWarmMat, a);
         addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, a.stoneWarmMat, a);
     } else if (type === 1) {
-        // 2. משטרה - מבנה אבן ירושלמית עם פס כחול ואגף זכוכית ריבועי
+        // 2. משטרה
         addBlock(group, colliders, bx, bz - 8, 34, 11.5, 16, a.stoneLightMat, a);
         addPart(group, a.box, a.blueMat, bx, 10.6, bz + 0.05, 34.2, 0.65, 0.2);
         addGlassBay(group, bx, bz + 0.05, 18, 7.2, 0.2, a);
     } else if (type === 2) {
-        // 3. כיבוי אש - מבנה ראשי עם פס אדום + מגדל תצפית ריבועי גבוה מימין
+        // 3. כיבוי אש
         addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, a.stoneLightMat, a);
         addPart(group, a.box, a.redMat, bx - 4, 9.6, bz + 0.05, 30.2, 0.65, 0.2);
         addGlassBay(group, bx - 4, bz + 0.05, 16, 6.4, 0.2, a);
         addBlock(group, colliders, bx + 15, bz - 8, 7.5, 18.5, 9, a.stoneWarmMat, a);
     } else if (type === 3) {
-        // 4. בית חולים - בניין מדורג גבוה עם אגף עליון וצלב אדום ריבועי
+        // 4. בית חולים
         addBlock(group, colliders, bx, bz - 8, 36, 15.0, 17, a.concreteLightMat, a);
         addGlassBay(group, bx - 4, bz + 0.55, 18, 10.5, 0.2, a);
         addBlock(group, colliders, bx - 6, bz - 8, 18, 18.0, 13, a.stoneLightMat, a);
         addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 1.0, 3.2, 0.2);
         addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 3.2, 1.0, 0.2);
     } else if (type === 4) {
-        // 5. בית משפט - היכל אבן ירושלמית מדורג עם חזית קוביות סימטרית
+        // 5. בית משפט
         addBlock(group, colliders, bx, bz - 9, 36, 14.5, 16, a.stoneLightMat, a);
         addBlock(group, colliders, bx, bz + 2, 20, 9.0, 8, a.stoneWarmMat, a);
         addGlassBay(group, bx, bz + 6.05, 14, 6.2, 0.2, a);
     } else if (type === 5) {
-        // 6. ספרייה עירונית / היכל תרבות - זוג אגפים המחוברים בגשר זכוכית עליון
+        // 6. ספרייה עירונית / היכל תרבות
         addBlock(group, colliders, bx - 12, bz - 4, 13, 12.5, 24, a.stoneWarmMat, a);
         addBlock(group, colliders, bx + 12, bz - 4, 13, 12.5, 24, a.stoneWarmMat, a);
         addPart(group, a.box, a.glassMat, bx, 9.0, bz - 4, 11, 4.2, 10);
         addPart(group, a.box, a.trimMat, bx, 11.3, bz - 4, 11.4, 0.45, 10.4);
     } else {
-        // 7. בית ספר - קמפוס דו-אגפי מרובע מאבן ירושלמית חמה
+        // 7. בית ספר
         addBlock(group, colliders, bx - 3, bz - 11, 32, 9.5, 14, a.stoneLightMat, a);
         addGlassBay(group, bx - 3, bz - 3.95, 18, 5.8, 0.2, a);
         addBlock(group, colliders, bx + 11, bz + 2, 12, 8.5, 14, a.stoneWarmMat, a);
