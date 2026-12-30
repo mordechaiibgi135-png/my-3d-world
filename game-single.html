@@ -1741,7 +1741,7 @@ function createBalancedPlazaTex() {
     return tex;
 }
 
-function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
+function createBaseStoneCanvas(baseHex, groutHex) {
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 128;
@@ -1750,6 +1750,8 @@ function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
     ctx.fillStyle = groutHex;
     ctx.fillRect(0, 0, 128, 128);
 
+    const cols = 4;
+    const rows = 8;
     const w = 128 / cols;
     const h = 128 / rows;
     for (let r = 0; r < rows; r++) {
@@ -1759,11 +1761,7 @@ function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
             ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
         }
     }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 2);
-    return tex;
+    return c;
 }
 
 function getAssets() {
@@ -1782,9 +1780,12 @@ function getAssets() {
         redMat: markShared(new THREE.MeshLambertMaterial({ color: 0xb91c1c })),
         blueMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1d4ed8 })),
 
-        stoneLightMat: markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#e9e2d0', '#ccc3ae', 4, 8) })),
-        stoneWarmMat: markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#dfd5c0', '#c2b69f', 4, 8) })),
-        concreteLightMat: markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#cfd6de', '#b4bcc6', 3, 6) })),
+        stoneCanvases: [
+            createBaseStoneCanvas('#e9e2d0', '#ccc3ae'),
+            createBaseStoneCanvas('#dfd5c0', '#c2b69f'),
+            createBaseStoneCanvas('#cfd6de', '#b4bcc6')
+        ],
+        scaledStoneCache: new Map(),
 
         trunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
         crownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
@@ -1792,8 +1793,28 @@ function getAssets() {
     return cachedAssets;
 }
 
-function addBlock(group, colliders, x, z, w, h, d, mat, a) {
-    addPart(group, a.box, mat, x, h * 0.5, z, w, h, d);
+// מחזיר חומר אבן ירושלמית בגודל אבן זהה פיזית בכל פאה (6 מ' רוחב x 4 מ' גובה לאריח)
+function getUniformStoneMat(variantIdx, spanX, spanY, a) {
+    const rx = Math.max(1, Math.round(spanX / 6));
+    const ry = Math.max(1, Math.round(spanY / 4));
+    const key = `${variantIdx}_${rx}_${ry}`;
+    if (a.scaledStoneCache.has(key)) return a.scaledStoneCache.get(key);
+
+    const tex = new THREE.CanvasTexture(a.stoneCanvases[variantIdx]);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(rx, ry);
+    const mat = markShared(new THREE.MeshLambertMaterial({ map: tex }));
+    a.scaledStoneCache.set(key, mat);
+    return mat;
+}
+
+function addBlock(group, colliders, x, z, w, h, d, variantIdx, a) {
+    const sideMat = getUniformStoneMat(variantIdx, d, h, a);
+    const frontMat = getUniformStoneMat(variantIdx, w, h, a);
+    const topMat = getUniformStoneMat(variantIdx, w, d, a);
+    const boxMats = [sideMat, sideMat, topMat, topMat, frontMat, frontMat];
+
+    addPart(group, a.box, boxMats, x, h * 0.5, z, w, h, d);
     addPart(group, a.box, a.trimMat, x, h + 0.25, z, w + 0.5, 0.5, d + 0.5);
     addPart(group, a.box, a.roofMat, x, h + 0.6, z, w - 1.2, 0.22, d - 1.2);
     colliders.push(new THREE.Box3().setFromCenterAndSize(
@@ -1835,40 +1856,40 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
     const type = hashSeed(gx, gz, idx) % 7;
 
     if (type === 0) {
-        // 1. עירייה - קומפלקס U מונומנטלי נקי מאבן ירושלמית
-        addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, a.stoneLightMat, a);
-        addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, a.stoneWarmMat, a);
-        addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, a.stoneWarmMat, a);
+        // 1. עירייה
+        addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, 0, a);
+        addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, 1, a);
+        addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, 1, a);
     } else if (type === 1) {
-        // 2. משטרה - מבנה אבן ירושלמית מדורג עם כותרת כחולה עדינה
-        addBlock(group, colliders, bx, bz - 8, 34, 11.5, 16, a.stoneLightMat, a);
-        addBlock(group, colliders, bx, bz - 8, 18, 14.0, 12, a.concreteLightMat, a);
+        // 2. משטרה
+        addBlock(group, colliders, bx, bz - 8, 34, 11.5, 16, 0, a);
+        addBlock(group, colliders, bx, bz - 8, 18, 14.0, 12, 2, a);
         addPart(group, a.box, a.blueMat, bx, 10.6, bz + 0.05, 34.2, 0.55, 0.2);
     } else if (type === 2) {
-        // 3. כיבוי אש - מבנה ראשי עם פס אדום + מגדל תצפית ריבועי גבוה מימין
-        addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, a.stoneLightMat, a);
+        // 3. כיבוי אש
+        addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, 0, a);
         addPart(group, a.box, a.redMat, bx - 4, 9.6, bz + 0.05, 30.2, 0.55, 0.2);
-        addBlock(group, colliders, bx + 15, bz - 8, 7.5, 18.5, 9, a.stoneWarmMat, a);
+        addBlock(group, colliders, bx + 15, bz - 8, 7.5, 18.5, 9, 1, a);
     } else if (type === 3) {
-        // 4. בית חולים - בניין מדורג גבוה מאבן לבנה עם צלב אדום
-        addBlock(group, colliders, bx, bz - 8, 36, 15.0, 17, a.concreteLightMat, a);
-        addBlock(group, colliders, bx - 6, bz - 8, 18, 18.0, 13, a.stoneLightMat, a);
+        // 4. בית חולים
+        addBlock(group, colliders, bx, bz - 8, 36, 15.0, 17, 2, a);
+        addBlock(group, colliders, bx - 6, bz - 8, 18, 18.0, 13, 0, a);
         addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 1.0, 3.2, 0.2);
         addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 3.2, 1.0, 0.2);
     } else if (type === 4) {
-        // 5. בית משפט - היכל אבן ירושלמית מדורג בשתי קומות
-        addBlock(group, colliders, bx, bz - 9, 36, 14.5, 16, a.stoneLightMat, a);
-        addBlock(group, colliders, bx, bz + 2, 20, 9.0, 8, a.stoneWarmMat, a);
+        // 5. בית משפט
+        addBlock(group, colliders, bx, bz - 9, 36, 14.5, 16, 0, a);
+        addBlock(group, colliders, bx, bz + 2, 20, 9.0, 8, 1, a);
     } else if (type === 5) {
-        // 6. ספרייה עירונית / היכל תרבות - זוג אגפים עם גשר עליון מחבר
-        addBlock(group, colliders, bx - 12, bz - 4, 13, 12.5, 24, a.stoneWarmMat, a);
-        addBlock(group, colliders, bx + 12, bz - 4, 13, 12.5, 24, a.stoneWarmMat, a);
-        addPart(group, a.box, a.concreteLightMat, bx, 9.0, bz - 4, 11, 4.2, 10);
+        // 6. ספרייה עירונית / היכל תרבות
+        addBlock(group, colliders, bx - 12, bz - 4, 13, 12.5, 24, 1, a);
+        addBlock(group, colliders, bx + 12, bz - 4, 13, 12.5, 24, 1, a);
+        addPart(group, a.box, getUniformStoneMat(2, 11, 4.2, a), bx, 9.0, bz - 4, 11, 4.2, 10);
         addPart(group, a.box, a.trimMat, bx, 11.3, bz - 4, 11.4, 0.45, 10.4);
     } else {
-        // 7. בית ספר - קמפוס דו-אגפי מרובע מאבן ירושלמית חמה
-        addBlock(group, colliders, bx - 3, bz - 11, 32, 9.5, 14, a.stoneLightMat, a);
-        addBlock(group, colliders, bx + 11, bz + 2, 12, 8.5, 14, a.stoneWarmMat, a);
+        // 7. בית ספר
+        addBlock(group, colliders, bx - 3, bz - 11, 32, 9.5, 14, 0, a);
+        addBlock(group, colliders, bx + 11, bz + 2, 12, 8.5, 14, 1, a);
     }
 }
 
