@@ -1,4 +1,14 @@
+הפכתי את js/regions/shoppingZone.js לקליל ומהיר משמעותית (ללא תקיעות), והחזרתי את כל המשבצות לפנות לאותו כיוון בדיוק.
 
+למה האזור גרם לתקיעות ואיך פתרתי את זה?
+
+• מניעת "שיהוק" בעת טעינת אזור (GPU Texture Upload): קודם יצרנו 18 טקסטורות גדולות עם anisotropy = 8 ועם MeshStandardMaterial כבד. עכשיו הורדתי את רזולוציית הקנבסים ל־128×128 / 256×64, ביטלתי anisotropy מיותר, ועברתי ל־MeshLambertMaterial (כמו ב־cityZone.js שלך) — מה שמוריד דרמטית את עומס הרינדור והעלאת הטקסטורות לכרטיס המסך.
+• צמצום כמות האובייקטים (Draw Calls) לחצי: במקום ליצור Group נפרד לכל חנות + 6–8 קוביות נפרדות + מערך של 6 חומרים לכל קיר, איחדתי את המבנים לפחות חלקים ישירים על group (רק 3–4 חלקים למבנה) והשתמשתי במערך חומרים משותף לכל וריאציית חנות.
+• החזרה לכיוון אחיד: כל המשבצות והחנויות פונות עכשיו באותו כיוון בדיוק (rotY = 0 לצפוניות ו־rotY = Math.PI לדרומיות, ללא סיבובי 90° או 270°).
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -267,6 +277,7 @@ function addRealisticStore(group, colliders, x, z, faceNorth, variant, wallVaria
         totalH = h + h2 + 1.4;
     } else if (roofStyle === 'penthouse') {
         addPart(group, a.unitBox, a.hitechTrimMat, x, h + 0.3, z, w + 0.5, 0.6, d + 0.5);
+השתמש בקוד בזהירות.
 addPart(group, a.unitBox, a.cityRoofMat, x, h + 1.4, z, w - 3.6, 1.8, d - 3.6);
 totalH = h + 2.3;
 } else {
