@@ -1715,7 +1715,7 @@ function hashSeed(a, b, c = 0) {
     return (n ^ (n >>> 16)) >>> 0;
 }
 
-// אותה רצפה בדיוק של מרכז הקניות
+// אותה רצפה בדיוק של מרכז הקניות (בגובה y = 0.06)
 function createBalancedPlazaTex() {
     const size = 128;
     const c = document.createElement('canvas');
@@ -1742,13 +1742,18 @@ function createBalancedPlazaTex() {
     return tex;
 }
 
-// טקסטורת אבנים ירושלמיות זהה למרכז הקניות
-function drawStonePattern(ctx, width, height, baseHex, groutHex, cols, rows) {
-    ctx.fillStyle = groutHex;
-    ctx.fillRect(0, 0, width, height);
+// טקסטורת אבנים ירושלמיות זהה 1:1 למרכז הקניות (עם repeat למניעת מתיחה!)
+function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
 
-    const w = width / cols;
-    const h = height / rows;
+    ctx.fillStyle = groutHex;
+    ctx.fillRect(0, 0, 128, 128);
+
+    const w = 128 / cols;
+    const h = 128 / rows;
     for (let r = 0; r < rows; r++) {
         const offset = (r % 2) * (w * 0.5);
         for (let col = -1; col <= cols; col++) {
@@ -1756,65 +1761,41 @@ function drawStonePattern(ctx, width, height, baseHex, groutHex, cols, rows) {
             ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
         }
     }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 2);
+    return tex;
 }
 
-function drawGlassWindow(ctx, x, y, w, h) {
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(x, y, w, h);
+// טקסטורת זכוכית משתקפת נקייה זהה למרכז הקניות
+function createGlassTex() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
 
-    const pad = 2;
-    const gx = x + pad;
-    const gy = y + pad;
-    const gw = w - pad * 2;
-    const gh = h - pad * 2;
-
-    const bg = ctx.createLinearGradient(0, gy, 0, gy + gh);
+    const bg = ctx.createLinearGradient(0, 0, 0, 128);
     bg.addColorStop(0, '#273c52');
     bg.addColorStop(0.55, '#3b5773');
     bg.addColorStop(1, '#2d445c');
     ctx.fillStyle = bg;
-    ctx.fillRect(gx, gy, gw, gh);
+    ctx.fillRect(0, 0, 128, 128);
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fillRect(gx + 3, gy + gh * 0.33, gw - 6, 1);
-    ctx.fillRect(gx + 3, gy + gh * 0.65, gw - 6, 1);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(8, 42, 112, 2);
+    ctx.fillRect(8, 84, 112, 2);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.beginPath();
-    ctx.moveTo(gx + gw * 0.10, gy);
-    ctx.lineTo(gx + gw * 0.38, gy);
-    ctx.lineTo(gx + gw * 0.14, gy + gh);
-    ctx.lineTo(gx, gy + gh);
+    ctx.moveTo(14, 0);
+    ctx.lineTo(48, 0);
+    ctx.lineTo(18, 128);
+    ctx.lineTo(0, 128);
     ctx.closePath();
     ctx.fill();
-}
 
-function createCivicStoneTex(baseHex, groutHex, accentHex = null) {
-    const w = 256;
-    const h = 256;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
-
-    drawStonePattern(ctx, w, h, baseHex, groutHex, 8, 16);
-
-    for (let r = 0; r < 3; r++) {
-        const wy = 34 + r * 72;
-        for (let col = 0; col < 4; col++) {
-            const wx = 18 + col * 58;
-            drawGlassWindow(ctx, wx, wy, 42, 46);
-        }
-    }
-
-    if (accentHex) {
-        ctx.fillStyle = accentHex;
-        ctx.fillRect(0, 10, w, 8);
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    return tex;
+    return new THREE.CanvasTexture(c);
 }
 
 function getAssets() {
@@ -1830,15 +1811,13 @@ function getAssets() {
         lawnMat: markShared(new THREE.MeshLambertMaterial({ color: 0x4e8550 })),
         roofMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2c3e50 })),
         trimMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
-        glassMat: markShared(new THREE.MeshLambertMaterial({ color: 0x334e68 })),
+        glassMat: markShared(new THREE.MeshLambertMaterial({ map: createGlassTex() })),
         redMat: markShared(new THREE.MeshLambertMaterial({ color: 0xb91c1c })),
+        blueMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1d4ed8 })),
 
-        stoneLightMat: markShared(new THREE.MeshLambertMaterial({ map: createCivicStoneTex('#e9e2d0', '#ccc3ae') })),
-        stoneWarmMat: markShared(new THREE.MeshLambertMaterial({ map: createCivicStoneTex('#dfd5c0', '#c2b69f') })),
-        concreteLightMat: markShared(new THREE.MeshLambertMaterial({ map: createCivicStoneTex('#cfd6de', '#b4bcc6') })),
-        policeMat: markShared(new THREE.MeshLambertMaterial({ map: createCivicStoneTex('#e9e2d0', '#ccc3ae', '#1d4ed8') })),
-        fireMat: markShared(new THREE.MeshLambertMaterial({ map: createCivicStoneTex('#e9e2d0', '#ccc3ae', '#b91c1c') })),
-        hospMat: markShared(new THREE.MeshLambertMaterial({ map: createCivicStoneTex('#cfd6de', '#b4bcc6', '#dc2626') })),
+        stoneLightMat: markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#e9e2d0', '#ccc3ae', 4, 8) })),
+        stoneWarmMat: markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#dfd5c0', '#c2b69f', 4, 8) })),
+        concreteLightMat: markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#cfd6de', '#b4bcc6', 3, 6) })),
 
         trunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
         crownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
@@ -1856,11 +1835,16 @@ function addBlock(group, colliders, x, z, w, h, d, mat, a) {
     ));
 }
 
+function addGlassBay(group, x, z, w, h, d, a) {
+    addPart(group, a.box, a.trimMat, x, h * 0.5 + 1.2, z, w + 0.3, h + 0.3, d);
+    addPart(group, a.box, a.glassMat, x, h * 0.5 + 1.2, z + d * 0.5 + 0.02, w, h, 0.08);
+}
+
 var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
     const a = getAssets();
 
-    // אותה רצפה בדיוק של מרכז הקניות
-    const plaza = addPart(group, a.plane, a.plazaMat, bx, 0.05, bz, 75, 1, 75);
+    // בדיוק כמו מרכז הקניות: גובה y = 0.06 כדי שלא ייבלע מתחת לקרקע!
+    const plaza = addPart(group, a.plane, a.plazaMat, bx, 0.06, bz, 75, 1, 75);
     plaza.rotation.x = -Math.PI / 2;
 
     // 4 ערוגות גינון סימטריות בפינות + עצים בסגנון העיר
@@ -1869,7 +1853,7 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
     const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.crownMat, 4);
 
     corners.forEach(([ox, oz], i) => {
-        const lawn = addPart(group, a.plane, a.lawnMat, bx + ox, 0.07, bz + oz, 9.5, 1, 9.5);
+        const lawn = addPart(group, a.plane, a.lawnMat, bx + ox, 0.075, bz + oz, 9.5, 1, 9.5);
         lawn.rotation.x = -Math.PI / 2;
 
         _dummy.position.set(bx + ox, 1.0, bz + oz);
@@ -1885,30 +1869,34 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
     const type = hashSeed(gx, gz, idx) % 7;
 
     if (type === 0) {
-        // 1. עירייה - קומפלקס U מונומנטלי עם רחבת כניסה מוגבהת
+        // 1. עירייה - קומפלקס U מונומנטלי מאבן ירושלמית עם חזית זכוכית מרכזית
         addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, a.stoneLightMat, a);
+        addGlassBay(group, bx, bz - 5.0, 16, 9.5, 0.2, a);
         addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, a.stoneWarmMat, a);
         addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, a.stoneWarmMat, a);
-        addPart(group, a.box, a.trimMat, bx, 0.25, bz + 6, 14, 0.4, 8);
     } else if (type === 1) {
         // 2. משטרה - מבנה אבן ירושלמית עם פס כחול ואגף זכוכית ריבועי
-        addBlock(group, colliders, bx, bz - 8, 34, 11.5, 16, a.policeMat, a);
-        addBlock(group, colliders, bx, bz - 6, 16, 13.5, 12, a.concreteLightMat, a);
+        addBlock(group, colliders, bx, bz - 8, 34, 11.5, 16, a.stoneLightMat, a);
+        addPart(group, a.box, a.blueMat, bx, 10.6, bz + 0.05, 34.2, 0.65, 0.2);
+        addGlassBay(group, bx, bz + 0.05, 18, 7.2, 0.2, a);
     } else if (type === 2) {
-        // 3. כיבוי אש - מבנה ראשי + מגדל תצפית ריבועי גבוה מימין
-        addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, a.fireMat, a);
-        addBlock(group, colliders, bx + 15, bz - 8, 7.5, 18.5, 9, a.stoneLightMat, a);
+        // 3. כיבוי אש - מבנה ראשי עם פס אדום + מגדל תצפית ריבועי גבוה מימין
+        addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, a.stoneLightMat, a);
+        addPart(group, a.box, a.redMat, bx - 4, 9.6, bz + 0.05, 30.2, 0.65, 0.2);
+        addGlassBay(group, bx - 4, bz + 0.05, 16, 6.4, 0.2, a);
+        addBlock(group, colliders, bx + 15, bz - 8, 7.5, 18.5, 9, a.stoneWarmMat, a);
     } else if (type === 3) {
         // 4. בית חולים - בניין מדורג גבוה עם אגף עליון וצלב אדום ריבועי
-        addBlock(group, colliders, bx, bz - 8, 36, 15.0, 17, a.hospMat, a);
-        addBlock(group, colliders, bx - 6, bz - 8, 18, 18.0, 13, a.concreteLightMat, a);
+        addBlock(group, colliders, bx, bz - 8, 36, 15.0, 17, a.concreteLightMat, a);
+        addGlassBay(group, bx - 4, bz + 0.55, 18, 10.5, 0.2, a);
+        addBlock(group, colliders, bx - 6, bz - 8, 18, 18.0, 13, a.stoneLightMat, a);
         addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 1.0, 3.2, 0.2);
         addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 3.2, 1.0, 0.2);
     } else if (type === 4) {
         // 5. בית משפט - היכל אבן ירושלמית מדורג עם חזית קוביות סימטרית
         addBlock(group, colliders, bx, bz - 9, 36, 14.5, 16, a.stoneLightMat, a);
         addBlock(group, colliders, bx, bz + 2, 20, 9.0, 8, a.stoneWarmMat, a);
-        addPart(group, a.box, a.glassMat, bx, 6.8, bz - 0.9, 18, 9.5, 0.25);
+        addGlassBay(group, bx, bz + 6.05, 14, 6.2, 0.2, a);
     } else if (type === 5) {
         // 6. ספרייה עירונית / היכל תרבות - זוג אגפים המחוברים בגשר זכוכית עליון
         addBlock(group, colliders, bx - 12, bz - 4, 13, 12.5, 24, a.stoneWarmMat, a);
@@ -1918,6 +1906,7 @@ var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, i
     } else {
         // 7. בית ספר - קמפוס דו-אגפי מרובע מאבן ירושלמית חמה
         addBlock(group, colliders, bx - 3, bz - 11, 32, 9.5, 14, a.stoneLightMat, a);
+        addGlassBay(group, bx - 3, bz - 3.95, 18, 5.8, 0.2, a);
         addBlock(group, colliders, bx + 11, bz + 2, 12, 8.5, 14, a.stoneWarmMat, a);
     }
 }
