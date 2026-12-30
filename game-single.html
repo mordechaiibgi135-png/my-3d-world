@@ -1692,157 +1692,205 @@ addCleanContainerStacks(group, colliders, contStartX, wz + 16, 4, 3, cz + 2, a);
 // --- civicZone.js ---
 {
 
-var createCivicBuilding = function createCivicBuilding(type, width = 10, height = 8, depth = 10) {
-  const group = new THREE.Group();
+let cachedAssets = null;
+const _dummy = new THREE.Object3D();
 
-  // Shared materials
-  const concreteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
-  const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x93c5fd,
-    transparent: true,
-    opacity: 0.65,
-    roughness: 0.1,
-    metalness: 0.1,
-  });
+function markShared(item) {
+    item.userData.shared = true;
+    return item;
+}
 
-  // Base structure
-  const baseGeo = new THREE.BoxGeometry(width, height, depth);
-  const baseMesh = new THREE.Mesh(baseGeo, concreteMat);
-  baseMesh.position.y = height / 2;
-  baseMesh.castShadow = true;
-  baseMesh.receiveShadow = true;
-  group.add(baseMesh);
+function addPart(parent, geo, mat, x, y, z, w, h, d) {
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+}
 
-  switch (type.toLowerCase()) {
-    case 'police': {
-      // Police Blue accent band + glowing light bar
-      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(width + 0.2, height * 0.18, depth + 0.2), stripeMat);
-      stripe.position.y = height * 0.75;
-      group.add(stripe);
+function hashSeed(a, b, c = 0) {
+    let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
+    n = (n ^ (n >>> 13)) >>> 0;
+    n = Math.imul(n, 1274126177) >>> 0;
+    return (n ^ (n >>> 16)) >>> 0;
+}
 
-      const beaconMat = new THREE.MeshStandardMaterial({
-        color: 0x3b82f6,
-        emissive: 0x2563eb,
-        emissiveIntensity: 1.5,
-      });
-      const beacon = new THREE.Mesh(new THREE.BoxGeometry(width * 0.3, 0.5, 0.8), beaconMat);
-      beacon.position.set(0, height + 0.25, depth / 2 - 0.5);
-      group.add(beacon);
-      break;
+function createBalancedPlazaTex() {
+    const size = 128;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#c2bdb3';
+    ctx.fillRect(0, 0, size, size);
+
+    const step = 32;
+    for (let y = 0; y < size; y += step) {
+        const shift = ((y / step) % 2) * (step * 0.5);
+        for (let x = -step; x < size + step; x += step) {
+            const isAlt = ((x / step + y / step) % 2) === 0;
+            ctx.fillStyle = isAlt ? '#c8c3b9' : '#bcb7ad';
+            ctx.fillRect(x + shift + 1, y + 1, step - 2, step - 2);
+        }
     }
 
-    case 'fire': {
-      // Fire Red facade accents + double bay doors
-      const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
-      const header = new THREE.Mesh(new THREE.BoxGeometry(width + 0.2, height * 0.25, depth + 0.2), redMat);
-      header.position.y = height * 0.85;
-      group.add(header);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(9, 9);
+    return tex;
+}
 
-      const bayGeo = new THREE.BoxGeometry(width * 0.35, height * 0.55, 0.3);
-      [-width * 0.22, width * 0.22].forEach((xOffset) => {
-        const door = new THREE.Mesh(bayGeo, redMat);
-        door.position.set(xOffset, (height * 0.55) / 2, depth / 2 + 0.05);
-        group.add(door);
-      });
-      break;
+function createBaseStoneCanvas(baseHex, groutHex) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = groutHex;
+    ctx.fillRect(0, 0, 128, 128);
+
+    const cols = 4;
+    const rows = 8;
+    const w = 128 / cols;
+    const h = 128 / rows;
+    for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (w * 0.5);
+        for (let col = -1; col <= cols; col++) {
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
+        }
     }
+    return c;
+}
 
-    case 'hospital': {
-      // Clean white/teal clinical trim + prominent 3D Red Cross symbol
-      baseMesh.material = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+function getAssets() {
+    if (cachedAssets) return cachedAssets;
 
-      const crossMat = new THREE.MeshStandardMaterial({
-        color: 0xef4444,
-        emissive: 0x991b1b,
-        emissiveIntensity: 0.4,
-      });
-      const crossGroup = new THREE.Group();
-      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.6, 0.3), crossMat);
-      const hBar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 0.3), crossMat);
-      crossGroup.add(vBar, hBar);
-      crossGroup.position.set(0, height * 0.72, depth / 2 + 0.15);
-      group.add(crossGroup);
-      break;
+    cachedAssets = {
+        box: markShared(new THREE.BoxGeometry(1, 1, 1)),
+        plane: markShared(new THREE.PlaneGeometry(1, 1)),
+        trunkGeo: markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5)),
+        crownGeo: markShared(new THREE.DodecahedronGeometry(1.4)),
+
+        plazaMat: markShared(new THREE.MeshLambertMaterial({ map: createBalancedPlazaTex() })),
+        lawnMat: markShared(new THREE.MeshLambertMaterial({ color: 0x4e8550 })),
+        roofMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2c3e50 })),
+        trimMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
+        redMat: markShared(new THREE.MeshLambertMaterial({ color: 0xb91c1c })),
+        blueMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1d4ed8 })),
+
+        stoneCanvases: [
+            createBaseStoneCanvas('#e9e2d0', '#ccc3ae'),
+            createBaseStoneCanvas('#dfd5c0', '#c2b69f'),
+            createBaseStoneCanvas('#cfd6de', '#b4bcc6')
+        ],
+        scaledStoneCache: new Map(),
+
+        trunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
+        crownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true }))
+    };
+    return cachedAssets;
+}
+
+// מחזיר חומר אבן ירושלמית בגודל אבן זהה פיזית בכל פאה (6 מ' רוחב x 4 מ' גובה לאריח)
+function getUniformStoneMat(variantIdx, spanX, spanY, a) {
+    const rx = Math.max(1, Math.round(spanX / 6));
+    const ry = Math.max(1, Math.round(spanY / 4));
+    const key = `${variantIdx}_${rx}_${ry}`;
+    if (a.scaledStoneCache.has(key)) return a.scaledStoneCache.get(key);
+
+    const tex = new THREE.CanvasTexture(a.stoneCanvases[variantIdx]);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(rx, ry);
+    const mat = markShared(new THREE.MeshLambertMaterial({ map: tex }));
+    a.scaledStoneCache.set(key, mat);
+    return mat;
+}
+
+function addBlock(group, colliders, x, z, w, h, d, variantIdx, a) {
+    const sideMat = getUniformStoneMat(variantIdx, d, h, a);
+    const frontMat = getUniformStoneMat(variantIdx, w, h, a);
+    const topMat = getUniformStoneMat(variantIdx, w, d, a);
+    const boxMats = [sideMat, sideMat, topMat, topMat, frontMat, frontMat];
+
+    addPart(group, a.box, boxMats, x, h * 0.5, z, w, h, d);
+    addPart(group, a.box, a.trimMat, x, h + 0.25, z, w + 0.5, 0.5, d + 0.5);
+    addPart(group, a.box, a.roofMat, x, h + 0.6, z, w - 1.2, 0.22, d - 1.2);
+    colliders.push(new THREE.Box3().setFromCenterAndSize(
+        new THREE.Vector3(x, (h + 0.7) * 0.5, z),
+        new THREE.Vector3(w, h + 0.7, d)
+    ));
+}
+
+var buildCivicSlot = function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
+    const a = getAssets();
+
+    const plaza = new THREE.Mesh(a.plane, a.plazaMat);
+    plaza.scale.set(75, 75, 1);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(bx, 0.06, bz);
+    group.add(plaza);
+
+    const corners = [[-25, -25], [25, -25], [-25, 25], [25, 25]];
+    const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.trunkMat, 4);
+    const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.crownMat, 4);
+
+    corners.forEach(([ox, oz], i) => {
+        const lawn = new THREE.Mesh(a.plane, a.lawnMat);
+        lawn.scale.set(9.5, 9.5, 1);
+        lawn.rotation.x = -Math.PI / 2;
+        lawn.position.set(bx + ox, 0.075, bz + oz);
+        group.add(lawn);
+
+        _dummy.position.set(bx + ox, 1.0, bz + oz);
+        _dummy.updateMatrix();
+        trunksIM.setMatrixAt(i, _dummy.matrix);
+
+        _dummy.position.set(bx + ox, 2.8, bz + oz);
+        _dummy.updateMatrix();
+        crownsIM.setMatrixAt(i, _dummy.matrix);
+    });
+    group.add(trunksIM, crownsIM);
+
+    const type = hashSeed(gx, gz, idx) % 7;
+
+    if (type === 0) {
+        // 1. עירייה
+        addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, 0, a);
+        addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, 1, a);
+        addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, 1, a);
+    } else if (type === 1) {
+        // 2. משטרה
+        addBlock(group, colliders, bx, bz - 8, 34, 11.5, 16, 0, a);
+        addBlock(group, colliders, bx, bz - 8, 18, 14.0, 12, 2, a);
+        addPart(group, a.box, a.blueMat, bx, 10.6, bz + 0.05, 34.2, 0.55, 0.2);
+    } else if (type === 2) {
+        // 3. כיבוי אש
+        addBlock(group, colliders, bx - 4, bz - 8, 30, 10.5, 16, 0, a);
+        addPart(group, a.box, a.redMat, bx - 4, 9.6, bz + 0.05, 30.2, 0.55, 0.2);
+        addBlock(group, colliders, bx + 15, bz - 8, 7.5, 18.5, 9, 1, a);
+    } else if (type === 3) {
+        // 4. בית חולים
+        addBlock(group, colliders, bx, bz - 8, 36, 15.0, 17, 2, a);
+        addBlock(group, colliders, bx - 6, bz - 8, 18, 18.0, 13, 0, a);
+        addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 1.0, 3.2, 0.2);
+        addPart(group, a.box, a.redMat, bx + 11, 11.5, bz + 0.6, 3.2, 1.0, 0.2);
+    } else if (type === 4) {
+        // 5. בית משפט
+        addBlock(group, colliders, bx, bz - 9, 36, 14.5, 16, 0, a);
+        addBlock(group, colliders, bx, bz + 2, 20, 9.0, 8, 1, a);
+    } else if (type === 5) {
+        // 6. ספרייה עירונית / היכל תרבות
+        addBlock(group, colliders, bx - 12, bz - 4, 13, 12.5, 24, 1, a);
+        addBlock(group, colliders, bx + 12, bz - 4, 13, 12.5, 24, 1, a);
+        addPart(group, a.box, getUniformStoneMat(2, 11, 4.2, a), bx, 9.0, bz - 4, 11, 4.2, 10);
+        addPart(group, a.box, a.trimMat, bx, 11.3, bz - 4, 11.4, 0.45, 10.4);
+    } else {
+        // 7. בית ספר
+        addBlock(group, colliders, bx - 3, bz - 11, 32, 9.5, 14, 0, a);
+        addBlock(group, colliders, bx + 11, bz + 2, 12, 8.5, 14, 1, a);
     }
-
-    case 'courthouse': {
-      // Neoclassical steps, colonnade columns, and triangular pediment
-      const stepMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
-      const steps = new THREE.Mesh(new THREE.BoxGeometry(width * 0.9, 0.8, 2.2), stepMat);
-      steps.position.set(0, 0.4, depth / 2 + 0.8);
-      group.add(steps);
-
-      const colGeo = new THREE.CylinderGeometry(0.35, 0.4, height * 0.8, 16);
-      const colCount = 4;
-      for (let i = 0; i < colCount; i++) {
-        const x = ((i / (colCount - 1)) - 0.5) * (width * 0.75);
-        const col = new THREE.Mesh(colGeo, concreteMat);
-        col.position.set(x, height * 0.4 + 0.8, depth / 2 + 0.9);
-        group.add(col);
-      }
-
-      // Triangular pediment roof
-      const pedimentShape = new THREE.Shape();
-      const pWidth = width * 0.95;
-      pedimentShape.moveTo(-pWidth / 2, 0);
-      pedimentShape.lineTo(pWidth / 2, 0);
-      pedimentShape.lineTo(0, height * 0.28);
-      pedimentShape.closePath();
-
-      const pedimentGeo = new THREE.ExtrudeGeometry(pedimentShape, { depth: depth + 1.8, bevelEnabled: false });
-      const pediment = new THREE.Mesh(pedimentGeo, concreteMat);
-      pediment.position.set(0, height, -depth / 2 - 0.2);
-      group.add(pediment);
-      break;
-    }
-
-    case 'library': {
-      // Expansive glass curtain wall + cantilevered modern roof
-      const glassWall = new THREE.Mesh(new THREE.BoxGeometry(width * 0.88, height * 0.82, depth + 0.15), glassMat);
-      glassWall.position.y = height * 0.48;
-      group.add(glassWall);
-
-      // Vertical mullions
-      const mullionGeo = new THREE.BoxGeometry(0.15, height * 0.82, depth + 0.25);
-      for (let x = -width * 0.35; x <= width * 0.35; x += width * 0.175) {
-        const mullion = new THREE.Mesh(mullionGeo, darkTrimMat);
-        mullion.position.set(x, height * 0.48, 0);
-        group.add(mullion);
-      }
-
-      // Overhanging flat roof
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 1.6, 0.5, depth + 1.6), darkTrimMat);
-      roof.position.y = height + 0.25;
-      group.add(roof);
-      break;
-    }
-
-    case 'school': {
-      // Clean modern horizontal ribbon windows, warm brick/wood accent, and entrance canopy
-      const warmAccentMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(width * 0.35, height * 1.05, depth + 0.4), warmAccentMat);
-      wing.position.set(-width * 0.28, (height * 1.05) / 2, 0);
-      group.add(wing);
-
-      // Ribbon windows across two stories
-      const windowBandGeo = new THREE.BoxGeometry(width * 0.6, height * 0.22, depth + 0.15);
-      [height * 0.35, height * 0.72].forEach((yPos) => {
-        const band = new THREE.Mesh(windowBandGeo, glassMat);
-        band.position.set(width * 0.18, yPos, 0);
-        group.add(band);
-      });
-
-      // Sleek entrance canopy
-      const canopy = new THREE.Mesh(new THREE.BoxGeometry(width * 0.3, 0.25, 2.0), darkTrimMat);
-      canopy.position.set(width * 0.18, height * 0.22, depth / 2 + 0.8);
-      group.add(canopy);
-      break;
-    }
-  }
-
-  return group;
 }
 
 }
