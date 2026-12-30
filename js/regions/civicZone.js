@@ -253,7 +253,6 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         _dummy.updateMatrix();
         trunksIM.setMatrixAt(i, _dummy.matrix);
 
-השתמש בקוד בזהירות.
 _dummy.position.set(bx + ox, 2.8, bz + oz);
 _dummy.updateMatrix();
 crownsIM.setMatrixAt(i, _dummy.matrix);
