@@ -1,8 +1,4 @@
-הסרתי לחלוטין את פינות הישיבה מ־js/regions/shoppingZone.js, כך שהמדרחוב האדריכלי במרכז נשאר נקי ופתוח לגמרי בין 4 מבני החנויות הגדולים. בנוסף וידאתי שכל בלוק הקוד נקי ותקין להעתקה ישירה.
 
-קובץ מלא להעתקה: js/regions/shoppingZone.js
-
-javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -298,7 +294,6 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, s
         addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
         totalH = h + 2.3;
     } else {
-השתמש בקוד בזהירות.
 addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
 totalH = h + 0.7;
 }
