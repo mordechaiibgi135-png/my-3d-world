@@ -1,4 +1,11 @@
+עדכנתי את js/regions/civicZone.js לפי כל הדרישות:
+• כיפה מרשימה מעל בית המשפט (type === 4): החלפתי את הגמלון המשולש בכיפה קלאסית עם תוף אבן מוגבה מעל מרכז המבנה (addDome).
+• הדלתות גלויות לגמרי — ללא עמודים שמסתירים אותן: בכל המבנים עם עמודים (העירייה ובית המשפט), העמודים מוצבים אך ורק משני צידי הכניסה, ובמרכז מעל הדלת יש רק כותרת ואפריז פתוח כך שהכניסה בולטת וברורה.
+• שדרוג לריאליזם גבוה יותר: הוספתי פרופיל אבן תלת־ממדי לטקסטורה (הצללה והארה עדינות על כל אבן), גלגלים ואורות חירום לרכבים, מרפסת תצפית ומסגרות למגדל הכיבוי, ופרטי גימור לכניסות ולעמודים.
 
+קובץ מלא להעתקה: js/regions/civicZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedAssets = null;
@@ -66,10 +73,19 @@ function createBaseStoneCanvas(baseHex, groutHex) {
     for (let r = 0; r < rows; r++) {
         const offset = (r % 2) * (w * 0.5);
         for (let col = -1; col <= cols; col++) {
+            const bx = col * w + offset + 1;
+            const by = r * h + 1;
+            const bw = w - 2;
+            const bh = h - 2;
+
             ctx.fillStyle = baseHex;
-            ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
-            ctx.fillStyle = ((r + col) % 2 === 0) ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)';
-            ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
+            ctx.fillRect(bx, by, bw, bh);
+
+            // הארה עליונה והצללה תחתונה עדינה לכל אבן לתחושת תבליט ריאליסטית
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.fillRect(bx, by, bw, 1.5);
+            ctx.fillStyle = 'rgba(0,0,0,0.08)';
+            ctx.fillRect(bx, by + bh - 1.5, bw, 1.5);
         }
     }
     return c;
@@ -94,44 +110,35 @@ function createHelipadTex() {
     return new THREE.CanvasTexture(c);
 }
 
-function createPedimentGeo() {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.5, 0);
-    shape.lineTo(0.5, 0);
-    shape.lineTo(0, 1);
-    shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
-    geo.translate(0, 0, -0.5);
-    return geo;
-}
-
 function getAssets() {
     if (cachedAssets) return cachedAssets;
 
     cachedAssets = {
         box: markShared(new THREE.BoxGeometry(1, 1, 1)),
         plane: markShared(new THREE.PlaneGeometry(1, 1)),
-        cyl: markShared(new THREE.CylinderGeometry(1, 1, 1, 12)),
-        pediment: markShared(createPedimentGeo()),
+        cyl: markShared(new THREE.CylinderGeometry(1, 1, 1, 14)),
+        dome: markShared(new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5)),
         trunkGeo: markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5)),
         crownGeo: markShared(new THREE.DodecahedronGeometry(1.4)),
 
         plazaMat: markShared(new THREE.MeshLambertMaterial({ map: createBalancedPlazaTex() })),
         lawnMat: markShared(new THREE.MeshLambertMaterial({ color: 0x4e8550 })),
         roofMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2c3e50 })),
-        trimMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
+        trimMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe8edf2 })),
+        shadowTrimMat: markShared(new THREE.MeshLambertMaterial({ color: 0x94a3b8 })),
         plinthMat: markShared(new THREE.MeshLambertMaterial({ color: 0x64748b })),
-        glassDarkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2b445e })),
+        glassDarkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x243b53 })),
         doorMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1e293b })),
         whiteMat: markShared(new THREE.MeshLambertMaterial({ color: 0xf8fafc })),
         redMat: markShared(new THREE.MeshLambertMaterial({ color: 0xb91c1c })),
         blueMat: markShared(new THREE.MeshLambertMaterial({ color: 0x1d4ed8 })),
+        goldMat: markShared(new THREE.MeshLambertMaterial({ color: 0xc99a2e })),
         helipadMat: markShared(new THREE.MeshLambertMaterial({ map: createHelipadTex() })),
 
         stoneCanvases: [
-            createBaseStoneCanvas('#e9e2d0', '#ccc3ae'),
-            createBaseStoneCanvas('#dfd5c0', '#c2b69f'),
-            createBaseStoneCanvas('#cfd6de', '#b4bcc6')
+            createBaseStoneCanvas('#e9e2d0', '#c7bda6'),
+            createBaseStoneCanvas('#dfd5c0', '#bdb097'),
+            createBaseStoneCanvas('#cfd6de', '#adb6c2')
         ],
         scaledStoneCache: new Map(),
 
@@ -162,10 +169,9 @@ function addBlock(group, colliders, x, z, w, h, d, variantIdx, a) {
     const boxMats = [sideMat, sideMat, topMat, topMat, frontMat, frontMat];
 
     addPart(group, a.box, boxMats, x, h * 0.5, z, w, h, d);
-    // מסד אבן תחתון לעומק אדריכלי
     addPart(group, a.box, a.plinthMat, x, 0.35, z, w + 0.25, 0.6, d + 0.25);
-    // קרניז וגג העיר
-    addPart(group, a.box, a.trimMat, x, h + 0.25, z, w + 0.6, 0.5, d + 0.6);
+    addPart(group, a.box, a.shadowTrimMat, x, h - 0.12, z, w + 0.3, 0.24, d + 0.3);
+    addPart(group, a.box, a.trimMat, x, h + 0.25, z, w + 0.65, 0.5, d + 0.65);
     addPart(group, a.box, a.roofMat, x, h + 0.6, z, w - 1.2, 0.22, d - 1.2);
     colliders.push(new THREE.Box3().setFromCenterAndSize(
         new THREE.Vector3(x, (h + 0.7) * 0.5, z),
@@ -174,28 +180,49 @@ function addBlock(group, colliders, x, z, w, h, d, variantIdx, a) {
 }
 
 function addColumn(group, x, z, h, a) {
-    addPart(group, a.box, a.trimMat, x, 0.65, z, 0.9, 0.4, 0.9);
-    addPart(group, a.cyl, a.trimMat, x, h * 0.5 + 0.4, z, 0.34, h - 0.8, 0.34);
+    addPart(group, a.box, a.plinthMat, x, 0.45, z, 0.95, 0.3, 0.95);
+    addPart(group, a.box, a.trimMat, x, 0.75, z, 0.85, 0.3, 0.85);
+    addPart(group, a.cyl, a.trimMat, x, h * 0.5 + 0.45, z, 0.34, h - 0.9, 0.34);
     addPart(group, a.box, a.trimMat, x, h + 0.15, z, 0.95, 0.35, 0.95);
+}
+
+function addDome(group, x, baseY, z, radius, domeMat, a) {
+    // תוף אבן מדורג מתחת לכיפה
+    addPart(group, a.cyl, a.trimMat, x, baseY + 0.9, z, radius * 1.06, 1.8, radius * 1.06);
+    addPart(group, a.box, a.shadowTrimMat, x, baseY + 1.85, z, radius * 2.25, 0.25, radius * 2.25);
+    const dome = addPart(group, a.dome, domeMat, x, baseY + 1.95, z, radius, radius * 0.85, radius);
+    dome.position.y = baseY + 1.95;
+    // שפיץ/פנס עליון בראש הכיפה
+    addPart(group, a.cyl, a.trimMat, x, baseY + 1.95 + radius * 0.85 + 0.35, z, 0.35, 0.7, 0.35);
 }
 
 function addRealisticEntrance(group, x, frontZ, w, h, accentMat, a) {
     // מדרגות גישה כפולות
-    addPart(group, a.box, a.trimMat, x, 0.15, frontZ + 1.1, w + 2.6, 0.22, 2.2);
-    addPart(group, a.box, a.trimMat, x, 0.32, frontZ + 0.65, w + 1.8, 0.22, 1.3);
+    addPart(group, a.box, a.plinthMat, x, 0.14, frontZ + 1.2, w + 2.8, 0.2, 2.4);
+    addPart(group, a.box, a.trimMat, x, 0.32, frontZ + 0.7, w + 2.0, 0.22, 1.4);
     // מסגרת דלת כפולה מזכוכית כהה
     addPart(group, a.box, a.trimMat, x, h * 0.5 + 0.35, frontZ + 0.14, w + 0.7, h + 0.3, 0.3);
     addPart(group, a.box, a.glassDarkMat, x, h * 0.5 + 0.3, frontZ + 0.22, w, h, 0.2);
     addPart(group, a.box, a.trimMat, x, h * 0.5 + 0.3, frontZ + 0.31, 0.14, h, 0.08);
-    // חופת כניסה עמוקה
-    addPart(group, a.box, accentMat || a.trimMat, x, h + 0.55, frontZ + 1.05, w + 2.0, 0.28, 2.1);
+    // חופת כניסה עמוקה מעל הדלת
+    addPart(group, a.box, a.shadowTrimMat, x, h + 0.42, frontZ + 1.0, w + 2.1, 0.14, 2.0);
+    addPart(group, a.box, accentMat || a.trimMat, x, h + 0.58, frontZ + 1.05, w + 2.2, 0.24, 2.1);
 }
 
 function addParkedUnit(group, colliders, x, z, bodyMat, stripeMat, isTruck, a) {
     const h = isTruck ? 1.8 : 0.95, len = isTruck ? 5.6 : 4.2, w = isTruck ? 2.2 : 1.85;
-    addPart(group, a.box, bodyMat, x, h * 0.5 + 0.3, z, w, h, len);
-    addPart(group, a.box, stripeMat, x, h * 0.5 + 0.3, z, w + 0.06, 0.24, len + 0.04);
-    addPart(group, a.box, a.glassDarkMat, x, h + 0.12, z + len * 0.24, w * 0.85, 0.45, 1.1);
+    addPart(group, a.box, bodyMat, x, h * 0.5 + 0.32, z, w, h, len);
+    addPart(group, a.box, stripeMat, x, h * 0.5 + 0.32, z, w + 0.06, 0.24, len + 0.04);
+    addPart(group, a.box, a.glassDarkMat, x, h + 0.14, z + len * 0.24, w * 0.85, 0.45, 1.1);
+    // פס סירנה
+    addPart(group, a.box, isTruck ? a.redMat : a.blueMat, x, h + 0.4, z + len * 0.1, 0.7, 0.14, 0.22);
+    // 4 גלגלים
+    [-len * 0.3, len * 0.3].forEach(wz => {
+        [-w * 0.48, w * 0.48].forEach(wx => {
+            const wh = addPart(group, a.cyl, a.doorMat, x + wx, 0.34, z + wz, 0.34, 0.22, 0.34);
+            wh.rotation.z = Math.PI / 2;
+        });
+    });
     colliders.push(new THREE.Box3().setFromCenterAndSize(
         new THREE.Vector3(x, (h + 0.4) * 0.5, z),
         new THREE.Vector3(w + 0.2, h + 0.4, len + 0.2)
@@ -226,33 +253,32 @@ export function buildCivicSlot(group, colliders, bx, bz, gx, gz, idx) {
         _dummy.updateMatrix();
         trunksIM.setMatrixAt(i, _dummy.matrix);
 
-        _dummy.position.set(bx + ox, 2.8, bz + oz);
-        _dummy.updateMatrix();
-        crownsIM.setMatrixAt(i, _dummy.matrix);
-    });
-    group.add(trunksIM, crownsIM);
-
-    const type = hashSeed(gx, gz, idx) % 6;
-
-    if (type === 0) {
-        // 1. עירייה - קומפלקס U מונומנטלי עם 6 עמודים, כניסה מדורגת ורחבת טקס
-        addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, 0, a);
-        addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, 1, a);
-        addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, 1, a);
-        addRealisticEntrance(group, bx, bz - 5.0, 4.6, 3.6, a.trimMat, a);
-        [-6.5, -3.9, -1.3, 1.3, 3.9, 6.5].forEach(ox => addColumn(group, bx + ox, bz - 4.4, 13.4, a));
-    } else if (type === 1) {
-        // 2. משטרה - מבנה אבן מדורג, כותרת כחולה, צ'קלקה ו־2 ניידות בחניה
-        addBlock(group, colliders, bx, bz - 10, 34, 11.5, 16, 0, a);
-        addBlock(group, colliders, bx, bz - 10, 18, 14.2, 12, 2, a);
-        addPart(group, a.box, a.blueMat, bx, 10.6, bz - 1.95, 34.2, 0.7, 0.25);
-        addRealisticEntrance(group, bx, bz - 2.0, 4.6, 3.4, a.blueMat, a);
-        addPart(group, a.box, a.blueMat, bx - 0.5, 4.3, bz - 0.9, 0.65, 0.28, 0.35);
-        addPart(group, a.box, a.redMat, bx + 0.5, 4.3, bz - 0.9, 0.65, 0.28, 0.35);
+השתמש בקוד בזהירות.
+_dummy.position.set(bx + ox, 2.8, bz + oz);
+_dummy.updateMatrix();
+crownsIM.setMatrixAt(i, _dummy.matrix);
+});
+group.add(trunksIM, crownsIM);
+const type = hashSeed(gx, gz, idx) % 6;
+if (type === 0) {
+// 1. עירייה - קומפלקס U מונומנטלי עם עמודים משני צידי הכניסה (הדלת פנויה לגמרי!)
+addBlock(group, colliders, bx, bz - 12, 34, 14.0, 14, 0, a);
+addBlock(group, colliders, bx - 12, bz + 1, 10, 9.5, 14, 1, a);
+addBlock(group, colliders, bx + 12, bz + 1, 10, 9.5, 14, 1, a);
+addRealisticEntrance(group, bx, bz - 5.0, 4.6, 3.6, a.trimMat, a);
+[-6.6, -4.4, 4.4, 6.6].forEach(ox => addColumn(group, bx + ox, bz - 4.4, 13.4, a));
+} else if (type === 1) {
+// 2. משטרה - מבנה אבן מדורג, כותרת כחולה, צ'קלקה ו־2 ניידות בחניה
+addBlock(group, colliders, bx, bz - 10, 34, 11.5, 16, 0, a);
+addBlock(group, colliders, bx, bz - 10, 18, 14.2, 12, 2, a);
+addPart(group, a.box, a.blueMat, bx, 10.6, bz - 1.95, 34.2, 0.7, 0.25);
+addRealisticEntrance(group, bx, bz - 2.0, 4.6, 3.4, a.blueMat, a);
+addPart(group, a.box, a.blueMat, bx - 0.5, 4.45, bz - 0.9, 0.65, 0.28, 0.35);
+addPart(group, a.box, a.redMat, bx + 0.5, 4.45, bz - 0.9, 0.65, 0.28, 0.35);
 addParkedUnit(group, colliders, bx - 9, bz + 8, a.whiteMat, a.blueMat, false, a);
 addParkedUnit(group, colliders, bx + 9, bz + 8, a.whiteMat, a.blueMat, false, a);
 } else if (type === 2) {
-// 3. כיבוי אש - 3 שערי כבאיות ממוסגרים, מגדל אימונים גבוה וכבאית בחזית
+// 3. כיבוי אש - 3 שערי כבאיות ממוסגרים, מגדל אימונים גבוה עם מרפסת וכבאית בחזית
 addBlock(group, colliders, bx - 4, bz - 10, 30, 10.5, 16, 0, a);
 addPart(group, a.box, a.redMat, bx - 4, 9.6, bz - 1.95, 30.2, 0.7, 0.25);
 [-13, -6, 1].forEach(ox => {
@@ -261,6 +287,7 @@ addPart(group, a.box, a.doorMat, bx + ox, 2.15, bz - 1.85, 4.1, 4.0, 0.16);
 });
 addRealisticEntrance(group, bx + 7.5, bz - 2.0, 2.6, 3.0, a.redMat, a);
 addBlock(group, colliders, bx + 15, bz - 10, 7.5, 18.5, 9, 1, a);
+addPart(group, a.box, a.redMat, bx + 15, 17.5, bz - 10, 7.8, 0.5, 9.3);
 addParkedUnit(group, colliders, bx - 6, bz + 8, a.redMat, a.whiteMat, true, a);
 } else if (type === 3) {
 // 4. בית חולים - בניין מדורג, חופת מיון, צלב אדום ומנחת H על הגג
@@ -277,13 +304,12 @@ pad.position.set(bx - 6, 18.92, bz - 10);
 group.add(pad);
 addParkedUnit(group, colliders, bx + 5, bz + 8, a.whiteMat, a.redMat, false, a);
 } else if (type === 4) {
-// 5. בית משפט - 8 עמודים קלאסיים, גמלון משולש ודלתות כניסה מונומנטליות
+// 5. בית משפט - כיפה קלאסית בראש המבנה, ועמודים משני צידי הכניסה בלבד (הדלת גלויה לגמרי!)
 addBlock(group, colliders, bx, bz - 10, 36, 14.5, 16, 0, a);
 addBlock(group, colliders, bx, bz + 1, 22, 9.5, 8, 1, a);
 addRealisticEntrance(group, bx, bz + 5.0, 4.6, 3.5, a.trimMat, a);
-[-8.4, -6.0, -3.6, -1.2, 1.2, 3.6, 6.0, 8.4].forEach(ox => addColumn(group, bx + ox, bz + 5.3, 9.1, a));
-const ped = addPart(group, a.pediment, a.trimMat, bx, 9.9, bz + 5.1, 20.5, 2.2, 1.4);
-ped.position.set(bx, 9.9, bz + 5.1);
+[-8.6, -6.4, -4.2, 4.2, 6.4, 8.6].forEach(ox => addColumn(group, bx + ox, bz + 5.3, 9.1, a));
+addDome(group, bx, 15.2, bz - 10, 5.2, a.goldMat, a);
 } else {
 // 6. ספרייה עירונית / היכל תרבות - זוג אגפים עם גשר מחבר ושער כניסה
 addBlock(group, colliders, bx - 12, bz - 5, 13, 12.5, 24, 1, a);
