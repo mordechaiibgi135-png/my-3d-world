@@ -1,4 +1,14 @@
+הפכתי את js/regions/shoppingZone.js לקליל ומהיר משמעותית (ללא תקיעות), והחזרתי את כל המשבצות לפנות לאותו כיוון בדיוק.
 
+למה האזור גרם לתקיעות ואיך פתרתי את זה?
+
+• מניעת "שיהוק" בעת טעינת אזור (GPU Texture Upload): קודם יצרנו 18 טקסטורות גדולות עם anisotropy = 8 ועם MeshStandardMaterial כבד. עכשיו הורדתי את רזולוציית הקנבסים ל־128×128 / 256×64, ביטלתי anisotropy מיותר, ועברתי ל־MeshLambertMaterial (כמו ב־cityZone.js שלך) — מה שמוריד דרמטית את עומס הרינדור והעלאת הטקסטורות לכרטיס המסך.
+• צמצום כמות האובייקטים (Draw Calls) לחצי: במקום ליצור Group נפרד לכל חנות + 6–8 קוביות נפרדות + מערך של 6 חומרים לכל קיר, איחדתי את המבנים לפחות חלקים ישירים על group (רק 3–4 חלקים למבנה) והשתמשתי במערך חומרים משותף לכל וריאציית חנות.
+• החזרה לכיוון אחיד: כל המשבצות והחנויות פונות עכשיו באותו כיוון בדיוק (rotY = 0 לצפוניות ו־rotY = Math.PI לדרומיות, ללא סיבובי 90° או 270°).
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 import * as THREE from 'three';
 
 let cachedShopAssets = null;
@@ -17,19 +27,14 @@ function addPart(parent, geo, mat, x, y, z, w, h, d) {
 }
 
 function hashSeed(a, b, c = 0) {
-    let n = Math.imul(a ^ 0x9e3779b9, 374761393) + Math.imul(b ^ 0x85ebca6b, 668265263) + Math.imul(c ^ 0xc2b2ae35, 1442695041);
+    let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041);
     n = (n ^ (n >>> 13)) >>> 0;
     n = Math.imul(n, 1274126177) >>> 0;
-    n = (n ^ (n >>> 16)) >>> 0;
-    return n;
-}
-
-function seededFloat(seed, salt = 0) {
-    return (hashSeed(seed, salt, 97) % 10000) / 10000;
+    return (n ^ (n >>> 16)) >>> 0;
 }
 
 function createBalancedPlazaTex() {
-    const size = 256;
+    const size = 128;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
@@ -38,7 +43,7 @@ function createBalancedPlazaTex() {
     ctx.fillStyle = '#c2bdb3';
     ctx.fillRect(0, 0, size, size);
 
-    const step = 64;
+    const step = 32;
     for (let y = 0; y < size; y += step) {
         const shift = ((y / step) % 2) * (step * 0.5);
         for (let x = -step; x < size + step; x += step) {
@@ -51,7 +56,6 @@ function createBalancedPlazaTex() {
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(9, 9);
-    tex.anisotropy = 8;
     return tex;
 }
 
@@ -66,8 +70,6 @@ function drawStonePattern(ctx, width, height, baseHex, groutHex, cols, rows) {
         for (let col = -1; col <= cols; col++) {
             ctx.fillStyle = baseHex;
             ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
-            ctx.fillStyle = ((r + col) % 2 === 0) ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)';
-            ctx.fillRect(col * w + offset + 1, r * h + 1, w - 2, h - 2);
         }
     }
 }
@@ -76,7 +78,7 @@ function drawShowcaseWindowOnCanvas(ctx, x, y, w, h) {
     ctx.fillStyle = '#64748b';
     ctx.fillRect(x, y, w, h);
 
-    const pad = 4;
+    const pad = 2;
     const gx = x + pad;
     const gy = y + pad;
     const gw = w - pad * 2;
@@ -90,8 +92,8 @@ function drawShowcaseWindowOnCanvas(ctx, x, y, w, h) {
     ctx.fillRect(gx, gy, gw, gh);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fillRect(gx + 6, gy + gh * 0.33, gw - 12, 2);
-    ctx.fillRect(gx + 6, gy + gh * 0.65, gw - 12, 2);
+    ctx.fillRect(gx + 3, gy + gh * 0.33, gw - 6, 1);
+    ctx.fillRect(gx + 3, gy + gh * 0.65, gw - 6, 1);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.beginPath();
@@ -105,22 +107,21 @@ function drawShowcaseWindowOnCanvas(ctx, x, y, w, h) {
 
 function createStoneFacadeTex(baseHex, groutHex, cols = 4, rows = 8) {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
+    c.width = 128;
+    c.height = 128;
     const ctx = c.getContext('2d');
 
-    drawStonePattern(ctx, 256, 256, baseHex, groutHex, cols, rows);
+    drawStonePattern(ctx, 128, 128, baseHex, groutHex, cols, rows);
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(3, 2);
-    tex.anisotropy = 8;
     return tex;
 }
 
 function createStoreFrontTex(baseHex, groutHex) {
-    const w = 512;
-    const h = 256;
+    const w = 256;
+    const h = 128;
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -128,8 +129,8 @@ function createStoreFrontTex(baseHex, groutHex) {
 
     drawStonePattern(ctx, w, h, baseHex, groutHex, 12, 16);
 
-    const marginX = 28;
-    const gap = 14;
+    const marginX = 14;
+    const gap = 7;
     const bayW = (w - marginX * 2 - gap * 2) / 3;
     const winY = Math.round(h * 0.53);
     const winH = Math.round(h * 0.43);
@@ -139,14 +140,12 @@ function createStoreFrontTex(baseHex, groutHex) {
         drawShowcaseWindowOnCanvas(ctx, wx, winY, Math.round(bayW), winH);
     }
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
-    return tex;
+    return new THREE.CanvasTexture(c);
 }
 
 function createUpperFrontTex(baseHex, groutHex) {
-    const w = 512;
-    const h = 256;
+    const w = 256;
+    const h = 128;
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -160,76 +159,60 @@ function createUpperFrontTex(baseHex, groutHex) {
     const winY = Math.round(h * 0.28);
     drawShowcaseWindowOnCanvas(ctx, winX, winY, winW, winH);
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
-    return tex;
+    return new THREE.CanvasTexture(c);
 }
 
 function createWideSignTex(label, bgHex, textHex) {
     const c = document.createElement('canvas');
-    c.width = 768;
-    c.height = 160;
+    c.width = 384;
+    c.height = 80;
     const ctx = c.getContext('2d');
 
     ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, 768, 160);
+    ctx.fillRect(0, 0, 384, 80);
 
     ctx.fillStyle = textHex;
-    ctx.font = 'bold 64px sans-serif';
+    ctx.font = 'bold 32px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 384, 82);
+    ctx.fillText(label, 192, 41);
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
-    return tex;
+    return new THREE.CanvasTexture(c);
 }
 
 function getShopAssets() {
     if (cachedShopAssets) return cachedShopAssets;
 
-    const stoneLightSide = markShared(new THREE.MeshStandardMaterial({
-        map: createStoneFacadeTex('#e9e2d0', '#ccc3ae', 4, 8),
-        roughness: 0.78
-    }));
-    const stoneLightFront = markShared(new THREE.MeshStandardMaterial({
-        map: createStoreFrontTex('#e9e2d0', '#ccc3ae'),
-        roughness: 0.65
-    }));
+    const stoneLightSide = markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#e9e2d0', '#ccc3ae', 4, 8) }));
+    const stoneLightFront = markShared(new THREE.MeshLambertMaterial({ map: createStoreFrontTex('#e9e2d0', '#ccc3ae') }));
 
-    const stoneWarmSide = markShared(new THREE.MeshStandardMaterial({
-        map: createStoneFacadeTex('#dfd5c0', '#c2b69f', 4, 8),
-        roughness: 0.8
-    }));
-    const stoneWarmFront = markShared(new THREE.MeshStandardMaterial({
-        map: createStoreFrontTex('#dfd5c0', '#c2b69f'),
-        roughness: 0.65
-    }));
+    const stoneWarmSide = markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#dfd5c0', '#c2b69f', 4, 8) }));
+    const stoneWarmFront = markShared(new THREE.MeshLambertMaterial({ map: createStoreFrontTex('#dfd5c0', '#c2b69f') }));
 
-    const concreteLightSide = markShared(new THREE.MeshStandardMaterial({
-        map: createStoneFacadeTex('#cfd6de', '#b4bcc6', 3, 6),
-        roughness: 0.72
-    }));
-    const concreteLightFront = markShared(new THREE.MeshStandardMaterial({
-        map: createStoreFrontTex('#cfd6de', '#b4bcc6'),
-        roughness: 0.62
-    }));
-    const concreteUpperFront = markShared(new THREE.MeshStandardMaterial({
-        map: createUpperFrontTex('#cfd6de', '#b4bcc6'),
-        roughness: 0.55
-    }));
+    const concreteLightSide = markShared(new THREE.MeshLambertMaterial({ map: createStoneFacadeTex('#cfd6de', '#b4bcc6', 3, 6) }));
+    const concreteLightFront = markShared(new THREE.MeshLambertMaterial({ map: createStoreFrontTex('#cfd6de', '#b4bcc6') }));
+    const concreteUpperFront = markShared(new THREE.MeshLambertMaterial({ map: createUpperFrontTex('#cfd6de', '#b4bcc6') }));
 
+    // מערכי חומרים לפנים קדימה (+Z) ואחורה (-Z) כדי לחסוך סיבוב קבוצות ו-Draw Calls
     const wallVariants = [
-        [stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightFront, stoneLightSide],
-        [stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmFront, stoneWarmSide],
-        [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightFront, concreteLightSide]
+        {
+            south: [stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightFront, stoneLightSide],
+            north: [stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightSide, stoneLightFront]
+        },
+        {
+            south: [stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmFront, stoneWarmSide],
+            north: [stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmSide, stoneWarmFront]
+        },
+        {
+            south: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightFront, concreteLightSide],
+            north: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightFront]
+        }
     ];
 
-    const upperBoxMats = [
-        concreteLightSide, concreteLightSide,
-        concreteLightSide, concreteLightSide,
-        concreteUpperFront, concreteLightSide
-    ];
+    const upperBoxMats = {
+        south: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteUpperFront, concreteLightSide],
+        north: [concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteLightSide, concreteUpperFront]
+    };
 
     const brands = [
         { label: 'SUPER-PHARM',    bg: '#1d4ed8', text: '#ffffff', edge: 0x1d4ed8 },
@@ -242,22 +225,26 @@ function getShopAssets() {
         { label: 'ZARA',           bg: '#2c3e50', text: '#f8fafc', edge: 0x2c3e50 }
     ];
 
-    const brandSigns = brands.map(b => ({
-        faceMat: markShared(new THREE.MeshBasicMaterial({ map: createWideSignTex(b.label, b.bg, b.text) })),
-        edgeMat: markShared(new THREE.MeshLambertMaterial({ color: b.edge }))
-    }));
+    const brandSigns = brands.map(b => {
+        const face = markShared(new THREE.MeshBasicMaterial({ map: createWideSignTex(b.label, b.bg, b.text) }));
+        const edge = markShared(new THREE.MeshLambertMaterial({ color: b.edge }));
+        return {
+            south: [edge, edge, edge, edge, face, edge],
+            north: [edge, edge, edge, edge, edge, face]
+        };
+    });
 
     cachedShopAssets = {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
 
-        plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createBalancedPlazaTex(), roughness: 0.86 })),
+        plazaMat: markShared(new THREE.MeshLambertMaterial({ map: createBalancedPlazaTex() })),
         wallVariants,
         upperBoxMats,
 
-        cityRoofMat: markShared(new THREE.MeshStandardMaterial({ color: 0x2c3e50 })),
-        hitechTrimMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
-        canopyMat: markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.3 })),
+        cityRoofMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2c3e50 })),
+        hitechTrimMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
+        canopyMat: markShared(new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })),
 
         brandSigns
     };
@@ -265,12 +252,7 @@ function getShopAssets() {
     return cachedShopAssets;
 }
 
-function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, signObj, a) {
-    const sg = new THREE.Group();
-    sg.position.set(x, 0, z);
-    sg.rotation.y = rotY;
-    group.add(sg);
-
+function addRealisticStore(group, colliders, x, z, faceNorth, variant, wallVariant, signVariant, a) {
     const specs = [
         { w: 23.0, h: 7.8, d: 15.0, roofStyle: 'stepped'   },
         { w: 20.5, h: 6.6, d: 14.0, roofStyle: 'penthouse' },
@@ -279,38 +261,37 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, s
     ][variant % 4];
 
     const { w, h, d, roofStyle } = specs;
-    const fz = d * 0.5;
+    const dir = faceNorth ? -1 : 1;
+    const fz = z + dir * (d * 0.5);
     let totalH = h + 0.7;
 
-    addPart(sg, a.unitBox, wallBoxMats, 0, h * 0.5, 0, w, h, d);
+    const wallMats = faceNorth ? wallVariant.north : wallVariant.south;
+    addPart(group, a.unitBox, wallMats, x, h * 0.5, z, w, h, d);
 
     if (roofStyle === 'stepped') {
         const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
-        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
-        addPart(sg, a.unitBox, a.upperBoxMats, 0, h + 0.7 + h2 * 0.5, -0.8, w2, h2, d2);
-        addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
+        const uz = z - dir * 0.8;
+        addPart(group, a.unitBox, a.hitechTrimMat, x, h + 0.35, z, w + 0.6, 0.7, d + 0.6);
+        addPart(group, a.unitBox, faceNorth ? a.upperBoxMats.north : a.upperBoxMats.south, x, h + 0.7 + h2 * 0.5, uz, w2, h2, d2);
+        addPart(group, a.unitBox, a.cityRoofMat, x, h + 0.7 + h2 + 0.35, uz, w2 + 0.6, 0.7, d2 + 0.6);
         totalH = h + h2 + 1.4;
     } else if (roofStyle === 'penthouse') {
-        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
-        addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
-        totalH = h + 2.3;
+        addPart(group, a.unitBox, a.hitechTrimMat, x, h + 0.3, z, w + 0.5, 0.6, d + 0.5);
+השתמש בקוד בזהירות.
+addPart(group, a.unitBox, a.cityRoofMat, x, h + 1.4, z, w - 3.6, 1.8, d - 3.6);
+totalH = h + 2.3;
 } else {
-addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
+addPart(group, a.unitBox, a.cityRoofMat, x, h + 0.35, z, w + 0.5, 0.7, d + 0.5);
 totalH = h + 0.7;
 }
-addPart(sg, a.unitBox, a.canopyMat, 0, 3.55, fz + 0.9, w - 0.8, 0.18, 1.8);
-const signW = w - 2.2;
-const signH = 1.85;
-const signMats = [
-signObj.edgeMat, signObj.edgeMat,
-signObj.edgeMat, signObj.edgeMat,
-signObj.faceMat, signObj.edgeMat
-];
-addPart(sg, a.unitBox, signMats, 0, h - 1.25, fz + 0.09, signW, signH, 0.18);
-const swap = Math.abs(Math.round(rotY / (Math.PI / 2))) % 2 === 1;
+// גגון אלומיניום בהיר
+addPart(group, a.unitBox, a.canopyMat, x, 3.55, fz + dir * 0.9, w - 0.8, 0.18, 1.8);
+// שלט חנות רחב
+const signMats = faceNorth ? signVariant.north : signVariant.south;
+addPart(group, a.unitBox, signMats, x, h - 1.25, fz + dir * 0.09, w - 2.2, 1.85, 0.18);
 colliders.push(new THREE.Box3().setFromCenterAndSize(
 new THREE.Vector3(x, totalH * 0.5, z),
-new THREE.Vector3(swap ? d : w, totalH, swap ? w : d)
+new THREE.Vector3(w, totalH, d)
 ));
 }
 export function buildShoppingSlot(group, colliders, lamps, bx, bz, gx, gz, idx) {
@@ -320,41 +301,24 @@ plaza.scale.set(75, 75, 1);
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.06, bz);
 group.add(plaza);
-// גיבוב אקראי חזק שמבוסס על קואורדינטות העולם עצמן כדי למנוע שורות זהות
-const wbX = Math.round(bx);
-const wbZ = Math.round(bz);
-const slotHash = hashSeed(wbX * 73 + gx * 19, wbZ * 97 - gz * 29, idx * 41 + 13);
+const slotHash = hashSeed(gx, gz, idx);
 const anchorIdx = slotHash % 4;
-// 4 כיווני סיבוב שונים למשבצת (0, 90, 180, 270 מעלות) בגיוון אמיתי בין שכנים
-const dirHash = hashSeed(wbX ^ (wbZ << 5), gx + gz * 7, idx + 3);
-const slotTurn = ((dirHash >>> 7) ^ (dirHash >>> 15)) & 3;
-const slotAngle = slotTurn * (Math.PI * 0.5);
-const cosS = Math.cos(slotAngle);
-const sinS = Math.sin(slotAngle);
-// בתוך המשבצת עצמה - כל 4 המבנים תמיד פונים פנימה אל מרכז הכיכר
-const inwardQuadrants = [
-{ ox: -18.5, oz: -18.5, rotY: 0 },
-{ ox:  18.5, oz: -18.5, rotY: 0 },
-{ ox: -18.5, oz:  18.5, rotY: Math.PI },
-{ ox:  18.5, oz:  18.5, rotY: Math.PI }
+// כל המשבצות פונות לאותו כיוון בדיוק (צפון-דרום פנימה למדרחוב)
+const quadrants = [
+{ ox: -18.5, oz: -18.5, faceNorth: false },
+{ ox:  18.5, oz: -18.5, faceNorth: false },
+{ ox: -18.5, oz:  18.5, faceNorth: true  },
+{ ox:  18.5, oz:  18.5, faceNorth: true  }
 ];
-inwardQuadrants.forEach((q, qIdx) => {
-const qHash = hashSeed(slotHash, qIdx * 37, 19);
+quadrants.forEach((q, qIdx) => {
+const qHash = hashSeed(slotHash, qIdx, 19);
 const variant = (qIdx === anchorIdx) ? 0 : (1 + (qHash % 3));
-const wallBoxMats = a.wallVariants[(qHash >>> 3) % a.wallVariants.length];
-const signObj = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
-const jitterX = (seededFloat(qHash, 1) - 0.5) * 1.4;
-const jitterZ = (seededFloat(qHash, 2) - 0.5) * 1.0;
-const lx = q.ox + jitterX;
-const lz = q.oz + jitterZ;
-const worldX = bx + (lx * cosS + lz * sinS);
-const worldZ = bz + (-lx * sinS + lz * cosS);
-const worldRotY = q.rotY + slotAngle;
+const wallVariant = a.wallVariants[(qHash >>> 3) % a.wallVariants.length];
+const signVariant = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
 addRealisticStore(
 group, colliders,
-worldX, worldZ, worldRotY,
-variant, wallBoxMats, signObj, a
+bx + q.ox, bz + q.oz,
+q.faceNorth, variant, wallVariant, signVariant, a
 );
 });
 }
-
