@@ -4410,10 +4410,18 @@ buildBatchedInstances(group, a.cypressCrownGeo, a.cypressMat, cypresses);
 
 // --- shoppingZone.js ---
 {
+הסרתי את העצים לגמרי ותיקנתי את סיבוב המשבצות כך שתהיה רנדומליות אמיתית ללא שורות זהות ב־js/regions/shoppingZone.js.
 
+מה תיקנתי עכשיו כדי לבטל את השורות הזהות?
+
+• למה השורות נראו זהות קודם? קודם הצמדתי את slotTurn לגורם gz וסיבוב ב־0° וב־180° נראה כמעט זהה (כי החנויות סימטריות צפון-דרום), וגם השארת קבוצות דומות לאורך השורה.
+• הפתרון: עכשיו אני גוזר את הזווית (0°, 90°, 180°, 270°) משילוב אקראי-דטרמיניסטי של קואורדינטות העולם עצמן (Math.round(bx), Math.round(bz)) עם ערבוב ביטים (hashSeed), כך שכל משבצת על המפה מקבלת זווית עצמאית לחלוטין ושוברת כל רצף בשורה או בטור.
+
+קובץ מלא להעתקה: js/regions/shoppingZone.js
+
+javascript
 
 let cachedShopAssets = null;
-const _dummy = new THREE.Object3D();
 
 function markShared(item) {
     item.userData.shared = true;
@@ -4663,11 +4671,6 @@ function getShopAssets() {
         unitBox: markShared(new THREE.BoxGeometry(1, 1, 1)),
         unitPlane: markShared(new THREE.PlaneGeometry(1, 1)),
 
-        trunkGeo: markShared(new THREE.CylinderGeometry(0.16, 0.24, 2.0, 5)),
-        crownGeo: markShared(new THREE.DodecahedronGeometry(1.4)),
-        treeTrunkMat: markShared(new THREE.MeshLambertMaterial({ color: 0x5c3a21 })),
-        treeCrownMat: markShared(new THREE.MeshLambertMaterial({ color: 0x2e7d32, flatShading: true })),
-
         plazaMat: markShared(new THREE.MeshStandardMaterial({ map: createBalancedPlazaTex(), roughness: 0.86 })),
         wallVariants,
         upperBoxMats,
@@ -4705,12 +4708,13 @@ function addRealisticStore(group, colliders, x, z, rotY, variant, wallBoxMats, s
         const h2 = 3.6, w2 = w * 0.65, d2 = d * 0.68;
         addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.35, 0, w + 0.6, 0.7, d + 0.6);
         addPart(sg, a.unitBox, a.upperBoxMats, 0, h + 0.7 + h2 * 0.5, -0.8, w2, h2, d2);
-addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
-totalH = h + h2 + 1.4;
-} else if (roofStyle === 'penthouse') {
-addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
-addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
-totalH = h + 2.3;
+        addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.7 + h2 + 0.35, -0.8, w2 + 0.6, 0.7, d2 + 0.6);
+        totalH = h + h2 + 1.4;
+    } else if (roofStyle === 'penthouse') {
+        addPart(sg, a.unitBox, a.hitechTrimMat, 0, h + 0.3, 0, w + 0.5, 0.6, d + 0.5);
+        addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 1.4, 0, w - 3.6, 1.8, d - 3.6);
+        totalH = h + 2.3;
+השתמש בקוד בזהירות.
 } else {
 addPart(sg, a.unitBox, a.cityRoofMat, 0, h + 0.35, 0, w + 0.5, 0.7, d + 0.5);
 totalH = h + 0.7;
@@ -4737,14 +4741,18 @@ plaza.scale.set(75, 75, 1);
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(bx, 0.06, bz);
 group.add(plaza);
-const slotHash = hashSeed(gx * 17 + idx * 31, gz * 23 - idx * 13, idx + 7);
+// גיבוב אקראי חזק שמבוסס על קואורדינטות העולם עצמן כדי למנוע שורות זהות
+const wbX = Math.round(bx);
+const wbZ = Math.round(bz);
+const slotHash = hashSeed(wbX * 73 + gx * 19, wbZ * 97 - gz * 29, idx * 41 + 13);
 const anchorIdx = slotHash % 4;
-// 4 כיווני סיבוב שונים למשבצת (0, 90, 180, 270 מעלות) למניעת שורות זהות
-const slotTurn = (hashSeed(gx, gz, 991) >>> 3) % 4;
+// 4 כיווני סיבוב שונים למשבצת (0, 90, 180, 270 מעלות) בגיוון אמיתי בין שכנים
+const dirHash = hashSeed(wbX ^ (wbZ << 5), gx + gz * 7, idx + 3);
+const slotTurn = ((dirHash >>> 7) ^ (dirHash >>> 15)) & 3;
 const slotAngle = slotTurn * (Math.PI * 0.5);
 const cosS = Math.cos(slotAngle);
 const sinS = Math.sin(slotAngle);
-// בתוך המשבצת עצמה - כל 4 המבנים תמיד פונים פנימה אל מרכז הכיכר!
+// בתוך המשבצת עצמה - כל 4 המבנים תמיד פונים פנימה אל מרכז הכיכר
 const inwardQuadrants = [
 { ox: -18.5, oz: -18.5, rotY: 0 },
 { ox:  18.5, oz: -18.5, rotY: 0 },
@@ -4752,7 +4760,7 @@ const inwardQuadrants = [
 { ox:  18.5, oz:  18.5, rotY: Math.PI }
 ];
 inwardQuadrants.forEach((q, qIdx) => {
-const qHash = hashSeed(slotHash, qIdx, 19);
+const qHash = hashSeed(slotHash, qIdx * 37, 19);
 const variant = (qIdx === anchorIdx) ? 0 : (1 + (qHash % 3));
 const wallBoxMats = a.wallVariants[(qHash >>> 3) % a.wallVariants.length];
 const signObj = a.brandSigns[(qHash >>> 6) % a.brandSigns.length];
@@ -4769,35 +4777,6 @@ worldX, worldZ, worldRotY,
 variant, wallBoxMats, signObj, a
 );
 });
-// בערך 3 עצים במיקומים רנדומליים במרכז המתחם (במרחק בטוח מהחנויות ומעצים אחרים)
-const treeCount = 3;
-const placedTrees = [];
-for (let attempt = 0; attempt < 24 && placedTrees.length < treeCount; attempt++) {
-const tx = (seededFloat(slotHash, attempt * 2 + 41) - 0.5) * 28.0;
-const tz = (seededFloat(slotHash, attempt * 2 + 42) - 0.5) * 12.0;
-const tooClose = placedTrees.some(([px, pz]) => Math.hypot(tx - px, tz - pz) < 6.0);
-if (!tooClose) {
-placedTrees.push([tx, tz]);
-}
-}
-if (placedTrees.length > 0) {
-const trunksIM = new THREE.InstancedMesh(a.trunkGeo, a.treeTrunkMat, placedTrees.length);
-const crownsIM = new THREE.InstancedMesh(a.crownGeo, a.treeCrownMat, placedTrees.length);
-for (let i = 0; i < placedTrees.length; i++) {
-const [lx, lz] = placedTrees[i];
-const wx = bx + (lx * cosS + lz * sinS);
-const wz = bz + (-lx * sinS + lz * cosS);
-_dummy.rotation.set(0, 0, 0);
-_dummy.scale.set(1, 1, 1);
-_dummy.position.set(wx, 1.0, wz);
-_dummy.updateMatrix();
-trunksIM.setMatrixAt(i, _dummy.matrix);
-_dummy.position.set(wx, 2.8, wz);
-_dummy.updateMatrix();
-crownsIM.setMatrixAt(i, _dummy.matrix);
-}
-group.add(trunksIM, crownsIM);
-}
 }
 
 
